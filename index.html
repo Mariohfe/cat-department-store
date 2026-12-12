@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.9 — 強化自動存檔 × 離線收益 × 存檔匯出</title>
+<title>六貓百貨公司 v1.10 — 修復讀檔重置 Bug × 穩定自動存檔</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,7 +539,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.9</span>
+          <span style="font-size:11px;color:#b45309;">v1.10</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">1分1歲老死(60-100歲) × 無限升階裝備傳下一代</div>
@@ -678,9 +678,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.9";
-  const SAVE_KEY = "cat_dept_store_v1_9";
-  const OLD_SAVE_KEYS = ["cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.10";
+  const SAVE_KEY = "cat_dept_store_v1_10";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -1114,9 +1114,9 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.9：強化 3 秒自動存檔（支援手機鎖屏／離線收益／存檔匯出）！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.10：修復讀檔重置 Bug，重新整理完整保留進度！"), 650);
       return m;
-    } catch { return createDefaultState(); }
+    } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
 
   let S = loadState();
@@ -1148,10 +1148,10 @@
     return "$" + (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + u[i];
   }
   const fmtStars = n => "★".repeat(Math.min(5, Math.max(1, n))) + "☆".repeat(5 - Math.min(5, Math.max(1, n)));
-  const getShopDef = id => SHOP_TYPES.find(t => t.id === id) || SHOP_TYPES[0];
-  const getStaffDef = id => MAIN_CATS.find(c => c.id === id) || SUB_CAT_POOL.find(c => c.id === id) || null;
-  const getSpiritDef = id => SPIRIT_POOL.find(s => s.id === id) || null;
-  const getClassDef = id => HERO_CLASSES.find(c => c.id === id) || HERO_CLASSES[0];
+  function getShopDef(id) { return SHOP_TYPES.find(t => t.id === id) || SHOP_TYPES[0]; }
+  function getStaffDef(id) { return MAIN_CATS.find(c => c.id === id) || SUB_CAT_POOL.find(c => c.id === id) || null; }
+  function getSpiritDef(id) { return SPIRIT_POOL.find(s => s.id === id) || null; }
+  function getClassDef(id) { return HERO_CLASSES.find(c => c.id === id) || HERO_CLASSES[0]; }
   const getStaffFloor = id => S.floors.find(f => f.catId === id) || null;
   const getSpiritFloor = id => S.floors.find(f => f.assistantId === id) || null;
 
@@ -2604,7 +2604,7 @@
       resetTimer = setTimeout(() => { resetArmed = false; if (S.activeTab === "ops") renderSidebar(); }, 4000);
       return;
     }
-    resetArmed = false; localStorage.removeItem(SAVE_KEY);
+    resetArmed = false; localStorage.removeItem(SAVE_KEY); localStorage.removeItem("cat_dept_store_latest"); OLD_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
     S = createDefaultState(); bbs = []; shoppers = []; earnBuckets.fill(0);
     renderTowerStructure(); renderSidebar(); updateHudDom();
     showToast("🔄 已重新開張六貓百貨！");
