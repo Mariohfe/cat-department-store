@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.15 — 平滑EXP曲線 × 前10最強/各職前2收徒 × 20%衣缽</title>
+<title>六貓百貨公司 v1.16 — 師徒傳承 × 平滑EXP × 精簡介面</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,7 +539,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.15</span>
+          <span style="font-size:11px;color:#b45309;">v1.16</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">前10/各職前2/45歲收徒 × 平滑EXP × 20%衣缽</div>
@@ -678,9 +678,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.15";
-  const SAVE_KEY = "cat_dept_store_v1_15";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.16";
+  const SAVE_KEY = "cat_dept_store_v1_16";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -923,8 +923,7 @@
       }
     });
     if (inherited) {
-      h.gen = (st.retiredCount || 0) + 1;
-      h.maxHp = heroMaxHp(h);
+            h.maxHp = heroMaxHp(h);
       h.hp = h.maxHp;
     }
     return inherited;
@@ -1214,7 +1213,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.15：修順 EXP 曲線＋前10最強／每職前2／Lv.50／45歲自動做師傅＋直傳 20% 等級！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.16：移除榮休計數顯示！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1893,8 +1892,7 @@
           depositHeroHeirlooms(S, h);
           showToast(`🕊️ [${h.rarity}] ${h.promoted ? d.advName : d.name} 享年 ${Math.floor(h.age)} 歲光榮老去，將 ${fmtGearName(h.gear.weapon)}/${fmtGearName(h.gear.armor)} 留畀下一代！`);
         }
-        S.retiredCount = (S.retiredCount || 0) + 1;
-        shoppers = shoppers.filter(p => p.heroUid !== h.uid);
+                shoppers = shoppers.filter(p => p.heroUid !== h.uid);
         S.heroes.splice(i, 1);
         for (const ally of S.heroes) equipHeirloomsForNewHero(S, ally);
       }
@@ -2468,7 +2466,7 @@
     const activePairs = S.heroes.filter(h => h.apprenticeUid).length;
     const sectLine = HERO_CLASSES.map(c => `${c.icon}第${(S.sectGen&&S.sectGen[c.id])||1}代`).join(" ");
     const vaultBanner = `<div class="card" style="background:#fffbeb;border-color:#f59e0b;">
-      <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">師徒:${activePairs}對 ｜ 榮休:${S.retiredCount||0}</span></div>
+      <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">活躍師徒：${activePairs} 對</span></div>
       <div class="muted">前10最強／每職前2／Lv.50／45歲老將 自動收徒（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
     </div>`;
     body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英勇接班！）</div>${cards}`;
