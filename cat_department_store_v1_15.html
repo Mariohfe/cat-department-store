@@ -1,0 +1,2955 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>六貓百貨公司 v1.15 — 平滑EXP曲線 × 前10最強/各職前2收徒 × 20%衣缽</title>
+<style>
+  :root {
+    --bg-panel: #fffdf8;
+    --bg-card: #ffffff;
+    --bg-soft: #fef6e4;
+    --border: #e7d8c1;
+    --border-strong: #d4b996;
+    --ink: #2c2017;
+    --ink-muted: #786452;
+    --accent: #d97706;
+    --accent-dark: #b45309;
+    --accent-soft: #fef3c7;
+    --green: #16a34a;
+    --red: #dc2626;
+    --blue: #0284c7;
+    --purple: #7c3aed;
+    --building-wall: #f3e5d0;
+    --building-trim: #8c6239;
+    --building-dark: #5c3d21;
+    --radius: 13px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    background: #f5ebe0; color: var(--ink); overflow: hidden;
+  }
+  .app { display: flex; flex-direction: column; height: 100%; width: 100%; }
+
+  /* TOP HUD */
+  .hud {
+    flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 6px 10px; padding: 8px 12px;
+    background: linear-gradient(180deg, #fffaf0 0%, #f8ebd8 100%);
+    border-bottom: 2px solid var(--border-strong);
+    box-shadow: 0 2px 10px rgba(92, 61, 33, 0.08); z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; }
+  .brand-badge {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .brand-badge svg { width: 26px; height: 26px; }
+  .brand-title { font-weight: 800; font-size: 15px; line-height: 1.15; display: flex; align-items: center; gap: 5px; }
+  .rank-pill { font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #7c3aed; color: #fff; }
+  .brand-sub { font-size: 10.5px; color: var(--ink-muted); font-weight: 600; }
+
+  .hud-stats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .stat-pill {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--bg-card); border: 1.5px solid var(--border);
+    border-radius: 999px; padding: 3px 9px; font-size: 12.5px; font-weight: 700;
+  }
+  .stat-pill .lbl { font-size: 10.5px; color: var(--ink-muted); font-weight: 600; }
+  .stat-pill .val { font-variant-numeric: tabular-nums; }
+  .stat-pill.money { background: linear-gradient(180deg, #fffbeb, #fef3c7); border-color: #f59e0b; color: #92400e; font-size: 13.5px; }
+  .stat-pill.wave { background: linear-gradient(180deg, #fef2f2, #fee2e2); border-color: #f87171; color: #991b1b; }
+  .stat-pill.mat { background: #f0fdf4; border-color: #86efac; color: #166534; }
+
+  .hud-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .btn-chip {
+    border: 1.5px solid var(--border-strong); background: var(--bg-card);
+    color: var(--ink); border-radius: 9px; padding: 5px 9px;
+    font-size: 11.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .btn-chip:hover { background: var(--bg-soft); }
+  .btn-chip.active { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
+  .btn-chip.auto-on { background: linear-gradient(180deg, #22c55e, #16a34a); border-color: #15803d; color: #fff; }
+
+  /* MAIN LAYOUT */
+  .main {
+    flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 395px;
+    min-height: 0; overflow: hidden;
+  }
+
+  /* LEFT: TOWER + CITY GATE */
+  .tower-viewport {
+    position: relative; overflow-y: auto; overflow-x: hidden;
+    background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 35%, #fef3c7 75%, #fed7aa 100%);
+    padding: 16px 12px 14px; display: flex; flex-direction: column; align-items: center;
+    scroll-behavior: smooth;
+  }
+  .tower-viewport.branch-snow { background: linear-gradient(180deg, #93c5fd 0%, #dbeafe 45%, #f1f5f9 85%, #cbd5e1 100%); }
+  .tower-viewport.branch-desert { background: linear-gradient(180deg, #fcd34d 0%, #fdba74 45%, #fef3c7 85%, #d6b88e 100%); }
+  .tower-viewport.branch-star { background: linear-gradient(180deg, #1e1b4b 0%, #312e81 45%, #4c1d95 85%, #1e293b 100%); }
+  .tower-viewport.fever-bg { background: linear-gradient(180deg, #fde68a 0%, #fca5a5 40%, #fbcfe8 75%, #fed7aa 100%) !important; }
+
+  .tower-wrap {
+    position: relative; width: 100%; max-width: 670px; margin-top: auto;
+    display: flex; flex-direction: column; align-items: stretch; z-index: 2;
+  }
+
+  .rooftop-zone { display: flex; flex-direction: column; align-items: center; }
+  .add-floor-card {
+    width: 94%; background: rgba(255, 253, 248, 0.95);
+    border: 2.5px dashed #d97706; border-radius: 15px 15px 6px 6px;
+    padding: 9px 13px; margin-bottom: 7px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: 0 5px 16px rgba(180, 83, 9, 0.12); cursor: pointer;
+  }
+  .add-floor-card.cant-afford { border-color: #cbd5e1; opacity: 0.9; }
+  .add-floor-card.maxed { border-style: solid; border-color: #f59e0b; background: #fffbeb; cursor: default; opacity: 1; }
+  .add-floor-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .crane-icon { font-size: 22px; flex-shrink: 0; }
+  .add-floor-title { font-weight: 800; font-size: 13.5px; }
+  .add-floor-sub { font-size: 11px; color: var(--ink-muted); margin-top: 1px; }
+  .add-floor-btn {
+    flex-shrink: 0; background: linear-gradient(180deg, #f59e0b, #d97706);
+    color: #fff; border: none; border-radius: 9px; padding: 6px 12px;
+    font-weight: 800; font-size: 12.5px; box-shadow: 0 3px 0 #92400e; cursor: pointer;
+  }
+  .add-floor-card.cant-afford .add-floor-btn { background: #94a3b8; box-shadow: 0 3px 0 #64748b; }
+  .add-floor-card.maxed .add-floor-btn { background: #16a34a; box-shadow: 0 3px 0 #15803d; cursor: default; }
+
+  .building-roof {
+    width: 100%; background: linear-gradient(180deg, #9a3412 0%, #7c2d12 100%);
+    border: 3px solid var(--building-dark); border-bottom: none;
+    border-radius: 15px 15px 0 0; padding: 6px 13px;
+    display: flex; align-items: center; justify-content: space-between; color: #fef3c7;
+  }
+  .roof-sign { font-weight: 900; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .roof-lights { display: flex; gap: 5px; }
+  .roof-bulb {
+    width: 7px; height: 7px; border-radius: 50%; background: #fde047;
+    box-shadow: 0 0 6px #facc15; animation: twinkle 1.6s ease-in-out infinite alternate;
+  }
+  .roof-bulb:nth-child(2n) { animation-delay: 0.5s; background: #fb7185; }
+  .roof-bulb:nth-child(3n) { animation-delay: 1s; background: #38bdf8; }
+  @keyframes twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+
+  .building-shell {
+    position: relative; display: flex; background: var(--building-wall);
+    border-left: 4px solid var(--building-dark); border-right: 4px solid var(--building-dark);
+    box-shadow: 0 12px 30px rgba(68, 43, 18, 0.2);
+  }
+  .elevator-shaft {
+    position: relative; width: 44px; flex-shrink: 0;
+    background: linear-gradient(90deg, #334155, #475569, #334155);
+    border-right: 3px solid var(--building-dark); overflow: hidden;
+  }
+  .elevator-cable { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(226,232,240,0.35); transform: translateX(-50%); }
+  .elevator-car {
+    position: absolute; left: 3px; width: 35px; height: 40px;
+    background: linear-gradient(180deg, #fef08a, #f59e0b); border: 2px solid #78350f;
+    border-radius: 6px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; font-size: 10.5px; font-weight: 800; color: #451a03;
+    transition: bottom 0.3s ease-in-out; z-index: 4;
+  }
+
+  .floors-stack { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+  .floor-row {
+    position: relative; height: 110px; border-bottom: 4px solid var(--building-trim);
+    overflow: hidden; cursor: pointer; user-select: none;
+  }
+  .floor-row:last-child { border-bottom: none; }
+  .floor-row.selected { box-shadow: inset 0 0 0 3px #f59e0b, inset 0 0 18px rgba(245, 158, 11, 0.25); }
+  .floor-row.just-built { animation: popBuild 0.5s cubic-bezier(0.22, 1.35, 0.36, 1); }
+  @keyframes popBuild { 0% { transform: scaleY(0.2); opacity: 0; } 100% { transform: scaleY(1); opacity: 1; } }
+
+  .floor-bg { position: absolute; inset: 0; pointer-events: none; }
+  .floor-wall-pattern {
+    position: absolute; inset: 0 0 22px 0; opacity: 0.22;
+    background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.4) 0 18px, transparent 18px 36px);
+  }
+  .floor-ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.16));
+    border-top: 2px solid rgba(0,0,0,0.12);
+  }
+
+  .floor-header {
+    position: relative; z-index: 3; display: flex; align-items: center;
+    justify-content: space-between; padding: 3px 9px;
+    background: rgba(255, 255, 255, 0.86); border-bottom: 1px solid rgba(0,0,0,0.08); gap: 5px;
+  }
+  .floor-id-group { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: nowrap; }
+  .floor-num {
+    background: var(--building-dark); color: #fef3c7;
+    font-weight: 900; font-size: 10.5px; padding: 1px 5px; border-radius: 5px; flex-shrink: 0;
+  }
+  .floor-name { font-weight: 800; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .star-pill {
+    font-size: 10.5px; font-weight: 900; color: #b45309; background: #fef3c7;
+    border: 1px solid #f59e0b; padding: 0 5px; border-radius: 999px; flex-shrink: 0;
+  }
+  .star-pill.max { background: linear-gradient(90deg, #fde047, #f59e0b); color: #451a03; border-color: #b45309; }
+  .floor-meta { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; color: var(--ink-muted); flex-shrink: 0; }
+  .tag-badge { border-radius: 999px; padding: 1px 5px; font-size: 9.5px; font-weight: 800; white-space: nowrap; }
+  .tag-match { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  .tag-combo { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+  .tag-relic { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+
+  .floor-stage { position: relative; height: 82px; z-index: 2; overflow: hidden; }
+  .floor-props {
+    position: absolute; left: 8px; right: 118px; bottom: 18px;
+    display: flex; align-items: flex-end; justify-content: space-around; pointer-events: none; opacity: 0.92;
+  }
+  .prop-shelf { display: flex; flex-direction: column; align-items: center; }
+  .prop-icons { font-size: 16px; line-height: 1; }
+  .prop-base { width: 42px; height: 10px; border-radius: 3px 3px 0 0; background: rgba(120,74,34,0.55); }
+
+  .counter-zone {
+    position: absolute; right: 8px; bottom: 9px; width: 108px; height: 68px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; z-index: 4;
+  }
+  .staff-pair { display: flex; align-items: flex-end; justify-content: center; gap: 2px; margin-bottom: -8px; }
+  .cat-sprite { width: 42px; height: 50px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.22)); }
+  .cat-sprite.working { animation: catBob 1.3s ease-in-out infinite; }
+  .assist-sprite {
+    width: 28px; height: 34px; display: grid; place-items: center; font-size: 19px;
+    margin-bottom: 6px; animation: catBob 1.1s ease-in-out infinite alternate;
+  }
+  .cat-sprite.empty-slot {
+    width: 34px; height: 34px; margin-bottom: 8px; border-radius: 50%;
+    border: 2px dashed rgba(92, 61, 33, 0.45); background: rgba(255,255,255,0.55);
+    display: grid; place-items: center; font-size: 15px; color: var(--ink-muted); filter: none;
+  }
+  @keyframes catBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .counter-desk {
+    width: 100px; height: 19px; background: linear-gradient(180deg, #b45309, #78350f);
+    border: 1.5px solid #451a03; border-radius: 4px 4px 2px 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9.5px; font-weight: 800; color: #fef3c7; position: relative; z-index: 5;
+    white-space: nowrap; overflow: hidden; padding: 0 3px;
+  }
+
+  /* SHOPPERS */
+  .customers-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+  .shopper {
+    position: absolute; bottom: 12px; width: 32px; height: 36px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    transform: translateX(-50%);
+  }
+  .shopper-body { font-size: 19px; line-height: 1; animation: walkStep 0.35s ease-in-out infinite alternate; }
+  .shopper-tag {
+    position: absolute; top: -12px; font-size: 9px; font-weight: 900;
+    color: #1e293b; background: rgba(255,255,255,0.92);
+    border: 1px solid #cbd5e1; border-radius: 5px; padding: 0 4px; white-space: nowrap;
+  }
+  .shopper.vip .shopper-tag { background: #fef08a; border-color: #f59e0b; color: #92400e; }
+  @keyframes walkStep { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+
+  /* FLOATS */
+  .float-layer { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
+  .float-coin {
+    position: absolute; font-size: 12px; font-weight: 900; color: #15803d;
+    text-shadow: 0 1px 0 #fff, 0 0 6px rgba(255,255,255,0.9);
+    white-space: nowrap; animation: floatUp 1.15s ease-out forwards;
+  }
+  .float-coin.vip { color: #b45309; font-size: 13.5px; }
+  .float-coin.crit { color: #7c3aed; font-size: 13.5px; }
+  .float-coin.gear { color: #0284c7; font-size: 11.5px; }
+  .float-coin.buy { color: #dc2626; font-size: 11.5px; }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.92); }
+    30% { opacity: 1; transform: translate(-50%, -14px) scale(1.06); }
+    100% { opacity: 0; transform: translate(-50%, -38px) scale(0.95); }
+  }
+
+  /* STREET PLAZA */
+  .street-plaza {
+    width: 100%; background: linear-gradient(180deg, #e2d5c3, #c8b69e);
+    border-top: 4px solid var(--building-dark);
+    border-left: 4px solid var(--building-dark); border-right: 4px solid var(--building-dark);
+    padding: 6px 10px; display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; flex-wrap: wrap;
+  }
+  .plaza-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .plaza-btn { border: none; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; color: #fff; cursor: pointer; }
+  .plaza-btn.promo { background: #16a34a; box-shadow: 0 2px 0 #14532d; }
+  .plaza-btn.coffee { background: #b45309; box-shadow: 0 2px 0 #78350f; }
+  .plaza-btn.auction { background: #7c3aed; box-shadow: 0 2px 0 #4c1d95; }
+  .plaza-btn:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+
+  /* EVENT + SKILLS */
+  .event-strip {
+    width: 100%; background: #1e293b; color: #fef08a;
+    border-left: 4px solid var(--building-dark); border-right: 4px solid var(--building-dark);
+    padding: 5px 10px; display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; flex-wrap: wrap; font-size: 11px; font-weight: 800;
+  }
+  .skill-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+  .skill-btn {
+    border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1);
+    color: #fff; border-radius: 7px; padding: 3px 7px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+  }
+  .skill-btn.ready { background: linear-gradient(180deg, #f59e0b, #d97706); border-color: #fde047; color: #fff; }
+  .skill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* CITY GATE SIEGE ARENA */
+  .siege-arena {
+    width: 100%;
+    background: linear-gradient(180deg, #334155 0%, #1e293b 52%, #3f362c 52%, #2b231b 100%);
+    border: 4px solid var(--building-dark); border-radius: 0 0 14px 14px;
+    overflow: hidden; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25); color: #f8fafc;
+  }
+  .siege-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 10px; background: rgba(15, 23, 42, 0.78);
+    border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 11.5px; font-weight: 800;
+    gap: 6px; flex-wrap: wrap;
+  }
+  .siege-title { display: flex; align-items: center; gap: 6px; color: #fde68a; }
+  .siege-wave-pill { background: #dc2626; color: #fff; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 900; }
+  .gate-hp-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: #86efac; }
+  .gate-hp-bar { width: 64px; height: 7px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden; }
+  .gate-hp-bar i { display: block; height: 100%; background: #22c55e; transition: width 0.2s; }
+
+  .battle-field { position: relative; height: 124px; overflow: hidden; }
+  .gate-arch {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 40px;
+    background: repeating-linear-gradient(180deg, #64748b 0 14px, #475569 14px 16px);
+    border-right: 3px solid #94a3b8; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: 17px; z-index: 2;
+  }
+  .gate-label { font-size: 8.5px; font-weight: 900; color: #fef08a; margin-top: 2px; }
+
+  .battle-zones {
+    position: absolute; inset: 0 0 0 40px; z-index: 1; pointer-events: none;
+    display: grid; grid-template-columns: 20% 18% 62%;
+  }
+  .b-zone {
+    border-right: 1px dashed rgba(255,255,255,0.12);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 3px; font-size: 9px; font-weight: 800; color: rgba(203,213,225,0.45);
+  }
+  .b-zone:last-child { border-right: none; }
+  .battle-entities { position: absolute; inset: 0 0 0 40px; z-index: 3; }
+
+  .unit {
+    position: absolute; bottom: 14px; width: 38px;
+    display: flex; flex-direction: column; align-items: center;
+    transform: translateX(-50%); transition: left 0.12s linear;
+  }
+  .unit-bar { width: 32px; height: 4px; background: rgba(15,23,42,0.75); border-radius: 999px; overflow: hidden; margin-bottom: 2px; }
+  .unit-bar i { display: block; height: 100%; background: #22c55e; }
+  .unit.bb .unit-bar i { background: #ef4444; }
+  .unit.boss .unit-bar { width: 46px; height: 5px; }
+  .unit-sprite { font-size: 21px; line-height: 1; }
+  .unit.boss .unit-sprite { font-size: 30px; filter: drop-shadow(0 0 8px #ef4444); }
+  .unit.hero .unit-sprite { animation: heroIdle 0.8s ease-in-out infinite alternate; }
+  .unit.bb .unit-sprite { animation: bbShamble 0.6s ease-in-out infinite alternate; }
+  .unit-name {
+    font-size: 8.5px; font-weight: 800; color: #e2e8f0;
+    background: rgba(15,23,42,0.75); padding: 0 4px; border-radius: 4px; margin-top: 1px; white-space: nowrap;
+  }
+  @keyframes heroIdle { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+  @keyframes bbShamble { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+  .battle-floats { position: absolute; inset: 0 0 0 40px; pointer-events: none; z-index: 6; overflow: hidden; }
+  .b-float {
+    position: absolute; font-size: 11px; font-weight: 900; white-space: nowrap;
+    animation: floatUp 0.9s ease-out forwards; text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+  }
+  .b-float.dmg { color: #fde047; }
+  .b-float.loot { color: #4ade80; }
+  .b-float.lv { color: #38bdf8; font-size: 12.5px; }
+  .b-float.skill { color: #f472b6; font-size: 13px; }
+
+  /* RIGHT SIDEBAR */
+  .sidebar {
+    background: var(--bg-panel); border-left: 2px solid var(--border-strong);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .tabs {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: var(--bg-soft); border-bottom: 2px solid var(--border); flex-shrink: 0;
+  }
+  .tab-btn {
+    border: none; background: transparent; padding: 9px 2px;
+    font-size: 11.5px; font-weight: 800; color: var(--ink-muted);
+    cursor: pointer; border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active { color: var(--accent-dark); background: var(--bg-panel); border-bottom-color: var(--accent); }
+
+  .panel-body { flex: 1 1 auto; overflow-y: auto; padding: 11px; display: flex; flex-direction: column; gap: 9px; }
+  .card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 10px; }
+  .card-title { font-size: 13px; font-weight: 800; margin: 0 0 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .muted { color: var(--ink-muted); font-size: 11.5px; line-height: 1.4; }
+
+  .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0; }
+  .kv { background: var(--bg-soft); border-radius: 9px; padding: 6px 8px; }
+  .kv .k { font-size: 10.5px; color: var(--ink-muted); font-weight: 600; }
+  .kv .v { font-size: 13px; font-weight: 800; margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+  .primary-btn {
+    width: 100%; border: none; border-radius: 9px; padding: 8px 10px;
+    font-size: 12.5px; font-weight: 800; color: #fff;
+    background: linear-gradient(180deg, #f59e0b, #d97706);
+    box-shadow: 0 3px 0 #92400e; cursor: pointer;
+  }
+  .primary-btn:disabled { background: #cbd5e1; color: #64748b; box-shadow: 0 2px 0 #94a3b8; cursor: not-allowed; }
+  .primary-btn.fever { background: linear-gradient(180deg, #ef4444, #dc2626); box-shadow: 0 3px 0 #991b1b; }
+  .primary-btn.green { background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 3px 0 #166534; }
+  .primary-btn.purple { background: linear-gradient(180deg, #8b5cf6, #7c3aed); box-shadow: 0 3px 0 #4c1d95; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: 12px; font-weight: 700;
+  }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .switch-btn {
+    border: 1.5px solid var(--border-strong); background: #f1f5f9; color: #475569;
+    border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .switch-btn.on { background: #16a34a; border-color: #15803d; color: #fff; }
+
+  .rar { font-size: 9.5px; font-weight: 900; padding: 1px 5px; border-radius: 5px; color: #fff; }
+  .rar-N { background: #64748b; }
+  .rar-R { background: #16a34a; }
+  .rar-SR { background: #0284c7; }
+  .rar-SSR { background: linear-gradient(90deg, #d97706, #dc2626); }
+
+  .skill-chip {
+    display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 800;
+    padding: 2px 7px; border-radius: 7px; background: #f3e8ff; color: #6d28d9;
+    border: 1px solid #d8b4fe;
+  }
+
+  .gear-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 5px; }
+  .gear-slot { font-size: 10px; font-weight: 800; padding: 2px 4px; border-radius: 6px; border: 1.5px solid #cbd5e1; text-align: center; }
+  .g-t1 { border-color: #94a3b8; color: #475569; background: #f8fafc; }
+  .g-t2 { border-color: #22c55e; color: #15803d; background: #f0fdf4; }
+  .g-t3 { border-color: #0ea5e9; color: #0369a1; background: #f0f9ff; }
+  .g-t4 { border-color: #a855f7; color: #7e22ce; background: #faf5ff; }
+  .g-t5 { border-color: #f59e0b; color: #92400e; background: #fffbeb; }
+  .g-t6 { border-color: #ef4444; color: #991b1b; background: #fef2f2; }
+  .g-t7 { border-color: #ec4899; color: #831843; background: linear-gradient(90deg, #fdf2f8, #fef3c7); }
+
+  .cat-card {
+    display: grid; grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px; align-items: center;
+    background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 11px; padding: 8px;
+  }
+  .cat-avatar {
+    width: 48px; height: 54px; border-radius: 9px; background: var(--bg-soft);
+    border: 1px solid var(--border); display: grid; place-items: center; font-size: 24px;
+  }
+  .cat-avatar svg { width: 42px; height: 50px; }
+  .cat-info-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+  .cat-name { font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+  .cat-loc { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #e0f2fe; color: #0369a1; }
+  .cat-loc.lobby { background: #f1f5f9; color: #475569; }
+  .cat-loc.battle { background: #fee2e2; color: #b91c1c; }
+  .cat-loc.shop { background: #dcfce7; color: #15803d; }
+  .cat-loc.reserve { background: #fef3c7; color: #92400e; }
+  .cat-skill { font-size: 11px; color: var(--ink-muted); margin: 3px 0 6px; line-height: 1.35; }
+  .cat-actions { display: flex; gap: 5px; }
+
+  .hero-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 11px; padding: 8px 9px; }
+  .hero-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 5px 0; }
+  .bar-mini { font-size: 10px; font-weight: 700; color: var(--ink-muted); }
+  .bar-track { height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 2px; }
+  .bar-track i { display: block; height: 100%; border-radius: 999px; }
+  .hero-stats-line { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; font-weight: 700; background: var(--bg-soft); padding: 4px 7px; border-radius: 7px; }
+
+  .mini-btn {
+    flex: 1; border: 1.5px solid var(--border-strong); background: var(--bg-soft);
+    color: var(--ink); border-radius: 8px; padding: 5px 6px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .mini-btn.assign { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+
+  .cat-picker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; }
+  .cat-pick-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 5px 3px; border: 1.5px solid var(--border); border-radius: 9px;
+    background: var(--bg-card); cursor: pointer; font-size: 10.5px; font-weight: 800; color: var(--ink); position: relative;
+  }
+  .cat-pick-btn svg { width: 28px; height: 34px; }
+  .cat-pick-btn.assigned-here { border-color: var(--accent); background: #fffbeb; box-shadow: 0 0 0 2px rgba(245,158,11,0.25); }
+  .cat-pick-btn .sub-tag { font-size: 9px; color: var(--ink-muted); font-weight: 700; }
+  .cat-pick-btn .best-dot { position: absolute; top: 2px; right: 3px; font-size: 9.5px; }
+
+  .fever-bar-wrap { width: 100%; height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 7px 0; }
+  .fever-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444, #ec4899); transition: width 0.2s linear; }
+
+  /* MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(28, 20, 14, 0.55);
+    backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center;
+    padding: 14px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;
+    background: var(--bg-panel); border: 2px solid var(--border-strong);
+    border-radius: 16px; padding: 15px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .modal-title { font-size: 15.5px; font-weight: 900; }
+  .close-btn { border: none; background: var(--bg-soft); border-radius: 8px; width: 28px; height: 28px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .shop-choices { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .shop-choice {
+    display: flex; align-items: center; justify-content: space-between; gap: 9px;
+    padding: 10px 11px; border: 2px solid var(--border); border-radius: 11px;
+    background: var(--bg-card); cursor: pointer; text-align: left;
+  }
+  .shop-choice:hover { border-color: var(--accent); background: #fffbeb; }
+  .shop-choice-left { display: flex; align-items: center; gap: 9px; }
+  .shop-icon { font-size: 24px; }
+  .shop-cname { font-weight: 800; font-size: 13px; }
+  .shop-cdesc { font-size: 11px; color: var(--ink-muted); margin-top: 1px; }
+  .shop-cbest { font-size: 10px; font-weight: 800; color: #15803d; background: #dcfce7; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(20px);
+    background: rgba(44, 32, 23, 0.95); color: #fef3c7; padding: 8px 15px;
+    border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+    z-index: 60; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 860px) {
+    .main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 45vh; }
+    .sidebar { border-left: none; border-top: 2px solid var(--border-strong); }
+    .tower-viewport { padding: 10px 6px 10px; }
+    .floor-row { height: 100px; }
+    .brand-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP HUD -->
+  <header class="hud">
+    <div class="brand">
+      <div class="brand-badge" id="brandIcon"></div>
+      <div>
+        <div class="brand-title">
+          <span id="branchTitle">六貓百貨</span>
+          <span style="font-size:11px;color:#b45309;">v1.15</span>
+          <span class="rank-pill" id="hudRank">D級小舖</span>
+        </div>
+        <div class="brand-sub">前10/各職前2/45歲收徒 × 平滑EXP × 20%衣缽</div>
+      </div>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-pill money" title="百貨公司資金"><span>💰</span><span class="val" id="hudMoney">$80</span></div>
+      <div class="stat-pill" title="估算每秒營收"><span class="lbl">營收</span><span class="val" id="hudRate">$0/s</span></div>
+      <div class="stat-pill mat" title="BB 戰利品材料 / 神裝庫存">
+        <span>🦴</span><span class="val" id="hudMat">0</span>
+        <span style="opacity:.4">|</span>
+        <span>⚔️</span><span class="val" id="hudCraft">0</span>
+      </div>
+      <div class="stat-pill" title="已建樓層 / 20層上限"><span class="lbl">層</span><span class="val" id="hudFloors">1/20F</span></div>
+      <div class="stat-pill wave" title="城門 BB 攻城波次"><span>🧟</span><span class="val" id="hudWave">Wave 1</span></div>
+    </div>
+
+    <div class="hud-controls">
+      <button class="btn-chip auto-on" id="btnAuto">🤖 全自動: 開</button>
+      <button class="btn-chip" id="btnSpeed">⚡ 1×</button>
+      <button class="btn-chip" id="btnPause">⏸️</button>
+      <button class="btn-chip" id="btnSound">🔊</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- LEFT: TOWER + EVENT + SKILLS + CITY GATE -->
+    <section class="tower-viewport" id="towerViewport">
+      <div class="tower-wrap">
+        <div class="rooftop-zone">
+          <div class="add-floor-card" id="addFloorBanner" role="button" tabindex="0">
+            <div class="add-floor-left">
+              <div class="crane-icon" id="addFloorIcon">🏗️</div>
+              <div>
+                <div class="add-floor-title" id="addFloorTitle">加建 2F（3選1）！</div>
+                <div class="add-floor-sub" id="addFloorSub">由 20 層專屬圖鑑抽 3 間揀 1 間，19升20層為固定壓軸！</div>
+              </div>
+            </div>
+            <button class="add-floor-btn" id="addFloorCostBtn">$150</button>
+          </div>
+        </div>
+
+        <div class="building-roof">
+          <div class="roof-sign"><span>🏬</span><span id="roofTitle">六貓補給百貨 · 1/20 層</span></div>
+          <div class="roof-lights">
+            <span class="roof-bulb"></span><span class="roof-bulb"></span>
+            <span class="roof-bulb"></span><span class="roof-bulb"></span><span class="roof-bulb"></span>
+          </div>
+        </div>
+
+        <div class="building-shell">
+          <div class="elevator-shaft">
+            <div class="elevator-cable"></div>
+            <div class="elevator-car" id="elevatorCar" style="bottom: 10px;">
+              <span id="elevFloorTxt">1F</span><span style="font-size:10px;line-height:1;">🐱</span>
+            </div>
+          </div>
+          <div class="floors-stack" id="floorsStack"></div>
+        </div>
+
+        <!-- 1F PLAZA -->
+        <div class="street-plaza">
+          <div class="plaza-btns">
+            <button class="plaza-btn promo" id="btnPromo">📣 招英勇入店</button>
+            <button class="plaza-btn coffee" id="btnCoffee">☕ 全棟派咖啡</button>
+            <button class="plaza-btn auction" id="btnAuction" disabled>🔨 神裝拍賣</button>
+          </div>
+          <span id="plazaInfo" style="font-size:11px;font-weight:800;color:#5c3d21;">🎫 招募券: 2 ｜ 英勇: 6/20</span>
+        </div>
+
+        <!-- RANDOM EVENT + 6-CAT ROOFTOP SKILLS -->
+        <div class="event-strip">
+          <span id="eventBanner">🌟 全自動營運中 · 6 貓天台支援待命</span>
+          <div class="skill-btns">
+            <button class="skill-btn" id="skBlack">🔥 黑貓雷火</button>
+            <button class="skill-btn" id="skOrange">💚 橙貓全補</button>
+            <button class="skill-btn" id="skWhite">🛡️ 白貓聖盾</button>
+            <button class="skill-btn" id="skIron">🦾 IRON雷射</button>
+          </div>
+        </div>
+
+        <!-- CITY GATE SIEGE ARENA -->
+        <div class="siege-arena">
+          <div class="siege-header">
+            <div class="siege-title">
+              <span>🏰 城門前線</span>
+              <span class="siege-wave-pill" id="siegeWavePill">Wave 1</span>
+              <span class="gate-hp-wrap">城門 <span class="gate-hp-bar"><i id="gateHpFill" style="width:100%"></i></span> <span id="gateHpTxt">100%</span></span>
+            </div>
+            <div style="font-size:10.5px;color:#cbd5e1;font-weight:700;" id="siegeMeta">擊退:0 ｜ 作戰:6 ｜ 後備:0</div>
+          </div>
+          <div class="battle-field">
+            <div class="gate-arch"><span>🛡️</span><span class="gate-label">城門</span></div>
+            <div class="battle-zones">
+              <div class="b-zone">後排</div>
+              <div class="b-zone">中排</div>
+              <div class="b-zone">前排戰區（坦可走前迎擊）</div>
+            </div>
+            <div class="battle-entities" id="battleEntities"></div>
+            <div class="battle-floats" id="battleFloats"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sidebar">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="floor">🏢 樓層</button>
+        <button class="tab-btn" data-tab="recruit">🎰 招募</button>
+        <button class="tab-btn" data-tab="heroes">⚔️ 英勇</button>
+        <button class="tab-btn" data-tab="cats">🐱 員工</button>
+        <button class="tab-btn" data-tab="ops">⚡ 全自動</button>
+      </nav>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- MODAL: BUILD NEW FLOOR (3-CHOOSE-1, 19->20F LOCKED FINALE) -->
+<div class="modal-backdrop" id="buildModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">🏗️ 加建 2F — 3 選 1</div>
+      <button class="close-btn" id="modalClose">✕</button>
+    </div>
+    <div class="muted" id="modalSub">每升一層由剩餘特色店舖抽 3 間揀 1 間；最後 19 層升 20 層為固定壓軸，沒得選！</div>
+    <div class="shop-choices" id="shopChoices"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const VERSION = "v1.15";
+  const SAVE_KEY = "cat_dept_store_v1_15";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+
+  const MAX_FLOORS = 20;
+  const MAX_FLOOR_STARS = 5;
+  const BASE_HERO_CAP = 20;   // 手上基礎最多 20 個英勇（可起酒店加上限！）
+  // v1.6: 不限上陣英雄數（所有非購物中嘅英雄全部可同時上陣！）
+  const STAR_MULT = [0, 1.0, 1.6, 2.5, 4.0, 6.5];
+
+  /* =========================================================
+     1. 六貓原版 SVG ＋ 副店長貓 SVG
+     ========================================================= */
+  function catFigSvg(id) {
+    const MAIN = {
+      black : { body: "#1e1b4b", head: "#0f172a", eye: "#facc15" },
+      orange: { body: "#c2410c", head: "#ea580c", eye: "#ffffff" },
+      grey  : { body: "#475569", head: "#94a3b8", eye: "#ffffff" },
+      white : { body: "#e2e8f0", head: "#f8fafc", eye: "#0f172a" },
+      mech  : { body: "#0ea5e9", head: "#38bdf8", eye: "#fde047" },
+      iron  : { body: "#be123c", head: "#e11d48", eye: "#e0f2fe" }
+    };
+    const SUB = {
+      calico : { body: "#f59e0b", head: "#fff7ed", eye: "#1e293b", hat: "#f43f5e" },
+      ragdoll: { body: "#cbd5e1", head: "#f8fafc", eye: "#38bdf8", hat: "#60a5fa" },
+      tabby  : { body: "#92400e", head: "#d97706", eye: "#fef08a", hat: "#16a34a" },
+      siamese: { body: "#e7e5e4", head: "#57534e", eye: "#38bdf8", hat: "#a855f7" },
+      maine  : { body: "#78350f", head: "#b45309", eye: "#fde047", hat: "#eab308" },
+      fold   : { body: "#94a3b8", head: "#cbd5e1", eye: "#0f172a", hat: "#ec4899" },
+      tuxedo   : { body: "#1e293b", head: "#0f172a", eye: "#4ade80", hat: "#f8fafc" },
+      persian  : { body: "#fef3c7", head: "#fffbeb", eye: "#d97706", hat: "#f59e0b" },
+      british  : { body: "#94a3b8", head: "#e2e8f0", eye: "#f59e0b", hat: "#0284c7" },
+      sphynx   : { body: "#fda4af", head: "#fecdd3", eye: "#0f172a", hat: "#facc15" },
+      bengal   : { body: "#b45309", head: "#f59e0b", eye: "#22c55e", hat: "#15803d" },
+      norwegian: { body: "#64748b", head: "#f1f5f9", eye: "#38bdf8", hat: "#7c3aed" },
+      munchkin : { body: "#fb923c", head: "#ffedd5", eye: "#1e293b", hat: "#ec4899" },
+      scottish : { body: "#a8a29e", head: "#e7e5e4", eye: "#f59e0b", hat: "#dc2626" }
+    };
+    const C = MAIN[id] || SUB[id] || { body: "#475569", head: "#94a3b8", eye: "#ffffff" };
+    const base =
+      '<ellipse cx="0" cy="8" rx="14" ry="16" fill="' + C.body + '"/>' +
+      '<circle cx="0" cy="-8" r="13" fill="' + C.head + '"/>' +
+      '<path d="M-11-16 L-6-28 L-1-19 Z M11-16 L6-28 L1-19 Z" fill="' + C.head + '"/>';
+    let extra = "";
+    if (id === "black") extra =
+      '<path d="M-15-20 L15-20 L2-42 Z" fill="#6d28d9"/><rect x="-14" y="-22" width="28" height="4" fill="#f8fafc"/>' +
+      '<circle cx="2" cy="-42" r="3.2" fill="#f8fafc"/><path d="M16 20 L20-18" stroke="#d97706" stroke-width="3" fill="none"/>' +
+      '<circle cx="20" cy="-20" r="5" fill="#38bdf8"/>';
+    else if (id === "orange") extra =
+      '<path d="M-15-20 L15-20 L2-44 Z" fill="#fde047"/><path d="M16 20 L22-16" stroke="#d97706" stroke-width="3" fill="none"/>' +
+      '<circle cx="22" cy="-18" r="6" fill="#fde047"/>';
+    else if (id === "grey") extra =
+      '<path d="M-14-19 L14-19 L-4-38 Z" fill="#10b981"/><rect x="-14" y="-22" width="28" height="3.5" fill="#f43f5e"/>' +
+      '<rect x="-13" y="-21" width="26" height="3.5" fill="#f8fafc"/><circle cx="-4" cy="-38" r="3" fill="#fff"/>' +
+      '<path d="M-14.1-15.9 A12 12 0 0 1 -14.1 7.9" stroke="#38bdf8" stroke-width="2.5" fill="none"/>';
+    else if (id === "white") extra =
+      '<circle cx="16" cy="4" r="9" fill="#38bdf8" stroke="#f8fafc" stroke-width="2"/>' +
+      '<path d="M-11-19 L11-19 L0-33 Z" fill="#e11d48"/><rect x="-12" y="-21" width="24" height="3" fill="#f8fafc"/>' +
+      '<circle cx="0" cy="-33" r="2.8" fill="#f8fafc"/>';
+    else if (id === "mech") extra = '<rect x="-9" y="-11" width="18" height="6" fill="#0f172a"/>';
+    else if (id === "iron") extra = '<circle cx="0" cy="-7" r="8.5" fill="#fbbf24"/><circle cx="0" cy="6" r="4.2" fill="#38bdf8"/>';
+    else if (C.hat) extra = '<rect x="-12" y="-21" width="24" height="5" rx="2" fill="' + C.hat + '"/><circle cx="0" cy="-24" r="3" fill="#fde047"/>';
+
+    const eyes = (id === "iron")
+      ? '<rect x="-6" y="-9" width="4" height="2.5" fill="#e0f2fe"/><rect x="2" y="-9" width="4" height="2.5" fill="#e0f2fe"/>'
+      : '<circle cx="-4.5" cy="-8" r="2.2" fill="' + C.eye + '"/><circle cx="4.5" cy="-8" r="2.2" fill="' + C.eye + '"/>';
+    return '<svg viewBox="-30 -50 60 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + base + extra + eyes + '</svg>';
+  }
+
+  /* =========================================================
+     2. 固定 20 層規劃（1F固定 + 2F–19F 專屬池 3選1 + 20F固定壓軸沒得選）
+     ========================================================= */
+  const SHOP_TYPES = [
+    // 1F 固定起家
+    { id: "supply",   slot: "1F",   name: "城門補給小舖",   icon: "🧪", bg: "linear-gradient(180deg,#fef9c3,#fde68a)", props: ["🧪","🍞","🎒"], basePrice: 18,  serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "不竭紅藥壺",   effectLabel: "回血＋收購戰利品", desc: "1F 起家小舖！收購英勇戰利品換 BB 材料，並賣藥水回血" },
+
+    // 2F–19F 共 20 間特色店舖池（保證 1F→2F 到 18F→19F 每次都係真 3 選 1！）
+    { id: "hotel",    slot: "pool", name: "冒險者酒店",     icon: "🏨", bg: "linear-gradient(180deg,#fef3c7,#fde68a)", props: ["🛏️","🛎️","🔑"], basePrice: 40,  serviceSec: 2.0, bestCat: "orange", effect: "heal", relicName: "黃金房卡",     effectLabel: "每星 +4 英雄上限！", desc: "擴充英雄軍團上限（1★+4 → 5★+20 名額），並幫英勇滿血休息！" },
+    { id: "weapon",   slot: "pool", name: "鐵匠武器坊",     icon: "⚔️", bg: "linear-gradient(180deg,#ffedd5,#fed7aa)", props: ["⚔️","🏹","🗡️"], basePrice: 34,  serviceSec: 2.1, bestCat: "grey",   effect: "atk",  relicName: "斬屍炎魔劍",   effectLabel: "賣武器(可出神裝)", desc: "將 BB 材料打造成神兵武器高價賣俾英勇，升級武器品階！" },
+    { id: "armor",    slot: "pool", name: "堅鋼防具店",     icon: "🛡️", bg: "linear-gradient(180deg,#dbeafe,#bfdbfe)", props: ["🛡️","🦺","🪖"], basePrice: 48,  serviceSec: 2.2, bestCat: "white",  effect: "def",  relicName: "蒼穹聖壁盾",   effectLabel: "賣防具(可出神裝)", desc: "出售重鎧與盾牌，大幅提升前排坦克防禦與血量！" },
+    { id: "tavern",   slot: "pool", name: "冒險者食堂",     icon: "🍖", bg: "linear-gradient(180deg,#fee2e2,#fecaca)", props: ["🍖","🍜","🍺"], basePrice: 68,  serviceSec: 1.9, bestCat: "orange", effect: "heal", relicName: "黃金全羊鍋",   effectLabel: "滿血＋員工回氣",   desc: "熱辣烤肉濃湯！英勇食飽滿血出戰，全棟貓貓自動幹勁 +30%" },
+    { id: "pawn",     slot: "pool", name: "戰利品收購行",   icon: "♻️", bg: "linear-gradient(180deg,#dcfce7,#bbf7d0)", props: ["📦","🦴","⚖️"], basePrice: 92,  serviceSec: 1.9, bestCat: "mech",   effect: "sell", relicName: "黃金天平",     effectLabel: "雙倍收購 BB 材料", desc: "只收購打 BB 跌落嘅喪屍材料變雙倍 BB 骨材（絕不收購英雄神裝！）" },
+    { id: "magic",    slot: "pool", name: "奧術魔法屋",     icon: "🔮", bg: "linear-gradient(180deg,#f3e8ff,#e9d5ff)", props: ["🔮","📜","🪄"], basePrice: 135, serviceSec: 2.2, bestCat: "black",  effect: "atk",  relicName: "暗月星辰杖",   effectLabel: "魔導神裝＋魔傷",   desc: "高階法杖與元素卷軸，法師牧師最愛掃貨！" },
+    { id: "fletcher", slot: "pool", name: "遊俠箭矢工坊",   icon: "🏹", bg: "linear-gradient(180deg,#ecfccb,#d9f99d)", props: ["🏹","🎯","🪶"], basePrice: 155, serviceSec: 1.8, bestCat: "grey",   effect: "atk",  relicName: "蒼銀風語弓",   effectLabel: "弓手刺客極速裝",   desc: "專為弓箭手與刺客打造疾風箭矢與淬毒匕首！" },
+    { id: "alchemy",  slot: "pool", name: "鍊金藥劑實驗室", icon: "⚗️", bg: "linear-gradient(180deg,#ccfbf1,#99f6e4)", props: ["⚗️","🧪","💎"], basePrice: 185, serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "賢者之石",     effectLabel: "高價靈藥＋煉材料", desc: "高價靈藥回血，仲會定期煉成額外 BB 材料！" },
+    { id: "workshop", slot: "pool", name: "魔導機甲工坊",   icon: "⚙️", bg: "linear-gradient(180deg,#e0f2fe,#bae6fd)", props: ["⚙️","🔧","🤖"], basePrice: 230, serviceSec: 2.1, bestCat: "mech",   effect: "both", relicName: "反應爐核心",   effectLabel: "全套改裝＋自動打造", desc: "改裝武器防具飾品，並自動將材料打造為神裝！" },
+    { id: "tailor",   slot: "pool", name: "精靈裁縫工房",   icon: "🧵", bg: "linear-gradient(180deg,#fce7f3,#fbcfe8)", props: ["🧵","🧥","👗"], basePrice: 270, serviceSec: 2.1, bestCat: "white",  effect: "def",  relicName: "星紗法袍",     effectLabel: "輕甲法袍＋VIP愛",  desc: "手工縫製魔導法袍與暗影斗篷，提升全隊防禦！" },
+    { id: "spa",      slot: "pool", name: "英雄恢復溫泉",   icon: "♨️", bg: "linear-gradient(180deg,#ffe4e6,#fecdd3)", props: ["♨️","🧴","🌸"], basePrice: 320, serviceSec: 2.3, bestCat: "orange", effect: "heal", relicName: "聖光湧泉石",   effectLabel: "極速滿血＋豪客愛", desc: "打完 BB 浸溫泉，VIP 豪客最捨得消費嘅樓層！" },
+    { id: "books",    slot: "pool", name: "古籍技能書閣",   icon: "📚", bg: "linear-gradient(180deg,#e0e7ff,#c7d2fe)", props: ["📚","📖","✨"], basePrice: 380, serviceSec: 2.2, bestCat: "black",  effect: "both", relicName: "英雄奧義書",   effectLabel: "高階英雄技能 +35%", desc: "出售職業奧義書，永久強化 SR/SSR 英雄主動技能威力！" },
+    { id: "cafe",     slot: "pool", name: "貓咪特調咖啡館", icon: "☕", bg: "linear-gradient(180deg,#ffedd5,#fed7aa)", props: ["☕","🥐","🍰"], basePrice: 430, serviceSec: 1.9, bestCat: "orange", effect: "heal", relicName: "永恆咖啡機",   effectLabel: "全棟永久咖啡+30%", desc: "香濃貓咪咖啡，令全棟百貨永久保持幹勁 +30%！" },
+    { id: "bank",     slot: "pool", name: "勇者金庫銀行",   icon: "🏦", bg: "linear-gradient(180deg,#fef9c3,#fde047)", props: ["🏦","💰","🪙"], basePrice: 500, serviceSec: 2.1, bestCat: "mech",   effect: "sell", relicName: "複利金算盤",   effectLabel: "每5秒派存款利息",  desc: "幫英勇寄存金幣，每 5 秒自動產生穩定手續費收益！" },
+    { id: "arena",    slot: "pool", name: "英雄競技訓練場", icon: "🎪", bg: "linear-gradient(180deg,#fee2e2,#fca5a5)", props: ["🎪","🏋️","🥇"], basePrice: 580, serviceSec: 2.2, bestCat: "grey",   effect: "both", relicName: "冠軍腰帶",     effectLabel: "英勇打BB EXP +40%", desc: "特訓前線英雄，令全體英雄擊殺 BB 獲得額外 +40% EXP！" },
+    { id: "fort",     slot: "pool", name: "城防工程部",     icon: "🧱", bg: "linear-gradient(180deg,#e2e8f0,#cbd5e1)", props: ["🧱","🛡️","🔨"], basePrice: 660, serviceSec: 2.2, bestCat: "white",  effect: "def",  relicName: "不朽城牆石",   effectLabel: "自動修補城門耐久", desc: "持續維修城門耐久，並幫英勇強化防具！" },
+    { id: "auctionh", slot: "pool", name: "皇家拍賣大廳",   icon: "🔨", bg: "linear-gradient(180deg,#fef3c7,#fbbf24)", props: ["🔨","👑","💎"], basePrice: 760, serviceSec: 2.3, bestCat: "tuxedo", effect: "both", relicName: "黃金拍賣槌",   effectLabel: "拍賣會收益 +60%",  desc: "奢華拍賣廳！令每次神裝拍賣會成交價額外 +60%！" },
+    { id: "relic",    slot: "pool", name: "傳說神器殿堂",   icon: "💎", bg: "linear-gradient(180deg,#fef3c7,#fcd34d)", props: ["💎","👑","💍"], basePrice: 880, serviceSec: 2.4, bestCat: "white",  effect: "both", relicName: "創世貓皇冠",   effectLabel: "傳說飾品與神裝",   desc: "鎮店神話級飾品與武器，一單交易暴利！" },
+    { id: "guild",    slot: "pool", name: "空中公會酒館",   icon: "🏰", bg: "linear-gradient(180deg,#d1fae5,#a7f3d0)", props: ["🏰","🥂","🎯"], basePrice: 1020,serviceSec: 2.3, bestCat: "orange", effect: "both", relicName: "英雄榮耀旗",   effectLabel: "招募 SSR 率提升",  desc: "頂級公會駐點！大幅提升高階英雄出現率與收益！" },
+    { id: "firework", slot: "pool", name: "節慶煙花觀景台", icon: "🎆", bg: "linear-gradient(180deg,#fae8ff,#f0abfc)", props: ["🎆","🎇","🔭"], basePrice: 1180,serviceSec: 2.2, bestCat: "iron",   effect: "both", relicName: "永恆星火砲",   effectLabel: "FEVER 充能加速",   desc: "觀景熱點！FEVER 充能速度額外 +30%！" },
+
+    // 20F 固定壓軸（19 升 20 層沒得選！）
+    { id: "sky",      slot: "20F",  name: "雲端貓皇聖殿旗艦", icon: "🌟", bg: "linear-gradient(180deg,#e0e7ff,#a5b4fc)", props: ["🌟","🏆","👑"], basePrice: 1800, serviceSec: 2.2, bestCat: "iron", effect: "both", relicName: "貓皇星穹王座", effectLabel: "20F壓軸·全棟×1.5", desc: "20 層固定終極壓軸！建成後全百貨收益永久 ×1.5！" }
+  ];
+
+  const POOL_SHOPS = SHOP_TYPES.filter(s => s.slot === "pool");
+
+  /* =========================================================
+     3. 6 主角貓總監、副店長貓、小精靈、6 職業（含高階主動技能！）
+     ========================================================= */
+  const MAIN_CATS = [
+    { id: "black",  name: "黑貓",   rarity: "SSR", role: "魔法總監", bestTags: ["supply","magic","alchemy","books","relic"], bondSpirit: "shadow", desc: lv => `駐場售價 +${30+(lv-1)*12}%，${Math.min(50,18+lv*2)}% 雙倍結帳` },
+    { id: "orange", name: "橙貓",   rarity: "SSR", role: "聖光總監", bestTags: ["hotel","tavern","spa","cafe","guild"],      bondSpirit: "water",  desc: lv => `客流 +${12+(lv-1)*4}%；駐場小費 +${20+(lv-1)*10}% 兼自動提神` },
+    { id: "grey",   name: "灰貓",   rarity: "SSR", role: "疾風總監", bestTags: ["weapon","fletcher","arena","supply"],       bondSpirit: "wind",   desc: lv => `駐場加速 +${35+(lv-1)*10}%，客單價 +${18+(lv-1)*8}%` },
+    { id: "white",  name: "白貓",   rarity: "SSR", role: "VIP總監",  bestTags: ["armor","tailor","fort","relic","spa"],      bondSpirit: "star",   desc: lv => `VIP 豪客 +${8+(lv-1)*3}%（×4）；駐場售價 +${20+(lv-1)*9}%` },
+    { id: "mech",   name: "機械貓", rarity: "SSR", role: "智能總監", bestTags: ["pawn","workshop","bank","weapon"],          bondSpirit: "gold",   desc: lv => `每秒自動轉售收益並自動將 BB 材料打造神裝` },
+    { id: "iron",   name: "IRON",   rarity: "SSR", role: "黃金總監", bestTags: ["workshop","firework","sky","weapon"],       bondSpirit: "fire",   desc: lv => `FEVER 充能 +${25+(lv-1)*10}%；駐場售價 +${28+(lv-1)*11}%` }
+  ];
+
+  const SUB_CAT_POOL = [
+    { id: "calico",  name: "三花副店長", rarity: "R",   bonusPct: 20, bestTags: ["supply","pawn","bank"],     desc: "招財進寶，駐場售價 +20% (+6%/Lv)" },
+    { id: "ragdoll", name: "布偶副店長", rarity: "SR",  bonusPct: 28, bestTags: ["hotel","spa","tavern"],     desc: "溫柔招待，駐場售價 +28% (+8%/Lv)" },
+    { id: "tabby",   name: "虎斑鐵匠貓", rarity: "R",   bonusPct: 22, bestTags: ["weapon","armor","fletcher"],desc: "鍛造熟手，駐場售價 +22% (+6%/Lv)" },
+    { id: "siamese", name: "暹羅魔導貓", rarity: "SR",  bonusPct: 30, bestTags: ["magic","alchemy","books"],  desc: "魔導專家，駐場售價 +30% (+8%/Lv)" },
+    { id: "maine",   name: "緬因公會貓", rarity: "SR",  bonusPct: 32, bestTags: ["guild","arena","sky"],      desc: "氣勢磅礴，駐場售價 +32% (+9%/Lv)" },
+    { id: "fold",    name: "摺耳理貨貓", rarity: "N",   bonusPct: 14, bestTags: ["supply","cafe","tailor"],   desc: "勤力補貨，駐場售價 +14% (+5%/Lv)" },
+    { id: "tuxedo",    name: "賓士拍賣貓", rarity: "SSR", bonusPct: 45, bestTags: ["auctionh","relic","sky"],    desc: "傳說拍賣大師，駐場售價 +45% (+12%/Lv)" },
+    { id: "persian",   name: "波斯貴族貓", rarity: "SSR", bonusPct: 42, bestTags: ["hotel","spa","guild"],       desc: "皇室大總管，駐場售價 +42% (+11%/Lv)" },
+    { id: "british",   name: "英短銀漸層", rarity: "R",   bonusPct: 22, bestTags: ["bank","books","cafe"],       desc: "穩健理財貓，駐場售價 +22% (+6%/Lv)" },
+    { id: "sphynx",    name: "無毛財神貓", rarity: "SR",  bonusPct: 30, bestTags: ["pawn","bank","auctionh"],    desc: "招財神貓，駐場售價 +30% (+8%/Lv)" },
+    { id: "bengal",    name: "孟加拉豹貓", rarity: "SR",  bonusPct: 31, bestTags: ["weapon","arena","fletcher"], desc: "迅捷鍛造師，駐場售價 +31% (+8%/Lv)" },
+    { id: "norwegian", name: "挪威森林貓", rarity: "SR",  bonusPct: 29, bestTags: ["armor","fort","tailor"],     desc: "北歐鐵壁貓，駐場售價 +29% (+8%/Lv)" },
+    { id: "munchkin",  name: "短腿甜品貓", rarity: "R",   bonusPct: 21, bestTags: ["tavern","cafe","hotel"],     desc: "超人氣招牌貓，駐場售價 +21% (+6%/Lv)" },
+    { id: "scottish",  name: "長毛附魔貓", rarity: "SR",  bonusPct: 33, bestTags: ["magic","alchemy","firework"],desc: "元素附魔師，駐場售價 +33% (+9%/Lv)" }
+  ];
+
+  const SPIRIT_POOL = [
+    { id: "shadow", name: "暗影小精靈", icon: "🟣", rarity: "SR",  bonusPct: 22, desc: "與黑貓拍檔羈絆 +40%" },
+    { id: "water",  name: "聖水小精靈", icon: "💧", rarity: "R",   bonusPct: 16, desc: "與橙貓拍檔羈絆 +40%" },
+    { id: "wind",   name: "疾風小精靈", icon: "🍃", rarity: "R",   bonusPct: 16, desc: "與灰貓拍檔羈絆 +40%" },
+    { id: "star",   name: "星光小精靈", icon: "⭐", rarity: "SR",  bonusPct: 22, desc: "與白貓拍檔羈絆 +40%" },
+    { id: "gold",   name: "金幣小精靈", icon: "🪙", rarity: "SSR", bonusPct: 32, desc: "與機械貓拍檔羈絆 +45%" },
+    { id: "fire",   name: "烈焰小精靈", icon: "🔥", rarity: "SSR", bonusPct: 32, desc: "與IRON拍檔羈絆 +45%" }
+  ];
+
+  // 6 大職業定義（SR / SSR 高階英雄自帶 1 個專屬主動技！）
+  const HERO_CLASSES = [
+    { id: "paladin",  name: "聖騎士", advName: "聖殿騎士", icon: "🛡️", roleTag: "前排主坦", baseX: 43, laneY: 36, canAdvance: true,  maxAdvanceX: 70, baseHp: 95, baseAtk: 9,  baseDef: 9, atkCd: 1.08, pref: ["armor","hotel","spa","relic"],
+      skill: { name: "🌟 聖盾嘲諷", cd: 7.5, desc: "自回 25% HP 並對前線 BB 反震傷害" } },
+    { id: "warrior",  name: "劍士",   advName: "劍聖",     icon: "⚔️", roleTag: "前排副坦", baseX: 39, laneY: 8,  canAdvance: true,  maxAdvanceX: 66, baseHp: 74, baseAtk: 11, baseDef: 6, atkCd: 1.02, pref: ["weapon","armor","tavern","arena"],
+      skill: { name: "🌪️ 旋風斬",   cd: 6.5, desc: "對最多 3 隻 BB 造成 ×2.4 範圍斬擊" } },
+    { id: "assassin", name: "刺客",   advName: "暗影殺手", icon: "🗡️", roleTag: "中前突擊", baseX: 29, laneY: 8,  canAdvance: false, maxAdvanceX: 34, baseHp: 54, baseAtk: 15, baseDef: 4, atkCd: 0.72, pref: ["pawn","weapon","fletcher","guild"],
+      skill: { name: "⚡ 暗影連刺", cd: 6.0, desc: "單體 ×2.8 爆發必殺並額外奪取 1 戰利品" } },
+    { id: "archer",   name: "弓箭手", advName: "神射手",   icon: "🏹", roleTag: "中排遠射", baseX: 25, laneY: 38, canAdvance: false, maxAdvanceX: 25, baseHp: 55, baseAtk: 13, baseDef: 4, atkCd: 0.78, pref: ["fletcher","weapon","supply","workshop"],
+      skill: { name: "🌧️ 箭雨齊射", cd: 7.0, desc: "對全場所有 BB 降下 ×1.9 全體箭雨" } },
+    { id: "mage",     name: "法師",   advName: "大魔導師", icon: "🔮", roleTag: "後排法師", baseX: 12, laneY: 8,  canAdvance: false, maxAdvanceX: 12, baseHp: 48, baseAtk: 16, baseDef: 3, atkCd: 1.12, pref: ["magic","books","relic","alchemy"],
+      skill: { name: "☄️ 隕石爆裂", cd: 8.0, desc: "對全場 BB 造成 ×2.5 巨額魔法轟炸" } },
+    { id: "cleric",   name: "牧師",   advName: "大祭司",   icon: "✨", roleTag: "後排治療", baseX: 10, laneY: 38, canAdvance: false, maxAdvanceX: 10, baseHp: 64, baseAtk: 10, baseDef: 5, atkCd: 0.98, pref: ["supply","cafe","tavern","spa"],
+      skill: { name: "💫 聖光祈禱", cd: 7.5, desc: "全體前線英勇回復 30% HP＋城門 +3%" } }
+  ];
+
+  const RARITY_RANK = { N: 1, R: 2, SR: 3, SSR: 4 };
+  const RARITY_MULT = { N: 1.0, R: 1.35, SR: 1.9, SSR: 3.0 };
+  const GEAR_NAMES = ["", "白裝", "綠裝", "藍裝", "紫裝", "金裝", "紅裝", "神話"];
+  function fmtGearName(lv) {
+    const t = Math.max(1, Math.floor(lv || 1));
+    if (t <= 7) return GEAR_NAMES[t];
+    return "神話+" + (t - 7);
+  }
+  function gearCssCls(lv) {
+    const t = Math.max(1, Math.floor(lv || 1));
+    return "g-t" + Math.min(7, t);
+  }
+
+  const FLOOR_COMBOS = [
+    { a: "weapon", b: "armor",  name: "全副武裝", mult: 1.30 },
+    { a: "tavern", b: "spa",    name: "極速療癒", mult: 1.30 },
+    { a: "hotel",  b: "tavern", name: "勇者客棧", mult: 1.35 },
+    { a: "supply", b: "pawn",   name: "戰利品專線", mult: 1.35 },
+    { a: "magic",  b: "books",  name: "奧術學院", mult: 1.40 },
+    { a: "workshop", b: "sky",  name: "未來旗艦", mult: 1.45 }
+  ];
+
+  const BRANCHES = [
+    { name: "主城總店", cls: "" },
+    { name: "❄️ 聖誕雪城分店", cls: "branch-snow" },
+    { name: "🏜️ 沙漠綠洲分店", cls: "branch-desert" },
+    { name: "🌌 星界浮空分店", cls: "branch-star" }
+  ];
+
+  const MILESTONES = [
+    { id: "m_f5",  label: "建成 5 層百貨",  check: s => s.floors.length >= 5,  rewardTxt: "SSR 賓士拍賣貓 + 2 招募券", reward: s => { unlockSubCat(s, "tuxedo"); s.tickets += 2; } },
+    { id: "m_w10", label: "擊退第 10 波 BB", check: s => s.maxWave >= 10,       rewardTxt: "🪙 金幣小精靈 + 2 招募券",  reward: s => { unlockSpirit(s, "gold"); s.tickets += 2; } },
+    { id: "m_f10", label: "建成 10 層百貨", check: s => s.floors.length >= 10, rewardTxt: "SSR 波斯貴族貓 + 3 招募券", reward: s => { unlockSubCat(s, "persian"); s.tickets += 3; } },
+    { id: "m_w20", label: "擊退第 20 波 BB", check: s => s.maxWave >= 20,       rewardTxt: "🔥 烈焰小精靈 + SSR 聖騎士", reward: s => { unlockSpirit(s, "fire"); addOrReplaceHero(s, "paladin", "SSR", true); } },
+    { id: "m_f20", label: "建成 20 層頂樓", check: s => s.floors.length >= 20, rewardTxt: "5 張招募券 + 50 BB 材料",   reward: s => { s.tickets += 5; s.materials += 50; } }
+  ];
+
+  /* =========================================================
+     4. 狀態與存檔（v1.5 預設全自動 ON + 3選1 選項持久化）
+     ========================================================= */
+  let heroUidSeq = 100;
+  function makeHero(classId, rarity = "N") {
+    const d = HERO_CLASSES.find(c => c.id === classId) || HERO_CLASSES[0];
+    const rm = RARITY_MULT[rarity] || 1;
+    const hp = Math.round(d.baseHp * rm);
+    const hasSkill = (rarity === "SR" || rarity === "SSR");
+    const startAge = 18 + Math.floor(Math.random() * 5); // 18~22歲出道
+    const maxAge = 60 + Math.floor(Math.random() * 41);  // 壽命 60~100歲
+    return {
+      uid: "h_" + (++heroUidSeq) + "_" + Math.floor(Math.random() * 999),
+      classId: d.id, rarity, hasSkill, promoted: false,
+      lv: 1, exp: 0, hp, maxHp: hp,
+      age: startAge, maxAge, gen: 1, lineageGen: 1, mentorUid: null, apprenticeUid: null, masterySkill: false,
+      gearAtk: 0, gearDef: 0,
+      gear: { weapon: rarity === "SSR" ? 3 : rarity === "SR" ? 2 : 1, armor: rarity === "SSR" ? 3 : rarity === "SR" ? 2 : 1, acc: rarity === "SSR" ? 2 : 1 },
+      gold: 40, loot: 1,
+      status: "battle", shopFloor: null, bx: d.baseX, stamina: 100,
+      atkTimer: 0.25 + Math.random() * 0.4,
+      skillTimer: hasSkill ? (2 + Math.random() * 3) : 99,
+      spentTotal: 0, kills: 0
+    };
+  }
+
+  // v1.8: 祖傳神裝庫（英雄老死後把無限升階裝備留畀下一代新招募英雄！）
+  function depositHeroHeirlooms(st, h) {
+    if (!st.heirlooms) st.heirlooms = { weapon: [], armor: [], acc: [] };
+    ["weapon", "armor", "acc"].forEach(slot => {
+      const lv = Math.max(1, Math.floor(h.gear?.[slot] || 1));
+      if (lv >= 2) {
+        st.heirlooms[slot].push(lv);
+        st.heirlooms[slot].sort((a, b) => b - a);
+        if (st.heirlooms[slot].length > 40) st.heirlooms[slot].length = 40;
+      }
+    });
+  }
+
+  function equipHeirloomsForNewHero(st, h) {
+    if (!st.heirlooms) return false;
+    let inherited = false;
+    ["weapon", "armor", "acc"].forEach(slot => {
+      const arr = st.heirlooms[slot];
+      if (arr && arr.length > 0 && arr[0] > h.gear[slot]) {
+        h.gear[slot] = arr.shift();
+        inherited = true;
+      }
+    });
+    if (inherited) {
+      h.gen = (st.retiredCount || 0) + 1;
+      h.maxHp = heroMaxHp(h);
+      h.hp = h.maxHp;
+    }
+    return inherited;
+  }
+
+  // =========================================================
+  // v1.12 師徒系統核心：Lv.100+ 自動收同職業最低級為徒
+  // =========================================================
+  const MENTOR_MIN_LV = 50;      // 等級達標線（Lv.50）
+  const MENTOR_MIN_AGE = 45;     // 資歷達標線（45歲老將）
+  const MENTOR_FLOOR_LV = 15;    // 至少 Lv.15 二轉先可收徒
+  const MAX_SECT_GEN_BONUS = 40; // 最多 +200% (40代) 防爆數
+
+  function getSectMult(classId) {
+    const gen = Math.max(1, (S.sectGen && S.sectGen[classId]) || 1);
+    return 1 + Math.min(MAX_SECT_GEN_BONUS, gen - 1) * 0.05;
+  }
+
+  function getEligibleMasterSet() {
+    const set = new Set();
+    const eligible = S.heroes.filter(h => h.lv >= MENTOR_FLOOR_LV);
+    // #1 全軍團等級最高前 10 名
+    [...eligible].sort((a, b) => b.lv - a.lv || heroQualityScore(b) - heroQualityScore(a))
+      .slice(0, 10).forEach(h => set.add(h.uid));
+    // #2 6 大職業每職業各自前 2 名（保證每個門派都有師傅）
+    for (const c of HERO_CLASSES) {
+      eligible.filter(h => h.classId === c.id)
+        .sort((a, b) => b.lv - a.lv || heroQualityScore(b) - heroQualityScore(a))
+        .slice(0, 2).forEach(h => set.add(h.uid));
+    }
+    // #4 等級 >= Lv.50 OR 年齡 >= 45 歲老將
+    eligible.forEach(h => {
+      if (h.lv >= MENTOR_MIN_LV || (h.age || 20) >= MENTOR_MIN_AGE) set.add(h.uid);
+    });
+    return set;
+  }
+
+  function syncMentorPairs() {
+    const byUid = new Map(S.heroes.map(h => [h.uid, h]));
+    const masterSet = getEligibleMasterSet();
+    // 清除失效配對（一方離隊、或徒弟等級已經追過師傅）
+    for (const h of S.heroes) {
+      if (h.apprenticeUid) {
+        const ap = byUid.get(h.apprenticeUid);
+        if (!ap || ap.classId !== h.classId || ap.lv >= h.lv || !masterSet.has(h.uid)) {
+          if (ap && ap.mentorUid === h.uid) ap.mentorUid = null;
+          h.apprenticeUid = null;
+        }
+      }
+      if (h.mentorUid) {
+        const mt = byUid.get(h.mentorUid);
+        if (!mt || mt.apprenticeUid !== h.uid) h.mentorUid = null;
+      }
+    }
+    // 為每一位空閒嘅合資格師傅，自動收同職業最低級（且低過自己等級）嘅英雄做徒弟
+    const freeMasters = S.heroes
+      .filter(h => masterSet.has(h.uid) && !h.apprenticeUid)
+      .sort((a, b) => b.lv - a.lv);
+    for (const m of freeMasters) {
+      const cands = S.heroes
+        .filter(h => h.uid !== m.uid && h.classId === m.classId && h.lv < m.lv && !h.mentorUid && !h.apprenticeUid)
+        .sort((a, b) => a.lv - b.lv);
+      if (cands.length > 0) {
+        const ap = cands[0];
+        m.apprenticeUid = ap.uid;
+        ap.mentorUid = m.uid;
+      }
+    }
+    // 師門傳技 (#2)：有技能嘅師傅帶徒弟到 Lv.30+ 時傳授職業主動技／覺醒師門奧義 +25%
+    for (const m of S.heroes) {
+      if (!m.apprenticeUid || !m.hasSkill) continue;
+      const ap = byUid.get(m.apprenticeUid);
+      if (!ap || ap.lv < 30) continue;
+      if (!ap.hasSkill) {
+        ap.hasSkill = true;
+        ap.skillTimer = 2;
+        showToast(`✨ 師門傳技！${getClassDef(ap.classId).name} 跟師傅學會了「${getClassDef(ap.classId).skill.name}」！`);
+      } else if (!ap.masterySkill) {
+        ap.masterySkill = true;
+        showToast(`🌟 師門奧義！${getClassDef(ap.classId).name} 領悟奧義，技能威力永久 +25%！`);
+      }
+    }
+  }
+
+  function isPairFightingTogether(h) {
+    if (h.status !== "battle") return false;
+    const partnerUid = h.mentorUid || h.apprenticeUid;
+    if (!partnerUid) return false;
+    const partner = S.heroes.find(x => x.uid === partnerUid);
+    return !!(partner && partner.status === "battle");
+  }
+
+  function heroQualityScore(h) {
+    return (RARITY_RANK[h.rarity] || 1) * 10000 + (h.hasSkill ? 500 : 0) + (h.promoted ? 300 : 0) + h.lv * 10 + h.gear.weapon + h.gear.armor + h.gear.acc;
+  }
+
+  // 英雄上限：基礎 20 人 + 冒險者酒店（每星 +4）+ 酒店客房擴建（每級 +2）
+  function getHeroCap(st = S) {
+    const hotelFl = st.floors.find(f => f.typeId === "hotel");
+    const hotelBonus = hotelFl ? hotelFl.stars * 4 : 0;
+    const extBonus = ((st.hotelExtLv || 1) - 1) * 2;
+    return BASE_HERO_CAP + hotelBonus + extBonus;
+  }
+
+  // 滿員自動換走最低品質英勇！
+  function addOrReplaceHero(st, classId, rarity, silent = false) {
+    const nh = makeHero(classId, rarity);
+    const gotHeirloom = equipHeirloomsForNewHero(st, nh);
+    const cap = getHeroCap(st);
+    const cls = getClassDef(classId);
+
+    if (st.heroes.length < cap) {
+      nh.status = "battle";
+      st.heroes.push(nh);
+      if (!silent) showToast(`⚔️ 招募到 [${rarity}] ${cls.icon} ${cls.name}${gotHeirloom ? "（🏛️繼承祖傳神裝！）" : ""}${nh.hasSkill ? `（技：${cls.skill.name}）` : ""}！`);
+      return nh;
+    }
+
+    // 超過上限：搵最低品質嗰位比較
+    let worstIdx = 0, worstScore = Infinity;
+    for (let i = 0; i < st.heroes.length; i++) {
+      const sc = heroQualityScore(st.heroes[i]);
+      if (sc < worstScore) { worstScore = sc; worstIdx = i; }
+    }
+    const newScore = heroQualityScore(nh);
+    const worst = st.heroes[worstIdx];
+
+    if (newScore > worstScore) {
+      // Remove worst hero from shoppers if shopping
+      shoppers = shoppers.filter(p => p.heroUid !== worst.uid);
+      // 換走低品質時繼承原英雄身上較高品階嘅裝備，唔會白白跌返白裝！
+      nh.gear.weapon = Math.max(nh.gear.weapon, worst.gear?.weapon || 1);
+      nh.gear.armor  = Math.max(nh.gear.armor,  worst.gear?.armor  || 1);
+      nh.gear.acc    = Math.max(nh.gear.acc,    worst.gear?.acc    || 1);
+      nh.status = "battle";
+      st.heroes[worstIdx] = nh;
+      if (!silent) showToast(`🔄 已達上限(${cap})，自動以 [${rarity}] ${cls.name} 換走低品質 [${worst.rarity}] ${getClassDef(worst.classId).name}！`);
+      return nh;
+    } else {
+      // Already full of better heroes -> grant EXP boost to a hero of same class
+      const same = st.heroes.find(h => h.classId === classId) || st.heroes[0];
+      if (same) { same.exp += heroExpNeed(same.lv) * 0.6; same.gearAtk += 2; }
+      return same;
+    }
+  }
+
+  function rollNextFloorChoices(st) {
+    if (st.floors.length >= MAX_FLOORS) return [];
+    // 最後 19 層升 20 層沒得選！固定壓軸 20F 雲端貓皇聖殿旗艦！
+    if (st.floors.length === MAX_FLOORS - 1) return ["sky"];
+
+    const built = new Set(st.floors.map(f => f.typeId));
+    const avail = POOL_SHOPS.filter(s => !built.has(s.id)).map(s => s.id);
+    // Shuffle and pick 3
+    for (let i = avail.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [avail[i], avail[j]] = [avail[j], avail[i]];
+    }
+    return avail.slice(0, Math.min(3, avail.length));
+  }
+
+  function createDefaultState() {
+    const st = {
+      version: VERSION,
+      branchIdx: 0, branchMult: 1,
+      money: 100, totalEarned: 100, totalServed: 0,
+      materials: 4, craftedStock: 2, tickets: 2,
+      bbWave: 1, maxWave: 1, bbKills: 0, waveKills: 0, gateHp: 100, retiredCount: 0, heirlooms: { weapon: [], armor: [], acc: [] }, sectGen: { paladin: 1, warrior: 1, assassin: 1, archer: 1, mage: 1, cleric: 1 },
+      floors: [
+        { floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }
+      ],
+      nextFloorChoices: [],
+      staff: {
+        black: { lv: 1, owned: true }, orange: { lv: 1, owned: true },
+        grey:  { lv: 1, owned: true }, white:  { lv: 1, owned: true },
+        mech:  { lv: 1, owned: true }, iron:   { lv: 1, owned: true }
+      },
+      spirits: {},
+      coffeeLeft: 0, shieldLeft: 0,
+      skillCds: { black: 0, orange: 0, white: 0, iron: 0 },
+      heroes: [
+        makeHero("paladin", "SR"), // 開局送 1 隻 SR 主坦（有技！）+ 其餘 5 職業
+        makeHero("warrior", "R"),
+        makeHero("assassin", "R"),
+        makeHero("archer", "R"),
+        makeHero("mage", "SR"),    // 開局送 1 隻 SR 法師（有技！）
+        makeHero("cleric", "R")
+      ],
+      claimedMilestones: {},
+      elevatorLv: 1, adLv: 1, hotelExtLv: 1,
+      feverCharge: 0, feverLeft: 0,
+      // v1.5 全部東西 & 招募預設全自動 ON！
+      auto: {
+        enabled: true,
+        upgradeStars: true,
+        buildFloors: true,
+        autoRecruit: true,
+        autoAssign: true,
+        autoCraft: true,
+        autoAuction: true,
+        autoSkills: true,
+        trainCats: true,
+        upgradeOps: true,
+        autoFever: true,
+        autoBranch: true
+      },
+      speed: 1, paused: false, soundOn: true,
+      selectedFloor: 1, activeTab: "floor", lastSavedAt: Date.now()
+    };
+    st.nextFloorChoices = rollNextFloorChoices(st);
+    return st;
+  }
+
+  function unlockSubCat(st, id) {
+    if (!st.staff[id]) st.staff[id] = { lv: 1, owned: true };
+    else { st.staff[id].owned = true; st.staff[id].lv++; }
+  }
+  function unlockSpirit(st, id) {
+    if (!st.spirits[id]) st.spirits[id] = { owned: true, lv: 1 };
+    else st.spirits[id].lv++;
+  }
+
+  function loadState() {
+    try {
+      let raw = localStorage.getItem(SAVE_KEY);
+      let migrated = false;
+      if (!raw) {
+        for (const k of OLD_SAVE_KEYS) {
+          const old = localStorage.getItem(k);
+          if (old) { raw = old; migrated = true; break; }
+        }
+      }
+      if (!raw) return createDefaultState();
+      const p = JSON.parse(raw);
+      const d = createDefaultState();
+      const m = Object.assign(d, p);
+      m.version = VERSION;
+      m.auto = Object.assign(d.auto, p.auto || {});
+      if (migrated) m.auto.enabled = true; // v1.5 預設全自動開
+      m.skillCds = Object.assign(d.skillCds, p.skillCds || {});
+      m.claimedMilestones = Object.assign({}, p.claimedMilestones || {});
+      m.spirits = Object.assign({}, p.spirits || {});
+      m.heirlooms = {
+        weapon: Array.isArray(p.heirlooms?.weapon) ? p.heirlooms.weapon : [],
+        armor:  Array.isArray(p.heirlooms?.armor)  ? p.heirlooms.armor  : [],
+        acc:    Array.isArray(p.heirlooms?.acc)    ? p.heirlooms.acc    : []
+      };
+      m.retiredCount = Number.isFinite(p.retiredCount) ? p.retiredCount : 0;
+      m.sectGen = Object.assign({ paladin: 1, warrior: 1, assassin: 1, archer: 1, mage: 1, cleric: 1 }, p.sectGen || {});
+      m.staff = Object.assign(d.staff, p.staff || {});
+      if (p.cats) MAIN_CATS.forEach(c => { if (p.cats[c.id]) m.staff[c.id] = { lv: Math.max(1, p.cats[c.id].lv || 1), owned: true }; });
+      MAIN_CATS.forEach(c => { if (!m.staff[c.id]) m.staff[c.id] = { lv: 1, owned: true }; else m.staff[c.id].owned = true; });
+
+      if (Array.isArray(p.floors) && p.floors.length > 0) {
+        const mapOld = { grocery: "supply", food: "tavern", fashion: "tailor", toy: "fletcher", book: "books", tech: "workshop", luxury: "relic", garden: "guild" };
+        m.floors = p.floors.slice(0, MAX_FLOORS).map((f, idx) => {
+          let tid = mapOld[f.typeId] || f.typeId;
+          if (!SHOP_TYPES.some(t => t.id === tid)) tid = idx === 0 ? "supply" : "weapon";
+          const st = Number.isFinite(f.stars) ? f.stars : (Number.isFinite(f.lv) ? f.lv : 1);
+          return {
+            floorNum: idx + 1, typeId: tid,
+            stars: Math.min(MAX_FLOOR_STARS, Math.max(1, Math.floor(st))),
+            catId: f.catId || null, assistantId: f.assistantId || null,
+            relicForged: !!f.relicForged, revenue: Number.isFinite(f.revenue) ? f.revenue : 0
+          };
+        });
+      }
+      if (Array.isArray(p.heroes) && p.heroes.length > 0) {
+        m.heroes = p.heroes.map((h, idx) => {
+          const cid = h.classId || h.id || HERO_CLASSES[idx % 6].id;
+          const rar = h.rarity || (idx % 3 === 0 ? "SR" : "R");
+          const base = makeHero(cid, rar);
+          return Object.assign(base, h, {
+            classId: cid, rarity: rar,
+            hasSkill: rar === "SR" || rar === "SSR",
+            uid: h.uid || base.uid,
+            gear: Object.assign({ weapon: 1, armor: 1, acc: 1 }, h.gear || {}),
+            status: "battle", stamina: Number.isFinite(h.stamina) ? Math.min(100, Math.max(20, h.stamina)) : 100, age: Number.isFinite(h.age) ? h.age : (18 + Math.floor(Math.random() * 5)), maxAge: Number.isFinite(h.maxAge) ? h.maxAge : (60 + Math.floor(Math.random() * 41)),
+            shopFloor: null, bx: getClassDef(cid).baseX
+          });
+        });
+      }
+      // Ensure valid nextFloorChoices
+      if (!Array.isArray(m.nextFloorChoices) || m.nextFloorChoices.length === 0) {
+        m.nextFloorChoices = rollNextFloorChoices(m);
+      }
+      m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
+      m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
+      m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.15：修順 EXP 曲線＋前10最強／每職前2／Lv.50／45歲自動做師傅＋直傳 20% 等級！"), 650);
+      return m;
+    } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
+  }
+
+  let S = loadState();
+  let lastSaveClock = "";
+  function fmtClock(ts) {
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2, "0");
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  function saveState() {
+    S.lastSavedAt = Date.now();
+    try {
+      const payload = JSON.stringify(S);
+      localStorage.setItem(SAVE_KEY, payload);
+      localStorage.setItem("cat_dept_store_latest", payload);
+      lastSaveClock = fmtClock(S.lastSavedAt);
+    } catch {}
+  }
+
+  /* =========================================================
+     5. 數值公式
+     ========================================================= */
+  // v1.13: 所有超過 1000 嘅數值統一顯示為 x.xx e+n
+  function fmtNum(n) {
+    if (!Number.isFinite(n)) return "0";
+    const abs = Math.abs(n);
+    if (abs <= 1000) return String(Math.floor(n));
+    const exp = Math.floor(Math.log10(abs));
+    const mant = n / Math.pow(10, exp);
+    return `${mant.toFixed(2)} e+${exp}`;
+  }
+  function fmtMoney(n) {
+    if (!Number.isFinite(n)) return "$0";
+    return "$" + fmtNum(n);
+  }
+  const fmtStars = n => "★".repeat(Math.min(5, Math.max(1, n))) + "☆".repeat(5 - Math.min(5, Math.max(1, n)));
+  function getShopDef(id) { return SHOP_TYPES.find(t => t.id === id) || SHOP_TYPES[0]; }
+  function getStaffDef(id) { return MAIN_CATS.find(c => c.id === id) || SUB_CAT_POOL.find(c => c.id === id) || null; }
+  function getSpiritDef(id) { return SPIRIT_POOL.find(s => s.id === id) || null; }
+  function getClassDef(id) { return HERO_CLASSES.find(c => c.id === id) || HERO_CLASSES[0]; }
+  const getStaffFloor = id => S.floors.find(f => f.catId === id) || null;
+  const getSpiritFloor = id => S.floors.find(f => f.assistantId === id) || null;
+
+  function getStoreRank() {
+    const score = S.floors.length * 5 + S.floors.reduce((a, f) => a + f.stars, 0) * 2 + S.maxWave * 2;
+    if (score >= 210) return { label: "S級傳說要塞", mult: 3.0 };
+    if (score >= 130) return { label: "A級皇家百貨", mult: 2.1 };
+    if (score >= 70)  return { label: "B級勇者百貨", mult: 1.6 };
+    if (score >= 30)  return { label: "C級人氣商場", mult: 1.25 };
+    return { label: "D級城門小舖", mult: 1.0 };
+  }
+
+  function getFloorCombo(fl) {
+    const nbs = S.floors.filter(f => Math.abs(f.floorNum - fl.floorNum) === 1);
+    for (const nb of nbs) {
+      for (const cb of FLOOR_COMBOS) {
+        if ((fl.typeId === cb.a && nb.typeId === cb.b) || (fl.typeId === cb.b && nb.typeId === cb.a)) return cb;
+      }
+    }
+    return null;
+  }
+
+  const getRelicGlobalMult = () => 1 + S.floors.filter(f => f.relicForged).length * 0.12;
+  const hasSkyFinale = () => S.floors.some(f => f.typeId === "sky");
+  function hasPartnerBond(fl) {
+    if (!fl.catId || !fl.assistantId) return false;
+    const mc = MAIN_CATS.find(c => c.id === fl.catId);
+    return !!(mc && mc.bondSpirit === fl.assistantId);
+  }
+  function isStaffBestMatch(fl, staffId) {
+    if (!staffId) return false;
+    const shop = getShopDef(fl.typeId), st = getStaffDef(staffId);
+    return shop.bestCat === staffId || (st && st.bestTags && st.bestTags.includes(shop.id));
+  }
+
+  const isMaxFloors = () => S.floors.length >= MAX_FLOORS;
+  // v1.14: 分店數受最高 Wave 限制（每 20 Wave 解鎖 1 間分店：Wave 20->第2間, Wave 40->第3間...）
+  const WAVES_PER_BRANCH = 20;
+  function getMaxBranchesAllowed() { return 1 + Math.floor((S.maxWave || 1) / WAVES_PER_BRANCH); }
+  function getNextBranchReqWave() { return (S.branchIdx + 1) * WAVES_PER_BRANCH; }
+  function canOpenNextBranch() { return isMaxFloors() && (S.branchIdx + 1) < getMaxBranchesAllowed(); }
+  const getNextFloorCost = () => Math.round(150 * Math.pow(2.0, S.floors.length - 1));
+  function getFloorStarCost(fl) {
+    if (fl.stars >= MAX_FLOOR_STARS) return Infinity;
+    const base = Math.max(50, Math.round(getShopDef(fl.typeId).basePrice * 3.8 * Math.pow(1.22, fl.floorNum - 1)));
+    return Math.round(base * ([1, 1, 2.5, 6.2, 15][fl.stars] || 15));
+  }
+  const getRelicForgeCost = fl => Math.round(getShopDef(fl.typeId).basePrice * 30 * Math.pow(1.22, fl.floorNum - 1));
+  const getStaffTrainCost = id => Math.round(120 * Math.pow(1.75, (S.staff[id]?.lv || 1) - 1));
+  const getElevatorCost = () => Math.round(220 * Math.pow(2.05, S.elevatorLv - 1));
+  const getAdCost = () => Math.round(180 * Math.pow(1.95, S.adLv - 1));
+  const getHotelExtCost = () => Math.round(350 * Math.pow(2.1, (S.hotelExtLv || 1) - 1));
+  const getGoldRecruitCost = () => Math.round(160 * Math.pow(1.16, Math.max(0, S.heroes.length + Object.keys(S.staff).length - 12)));
+
+  // v1.11: 神裝 6 階（紅裝／神話）起每超 5 階額外附加 ×1.12 攻防保底倍率（上限 60 階防爆數）
+  const MAX_GEAR_MULT_STEPS = 60;
+  function heroGearAtkMult(h) {
+    const over = Math.max(0, (h.gear?.weapon || 1) - 5) + Math.max(0, (h.gear?.acc || 1) - 5) * 0.5;
+    return Math.pow(1.12, Math.min(MAX_GEAR_MULT_STEPS, over));
+  }
+  function heroGearDefMult(h) {
+    const over = Math.max(0, (h.gear?.armor || 1) - 5) + Math.max(0, (h.gear?.acc || 1) - 5) * 0.5;
+    return Math.pow(1.12, Math.min(MAX_GEAR_MULT_STEPS, over));
+  }
+  function heroAtk(h) {
+    const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
+    const gb = (h.gear.weapon - 1) * 10 + Math.max(0, h.gear.weapon - 5) * 12 + (h.gear.acc - 1) * 5 + Math.max(0, h.gear.acc - 5) * 6;
+    const pairMult = (h.mentorUid && isPairFightingTogether(h)) ? 1.25 : 1.0;
+    let v = (d.baseAtk * rm + (h.lv - 1) * 3 + h.gearAtk + gb) * heroGearAtkMult(h) * getSectMult(h.classId) * pairMult * (h.promoted ? 1.5 : 1);
+    if (S.feverLeft > 0) v *= 2;
+    return Math.round(v);
+  }
+  function heroDef(h) {
+    const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
+    const gb = (h.gear.armor - 1) * 8 + Math.max(0, h.gear.armor - 5) * 9 + (h.gear.acc - 1) * 4 + Math.max(0, h.gear.acc - 5) * 4;
+    const pairMult = (h.mentorUid && isPairFightingTogether(h)) ? 1.25 : 1.0;
+    return Math.round((d.baseDef * rm + (h.lv - 1) * 2 + h.gearDef + gb) * heroGearDefMult(h) * getSectMult(h.classId) * pairMult * (h.promoted ? 1.5 : 1));
+  }
+  function heroMaxHp(h) {
+    const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
+    return Math.round((d.baseHp * rm + (h.lv - 1) * 14 + heroDef(h) * 4) * (h.promoted ? 1.4 : 1));
+  }
+  const heroExpNeed = lv => Math.round(40 + lv * lv * 10); // v1.15 平滑多項式曲線，告別 56 級指數死牆
+
+  let activeEvent = null, eventCooldown = 35;
+
+  function getFloorSaleValue(fl) {
+    const shop = getShopDef(fl.typeId);
+    let price = shop.basePrice * (1 + (fl.floorNum - 1) * 0.24) * (1 + (S.bbWave - 1) * 0.14) * (STAR_MULT[fl.stars] || 1);
+    if (fl.catId) {
+      const lv = S.staff[fl.catId]?.lv || 1;
+      const mc = MAIN_CATS.find(c => c.id === fl.catId), sc = SUB_CAT_POOL.find(c => c.id === fl.catId);
+      if (mc) {
+        if (fl.catId === "black") price *= (1 + 0.30 + (lv - 1) * 0.12);
+        if (fl.catId === "orange") price *= (1 + 0.20 + (lv - 1) * 0.10);
+        if (fl.catId === "grey") price *= (1 + 0.18 + (lv - 1) * 0.08);
+        if (fl.catId === "white") price *= (1 + 0.20 + (lv - 1) * 0.09);
+        if (fl.catId === "iron") price *= (1 + 0.28 + (lv - 1) * 0.11);
+      } else if (sc) price *= (1 + (sc.bonusPct + (lv - 1) * 7) / 100);
+      if (isStaffBestMatch(fl, fl.catId)) price *= 1.25;
+    }
+    if (fl.assistantId) {
+      const sp = getSpiritDef(fl.assistantId);
+      if (sp) price *= (1 + sp.bonusPct / 100);
+      if (hasPartnerBond(fl)) price *= 1.40;
+    }
+    const cb = getFloorCombo(fl);
+    if (cb) price *= cb.mult;
+    if (S.coffeeLeft > 0 || S.floors.some(f => f.catId === "orange" || f.typeId === "tavern" || f.typeId === "cafe")) price *= 1.30;
+    if (hasSkyFinale()) price *= 1.50;
+    price *= getStoreRank().mult * getRelicGlobalMult() * (S.branchMult || 1);
+    if (activeEvent && activeEvent.id === "surge" && ["weapon","armor","magic","relic"].includes(fl.typeId)) price *= 2.5;
+    if (S.feverLeft > 0) price *= 3;
+    return Math.round(price);
+  }
+
+  function getFloorServiceTime(fl) {
+    let sec = getShopDef(fl.typeId).serviceSec / (1 + (fl.stars - 1) * 0.10);
+    if (fl.catId === "grey") sec /= (1 + 0.35 + ((S.staff.grey?.lv || 1) - 1) * 0.10);
+    if (fl.assistantId) sec *= 0.85;
+    if (S.feverLeft > 0) sec *= 0.65;
+    return Math.max(0.45, sec);
+  }
+
+  function getVipChance() {
+    let ch = 0.14 + ((S.staff.white?.lv || 1) - 1) * 0.03;
+    if (activeEvent && activeEvent.id === "knights") ch += 0.45;
+    return Math.min(0.75, ch);
+  }
+
+  /* =========================================================
+     6. 音效與實體
+     ========================================================= */
+  let audioCtx = null;
+  function playTone(freq, dur, type = "sine", vol = 0.025) {
+    if (!S.soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+  const sfxCoin = () => playTone(880, 0.06, "triangle", 0.02);
+  const sfxBuild = () => { playTone(523, 0.08, "triangle", 0.035); setTimeout(() => playTone(784, 0.13, "triangle", 0.04), 75); };
+  const sfxFever = () => [523,659,784,1046].forEach((f,i) => setTimeout(() => playTone(f, 0.11, "sine", 0.035), i*60));
+
+  let bbs = [], shoppers = [], nextId = 1;
+  let bbSpawnTimer = 0.5, guestSpawnTimer = 0.9, mechTimer = 0, bankTimer = 0, autoTimer = 0, bossRaidTimer = 0;
+  let elevFloor = 1, elevTarget = 1, elevTimer = 0;
+  const earnBuckets = new Array(25).fill(0);
+  let bucketIdx = 0, bucketTimer = 0;
+
+  function recordIncome(amount) { S.money += amount; if (amount > 0) { S.totalEarned += amount; earnBuckets[bucketIdx] += amount; } }
+  const getCurrentRatePerSec = () => earnBuckets.reduce((a, b) => a + b, 0) / 5;
+
+  function spawnBB() {
+    if (bbs.length >= 5) return;
+    const isRaidBoss = (S.bbWave % 10 === 0 && !bbs.some(b => b.boss));
+    const isMiniBoss = (!isRaidBoss && S.waveKills >= 4 && !bbs.some(b => b.boss));
+    const isBoss = isRaidBoss || isMiniBoss;
+    const w = S.bbWave;
+    const hp = Math.round(32 * Math.pow(1.26, w - 1) * (isRaidBoss ? 5.5 : isMiniBoss ? 3.0 : 1));
+    const atk = Math.round((5 + w * 2.1) * (isRaidBoss ? 1.8 : isMiniBoss ? 1.4 : 1));
+    const laneY = isBoss ? 22 : [8, 34, 20][bbs.length % 3];
+    if (isRaidBoss) { bossRaidTimer = 35; showToast(`👹 第 ${w} 波巨型 BB 領主攻城！`); }
+    bbs.push({ id: nextId++, x: 94, laneY, hp, maxHp: hp, atk, atkTimer: 0.9, boss: isBoss, raidBoss: isRaidBoss });
+  }
+
+  function spawnBattleFloat(xPct, text, cls) {
+    const layer = $("#battleFloats");
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "b-float " + cls; el.textContent = text;
+    el.style.left = xPct + "%"; el.style.bottom = (36 + Math.random() * 26) + "px";
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  function spawnFloatText(floorNum, text, cls = "") {
+    const layer = document.querySelector(`.floor-row[data-floor="${floorNum}"] .float-layer`);
+    if (!layer) return;
+    const el = document.createElement("div");
+    el.className = "float-coin " + cls; el.textContent = text;
+    el.style.left = (48 + Math.random() * 32) + "%"; el.style.bottom = (30 + Math.random() * 16) + "px";
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1150);
+  }
+
+  function fillFrontlineFromReserve() {
+    // v1.6: 不限上陣人數，只要唔係喺百貨店休息／購物中，全部都可以上陣！
+    for (const h of S.heroes) {
+      if (h.status !== "battle" && h.status !== "shopping") {
+        h.status = "battle";
+        h.bx = getClassDef(h.classId).baseX;
+      }
+    }
+  }
+
+  function pickFloorForHero(h) {
+    const d = getClassDef(h.classId);
+    // 1) 檢查有冇邊層裝備店星級高過英雄目前裝備（可以即刻換更靚裝！）
+    const gearNeedFloors = S.floors.filter(f => {
+      const eff = getShopDef(f.typeId).effect;
+      if (eff === "atk")  return h.gear.weapon < f.stars || f.stars >= 5;
+      if (eff === "def")  return h.gear.armor  < f.stars || f.stars >= 5;
+      if (eff === "both") return Math.min(h.gear.weapon, h.gear.armor, h.gear.acc) < f.stars || f.stars >= 5;
+      return false;
+    });
+    if (gearNeedFloors.length > 0 && h.hp >= heroMaxHp(h) * 0.35 && Math.random() < 0.62) {
+      return gearNeedFloors[Math.floor(Math.random() * gearNeedFloors.length)].floorNum;
+    }
+    // 2) 累咗優先去酒店、溫泉、食堂、咖啡館、補給小舖休息回體力
+    if ((h.stamina ?? 100) <= 25) {
+      const restTypes = ["hotel", "spa", "tavern", "cafe", "supply"];
+      const restFloors = S.floors.filter(f => restTypes.includes(f.typeId));
+      if (restFloors.length > 0) return restFloors[Math.floor(Math.random() * restFloors.length)].floorNum;
+    }
+    if (h.hp < heroMaxHp(h) * 0.45) {
+      const hf = S.floors.find(f => getShopDef(f.typeId).effect === "heal");
+      if (hf) return hf.floorNum;
+    }
+    if (h.loot >= 2) {
+      const sf = S.floors.find(f => ["pawn","supply"].includes(f.typeId));
+      if (sf) return sf.floorNum;
+    }
+    const favs = S.floors.filter(f => d.pref.includes(f.typeId));
+    if (favs.length > 0 && Math.random() < 0.72) return favs[Math.floor(Math.random() * favs.length)].floorNum;
+    return S.floors[Math.floor(Math.random() * S.floors.length)].floorNum;
+  }
+
+  function sendHeroToStore(h, forcedFloor = null) {
+    if (h.status === "shopping") return;
+    const targetFloor = forcedFloor || pickFloorForHero(h);
+    h.status = "shopping"; h.shopFloor = targetFloor;
+    fillFrontlineFromReserve();
+    const d = getClassDef(h.classId);
+    const vip = h.rarity === "SSR" || Math.random() < getVipChance();
+    shoppers.push({
+      id: nextId++, floorNum: targetFloor, x: 6, targetX: 26 + Math.random() * 44,
+      state: "walk", timer: 0, vip, emoji: d.icon,
+      label: (vip ? "👑" : "") + (h.promoted ? d.advName : d.name), heroUid: h.uid
+    });
+    if (targetFloor > 1) elevTarget = targetFloor;
+  }
+
+  function spawnGuestAdventurer(preferredFloor = null) {
+    const maxG = Math.min(34, 4 + S.floors.length * 2 + S.elevatorLv * 2);
+    if (shoppers.length >= maxG) return;
+    const fl = preferredFloor ? (S.floors.find(f => f.floorNum === preferredFloor) || S.floors[0]) : S.floors[Math.floor(Math.random() * S.floors.length)];
+    const d = HERO_CLASSES[Math.floor(Math.random() * HERO_CLASSES.length)];
+    const vip = Math.random() < getVipChance();
+    shoppers.push({
+      id: nextId++, floorNum: fl.floorNum, x: 6, targetX: 24 + Math.random() * 46,
+      state: "walk", timer: 0, vip, emoji: vip ? "👑" : d.icon,
+      label: vip ? "王牌" + d.name : "義勇" + d.name, heroUid: null
+    });
+    if (fl.floorNum > 1) elevTarget = fl.floorNum;
+  }
+
+  /* =========================================================
+     7. 全自動大管家引擎（v1.5：所有東西＋招募全部自動！）
+     ========================================================= */
+  function craftGearFromMaterials(silent = false) {
+    if (S.materials < 2) return false;
+    S.materials -= 2; S.craftedStock++;
+    if (!silent) { sfxCoin(); showToast("⚒️ 用 2🦴 打造 1 件神裝上架（賣價 ×2.2）！"); }
+    return true;
+  }
+
+  function autoAssignIdleStaff() {
+    let changed = false;
+    const assignedStaff = new Set(S.floors.map(f => f.catId).filter(Boolean));
+    const idleStaff = [...MAIN_CATS, ...SUB_CAT_POOL].filter(c => S.staff[c.id]?.owned && !assignedStaff.has(c.id));
+    for (const fl of S.floors) {
+      if (!fl.catId && idleStaff.length > 0) {
+        const bestIdx = idleStaff.findIndex(c => isStaffBestMatch(fl, c.id));
+        const picked = idleStaff.splice(bestIdx >= 0 ? bestIdx : 0, 1)[0];
+        fl.catId = picked.id;
+        changed = true;
+      }
+    }
+    const assignedSp = new Set(S.floors.map(f => f.assistantId).filter(Boolean));
+    const idleSp = SPIRIT_POOL.filter(sp => S.spirits[sp.id]?.owned && !assignedSp.has(sp.id));
+    for (const fl of S.floors) {
+      if (fl.stars >= 3 && !fl.assistantId && idleSp.length > 0) {
+        const mc = MAIN_CATS.find(c => c.id === fl.catId);
+        const bondIdx = mc ? idleSp.findIndex(sp => sp.id === mc.bondSpirit) : -1;
+        const picked = idleSp.splice(bondIdx >= 0 ? bondIdx : 0, 1)[0];
+        fl.assistantId = picked.id;
+        changed = true;
+      }
+    }
+    if (changed) renderTowerStructure();
+  }
+
+  let autoRecruitCd = 0;
+
+  function runFullAutoTick() {
+    if (!S.auto.enabled) return;
+
+    // 1. 自動領取里程碑 & 指派空閒貓貓／小精靈
+    for (const m of MILESTONES) {
+      if (!S.claimedMilestones[m.id] && m.check(S)) claimMilestone(m.id, true);
+    }
+    if (S.auto.autoAssign) autoAssignIdleStaff();
+
+    // 2. 滿 20 層且已達所需 Wave 門檻 -> 自動開新分店 (#2)
+    if (S.auto.autoBranch && canOpenNextBranch()) {
+      openNextBranch(true);
+      return;
+    }
+
+    // 3. 免費／資源類操作（不花金幣、唔會阻住起樓！）
+    if (S.auto.autoCraft && S.materials >= 2) craftGearFromMaterials(true);
+    if (S.auto.autoAuction && S.craftedStock >= 5) runAuction(true);
+    if (S.coffeeLeft <= 0) S.coffeeLeft = 30;
+    if (S.auto.autoFever && S.feverCharge >= 100 && S.feverLeft <= 0) { triggerFever(true); }
+    if (S.auto.autoSkills && bbs.length > 0) {
+      if (S.skillCds.black <= 0) castRooftopSkill("black", true);
+      else if (S.skillCds.iron <= 0) castRooftopSkill("iron", true);
+      else if (S.skillCds.white <= 0 && bbs.some(b => b.boss)) castRooftopSkill("white", true);
+      else if (S.skillCds.orange <= 0 && (S.gateHp < 85 || S.heroes.some(h => h.hp < heroMaxHp(h) * 0.55))) castRooftopSkill("orange", true);
+    }
+
+    // 4. 免費招募券／多餘材料扭蛋（不花金幣）
+    if (S.auto.autoRecruit) {
+      if (S.tickets >= 1) { gachaHighTier("ticket", true); }
+      else if (S.materials >= 12) { gachaHighTier("mat", true); }
+    }
+
+    // #7 預留 10% 流動周轉金俾收購行收購英雄嘅 BB 戰利品
+    const spendable = Math.max(0, Math.floor(S.money * 0.90));
+
+    // 5. 最高優先級 A：若有樓層空缺冇貓店長，即刻優先招募未擁有嘅新貓貓填滿樓層！
+    const emptyFloors = S.floors.filter(f => !f.catId).length;
+    const unownedCats = SUB_CAT_POOL.filter(c => !S.staff[c.id]?.owned);
+    const gCost = getGoldRecruitCost();
+    if (S.auto.autoRecruit && emptyFloors > 0 && unownedCats.length > 0 && spendable >= gCost) {
+      recruitByGold("staff", gCost, true);
+      autoAssignIdleStaff();
+      return;
+    }
+
+    // 6. 最高優先級 B：緊急補人（英雄因老死少過 6 人）
+    if (S.auto.autoRecruit && S.heroes.length < 6 && S.money >= gCost) {
+      recruitByGold("hero", gCost, true);
+      return;
+    }
+
+    // 7. 最高優先級 C：自動加建新樓層（有錢即起，唔再被招募截胡！）
+    if (S.auto.buildFloors && !isMaxFloors()) {
+      const nextFloorCost = getNextFloorCost();
+      if (spendable >= nextFloorCost) {
+        const choices = S.nextFloorChoices.length ? S.nextFloorChoices : rollNextFloorChoices(S);
+        const pick = choices.includes("hotel") ? "hotel" : [...choices].sort((a, b) => getShopDef(b).basePrice - getShopDef(a).basePrice)[0];
+        buildNewFloor(pick, true);
+        return;
+      }
+    }
+
+    // 8. 優先級 D：自動升星 (#6 優先將武器／防具／魔法／神器等裝備樓層升到 5★！)
+    if (S.auto.upgradeStars) {
+      const gearEffs = new Set(["atk", "def", "both"]);
+      const unmaxed = S.floors.filter(f => f.stars < MAX_FLOOR_STARS);
+      if (unmaxed.length > 0) {
+        unmaxed.sort((a, b) => {
+          const ag = gearEffs.has(getShopDef(a.typeId).effect) ? 0 : 1;
+          const bg = gearEffs.has(getShopDef(b.typeId).effect) ? 0 : 1;
+          if (ag !== bg) return ag - bg;
+          return getFloorStarCost(a) - getFloorStarCost(b);
+        });
+        const targetFl = unmaxed[0];
+        if (spendable >= getFloorStarCost(targetFl)) {
+          upgradeFloorStar(targetFl.floorNum, true);
+          return;
+        }
+      }
+    }
+
+    // 9. 自動打造 5★ 鎮店之寶
+    for (const fl of S.floors) {
+      if (fl.stars >= 5 && !fl.relicForged && S.materials >= 5 && spendable >= getRelicForgeCost(fl)) {
+        forgeFloorRelic(fl.floorNum, true);
+        return;
+      }
+    }
+
+    // 10. 獨立冷卻金幣招募 (#5 智能節流：英雄滿員且全隊 SR/SSR 時唔亂燒錢！)
+    if (S.auto.autoRecruit && autoRecruitCd <= 0 && spendable >= gCost) {
+      const cap = getHeroCap();
+      const hasLowRarityHero = S.heroes.some(h => h.rarity === "N" || h.rarity === "R");
+      const needMoreHeroes = S.heroes.length < cap || hasLowRarityHero;
+      const unownedSpirits = SPIRIT_POOL.filter(sp => !S.spirits[sp.id]?.owned);
+      if (needMoreHeroes) {
+        recruitByGold("hero", gCost, true);
+        autoRecruitCd = 3.0;
+        return;
+      } else if (unownedCats.length > 0 || unownedSpirits.length > 0) {
+        recruitByGold("staff", gCost, true);
+        autoRecruitCd = 3.0;
+        return;
+      }
+    }
+
+    // 11. 培訓貓貓 & 升級電梯／廣播／酒店客房
+    const cands = [];
+    if (S.auto.trainCats) {
+      let bid = null, bc = Infinity;
+      for (const id of Object.keys(S.staff)) {
+        if (!S.staff[id].owned) continue;
+        const c = getStaffTrainCost(id);
+        if (c < bc) { bc = c; bid = id; }
+      }
+      if (bid && spendable >= bc) cands.push({ cost: bc, run: () => trainStaff(bid, true) });
+    }
+    if (S.auto.upgradeOps) {
+      const ec = getElevatorCost(); if (spendable >= ec) cands.push({ cost: ec, run: () => upgradeElevator(true) });
+      const ac = getAdCost(); if (spendable >= ac) cands.push({ cost: ac, run: () => upgradeAd(true) });
+      if (S.heroes.length >= getHeroCap() - 1) {
+        const hc = getHotelExtCost(); if (spendable >= hc) cands.push({ cost: hc, run: () => upgradeHotelExt(true) });
+      }
+    }
+    if (cands.length > 0) {
+      cands.sort((a, b) => a.cost - b.cost);
+      cands[0].run();
+    }
+  }
+
+  /* =========================================================
+     8. 核心模擬循環（含高階英雄主動技施放！）
+     ========================================================= */
+  function handleBBDeath(target, killer, activeHeroes) {
+    const w = S.bbWave;
+    const goldGain = Math.round((16 + w * 9) * (target.raidBoss ? 8 : target.boss ? 4 : 1));
+    const arenaMult = S.floors.some(f => f.typeId === "arena") ? 1.4 : 1.0;
+    const expGain = Math.round((16 + w * 8 + w * w * 0.45) * (target.boss ? 3 : 1) * arenaMult);
+    const lootBase = target.raidBoss ? 5 : target.boss ? 3 : (killer.classId === "assassin" || killer.rarity === "SSR" || Math.random() < 0.6 ? 1 : 0);
+    const lootDrop = (activeEvent && activeEvent.id === "surge") ? lootBase * 2 : lootBase;
+
+    killer.gold += goldGain;
+    killer.loot += lootDrop;
+    killer.kills++;
+
+    function grantExpToHero(heroObj, amount) {
+      if (!heroObj || amount <= 0) return;
+      heroObj.exp += amount;
+      while (heroObj.exp >= heroExpNeed(heroObj.lv)) {
+        heroObj.exp -= heroExpNeed(heroObj.lv);
+        heroObj.lv++;
+        heroObj.maxHp = heroMaxHp(heroObj);
+        heroObj.hp = heroObj.maxHp;
+        if (!heroObj.promoted && heroObj.lv >= 15) {
+          heroObj.promoted = true;
+          showToast(`🌟 ${getClassDef(heroObj.classId).name} 覺醒二轉「${getClassDef(heroObj.classId).advName}」！`);
+        }
+        if (heroObj.lv === MENTOR_MIN_LV) {
+          showToast(`🎓 ${getClassDef(heroObj.classId).name} 突破 Lv.50 成為宗師，自動收徒教學！`);
+        }
+        spawnBattleFloat(22, `${getClassDef(heroObj.classId).icon} LV.${heroObj.lv}!`, "lv");
+      }
+    }
+
+    activeHeroes.forEach(ally => {
+      const gained = ally.uid === killer.uid ? expGain : Math.ceil(expGain * 0.45);
+      grantExpToHero(ally, gained);
+      // v1.12 師徒系統：Lv.100+ 師傅殺怪／作戰所得 EXP 額外分 20% 俾直屬徒弟！
+      if (ally.apprenticeUid) {
+        const ap = S.heroes.find(x => x.uid === ally.apprenticeUid);
+        if (ap) grantExpToHero(ap, Math.max(1, Math.round(gained * 0.20)));
+      }
+    });
+
+    S.bbKills++; S.waveKills++;
+    if (target.raidBoss) {
+      const isCertBoss = (w % WAVES_PER_BRANCH === 0);
+      S.tickets += isCertBoss ? 5 : 2;
+      S.materials += isCertBoss ? 12 : 6;
+      bossRaidTimer = 0;
+      showToast(isCertBoss
+        ? `👑 通過 Wave ${w} 分店認證大 Boss！解鎖新分店上限＋送 🎫×5 + 12🦴！`
+        : `🎉 擊敗第 ${w} 波 BB 領主！獲得 🎫×2 + 6🦴！`);
+    }
+    spawnBattleFloat(target.x, `+${fmtMoney(goldGain)}${lootDrop ? " 🎒" : ""}`, "loot");
+
+    const idx = bbs.indexOf(target);
+    if (idx >= 0) bbs.splice(idx, 1);
+
+    if (target.boss || S.waveKills >= 6) {
+      S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave);
+      S.waveKills = 0; S.gateHp = Math.min(100, S.gateHp + 10);
+    }
+    const spendThreshold = 35 + S.bbWave * 16;
+    if ((killer.gold >= spendThreshold || killer.loot >= 2) && activeHeroes.length > 2) {
+      sendHeroToStore(killer);
+    }
+  }
+
+  function castHeroSkill(h, activeHeroes) {
+    const d = getClassDef(h.classId);
+    const bookMult = (S.floors.some(f => f.typeId === "books") ? 1.35 : 1.0) * (h.masterySkill ? 1.25 : 1.0);
+    const baseAtk = heroAtk(h) * bookMult;
+    spawnBattleFloat(h.bx || d.baseX, d.skill.name, "skill");
+
+    if (h.classId === "paladin") {
+      h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.25));
+      if (bbs[0]) {
+        const dmg = Math.round(baseAtk * 1.8);
+        bbs[0].hp -= dmg;
+        if (bbs[0].hp <= 0) handleBBDeath(bbs[0], h, activeHeroes);
+      }
+    } else if (h.classId === "warrior") {
+      const targets = bbs.slice(0, 3);
+      targets.forEach(b => {
+        const dmg = Math.round(baseAtk * 2.4);
+        b.hp -= dmg; spawnBattleFloat(b.x, "🌪️-" + fmtNum(dmg), "skill");
+        if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
+      });
+    } else if (h.classId === "assassin") {
+      if (bbs[0]) {
+        const dmg = Math.round(baseAtk * 2.8);
+        bbs[0].hp -= dmg; h.loot += 1;
+        spawnBattleFloat(bbs[0].x, "⚡-" + fmtNum(dmg), "skill");
+        if (bbs[0].hp <= 0) handleBBDeath(bbs[0], h, activeHeroes);
+      }
+    } else if (h.classId === "archer" || h.classId === "mage") {
+      const mult = h.classId === "mage" ? 2.5 : 1.9;
+      [...bbs].forEach(b => {
+        const dmg = Math.round(baseAtk * mult);
+        b.hp -= dmg; spawnBattleFloat(b.x, (h.classId === "mage" ? "☄️-" : "🌧️-") + fmtNum(dmg), "skill");
+        if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
+      });
+    } else if (h.classId === "cleric") {
+      activeHeroes.forEach(ally => { ally.hp = Math.min(heroMaxHp(ally), ally.hp + Math.round(heroMaxHp(ally) * 0.30)); });
+      S.gateHp = Math.min(100, S.gateHp + 3);
+    }
+  }
+
+  function stepSim(rawDt) {
+    if (S.paused) return;
+    if (autoRecruitCd > 0) autoRecruitCd = Math.max(0, autoRecruitCd - rawDt);
+    const totalDt = Math.min(0.1, rawDt) * (S.speed || 1);
+    const steps = totalDt > 0.12 ? Math.ceil(totalDt / 0.1) : 1;
+    const subRaw = rawDt / steps;
+    for (let s = 0; s < steps; s++) stepSimSlice(subRaw, totalDt / steps);
+  }
+  function stepSimSlice(rawDt, dt) {
+
+    bucketTimer += rawDt;
+    if (bucketTimer >= 0.2) { bucketTimer -= 0.2; bucketIdx = (bucketIdx + 1) % 25; earnBuckets[bucketIdx] = 0; }
+
+    if (S.feverLeft > 0) {
+      S.feverLeft = Math.max(0, S.feverLeft - dt);
+      if (S.feverLeft === 0) { $("#towerViewport").classList.remove("fever-bg"); renderSidebar(); }
+    }
+    if (S.coffeeLeft > 0) S.coffeeLeft = Math.max(0, S.coffeeLeft - dt);
+    if (S.shieldLeft > 0) S.shieldLeft = Math.max(0, S.shieldLeft - dt);
+    for (const k of Object.keys(S.skillCds)) if (S.skillCds[k] > 0) S.skillCds[k] = Math.max(0, S.skillCds[k] - dt);
+
+    // Random events
+    if (activeEvent) { activeEvent.left -= dt; if (activeEvent.left <= 0) { activeEvent = null; eventCooldown = 48; } }
+    else {
+      eventCooldown -= dt;
+      if (eventCooldown <= 0) {
+        const r = Math.random();
+        if (r < 0.35) { activeEvent = { id: "knights", name: "👑 皇家騎士團路過（VIP+45%、客流×2）", left: 22 }; for (let i=0;i<3;i++) spawnGuestAdventurer(); }
+        else if (r < 0.70) activeEvent = { id: "surge", name: "🧟 BB 狂潮預警（武器/防具/魔法樓層 ×2.5！）", left: 22 };
+        else { S.materials += 8; activeEvent = { id: "merchant", name: "🧳 流浪鍛造師批貨（送你 +8🦴！）", left: 14 }; }
+        showToast(activeEvent.name);
+      }
+    }
+
+    // Bank / Fort / Alchemy periodic floor perks every 5s
+    bankTimer += dt;
+    if (bankTimer >= 5.0) {
+      bankTimer -= 5.0;
+      const bankFl = S.floors.find(f => f.typeId === "bank");
+      if (bankFl) {
+        const interest = Math.round(getFloorSaleValue(bankFl) * 1.8);
+        recordIncome(interest); bankFl.revenue += interest;
+        spawnFloatText(bankFl.floorNum, "🏦利息 +" + fmtMoney(interest), "vip");
+      }
+      if (S.floors.some(f => f.typeId === "fort")) S.gateHp = Math.min(100, S.gateHp + 6);
+      if (S.floors.some(f => f.typeId === "alchemy")) S.materials += 1;
+    }
+
+    // Full Auto tick
+    autoTimer += rawDt;
+    if (autoTimer >= 0.7) { autoTimer = 0; runFullAutoTick(); }
+
+    // 0a) 先同步師徒配對，確保臨老前已完成收徒與傳技
+    syncMentorPairs();
+
+    // 0) v1.8 英雄自然老化（1 分鐘 = +1 歲；到達 60~100 歲老死並將裝備存入祖傳神裝庫傳給下一代！）
+    for (let i = S.heroes.length - 1; i >= 0; i--) {
+      const h = S.heroes[i];
+      if (!Number.isFinite(h.age)) h.age = 20;
+      if (!Number.isFinite(h.maxAge)) h.maxAge = 60 + Math.floor(Math.random() * 41);
+      h.age += dt / 60; // 1 分鐘 1 歲
+      if (h.age >= h.maxAge) {
+        const d = getClassDef(h.classId);
+        const ap = h.apprenticeUid ? S.heroes.find(x => x.uid === h.apprenticeUid) : null;
+        if (ap) {
+          // #1 臨終直傳衣缽：優先將最強神裝直接傳俾愛徒，餘下入神裝庫；再灌頂 15% 等級修為！
+          ["weapon", "armor", "acc"].forEach(slot => {
+            if ((h.gear?.[slot] || 1) > (ap.gear?.[slot] || 1)) {
+              const oldApGear = ap.gear[slot];
+              ap.gear[slot] = h.gear[slot];
+              if (oldApGear >= 2) {
+                S.heirlooms[slot].push(oldApGear);
+                S.heirlooms[slot].sort((a, b) => b - a);
+              }
+            } else if ((h.gear?.[slot] || 1) >= 2) {
+              S.heirlooms[slot].push(h.gear[slot]);
+              S.heirlooms[slot].sort((a, b) => b - a);
+            }
+          });
+          const bonusLv = Math.max(2, Math.floor(h.lv * 0.20)); // #5 提高至直傳 20% 修為滾雪球！
+          ap.lv += bonusLv;
+          if (!ap.promoted && ap.lv >= 15) ap.promoted = true;
+          if (h.hasSkill && !ap.hasSkill) ap.hasSkill = true;
+          else if (h.hasSkill && ap.hasSkill) ap.masterySkill = true;
+          ap.lineageGen = (h.lineageGen || 1) + 1;
+          ap.mentorUid = null;
+          ap.maxHp = heroMaxHp(ap); ap.hp = ap.maxHp;
+          // #5 門派輩分 +1（永久 +5% 同職業底蘊戰力！）
+          S.sectGen[h.classId] = ((S.sectGen && S.sectGen[h.classId]) || 1) + 1;
+          showToast(`🎓 衣缽直傳！${h.promoted ? d.advName : d.name} 享年 ${Math.floor(h.age)} 歲，將神裝與 +${bonusLv} 級直傳愛徒（${d.name}門派第 ${S.sectGen[h.classId]} 代）！`);
+        } else {
+          depositHeroHeirlooms(S, h);
+          showToast(`🕊️ [${h.rarity}] ${h.promoted ? d.advName : d.name} 享年 ${Math.floor(h.age)} 歲光榮老去，將 ${fmtGearName(h.gear.weapon)}/${fmtGearName(h.gear.armor)} 留畀下一代！`);
+        }
+        S.retiredCount = (S.retiredCount || 0) + 1;
+        shoppers = shoppers.filter(p => p.heroUid !== h.uid);
+        S.heroes.splice(i, 1);
+        for (const ally of S.heroes) equipHeirloomsForNewHero(S, ally);
+      }
+    }
+
+    // 1) BB SIEGE COMBAT
+    fillFrontlineFromReserve();
+    bbSpawnTimer -= dt;
+    if (bbSpawnTimer <= 0) { spawnBB(); bbSpawnTimer = Math.max(1.1, 2.5 - S.bbWave * 0.04); }
+
+    const activeHeroes = S.heroes.filter(h => h.status === "battle");
+    const nearestBB = bbs.length > 0 ? bbs.reduce((a, b) => (a.x < b.x ? a : b)) : null;
+
+    for (const h of activeHeroes) {
+      const d = getClassDef(h.classId);
+      if (!Number.isFinite(h.bx)) h.bx = d.baseX;
+      let goalX = d.baseX;
+      if (d.canAdvance && nearestBB) goalX = Math.max(d.baseX, Math.min(d.maxAdvanceX, nearestBB.x - 9 + (d.id === "paladin" ? 0 : -4)));
+      const step = 18 * dt;
+      if (Math.abs(goalX - h.bx) <= step) h.bx = goalX;
+      else h.bx += (goalX > h.bx ? step : -step);
+    }
+
+    const frontHero = activeHeroes.length > 0 ? activeHeroes.reduce((a, b) => ((b.bx || 0) > (a.bx || 0) ? b : a)) : null;
+    const stopLine = frontHero ? Math.min(82, (frontHero.bx || 40) + 9) : 8;
+
+    if (bossRaidTimer > 0 && bbs.some(b => b.raidBoss)) {
+      bossRaidTimer -= dt;
+      if (bossRaidTimer <= 0) {
+        bbs = bbs.filter(b => !b.raidBoss); S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.gateHp = 100;
+        showToast("🛡️ BB 領主太強，暫退 1 波整頓裝備！");
+      }
+    }
+
+    for (let i = bbs.length - 1; i >= 0; i--) {
+      const b = bbs[i];
+      const myStop = stopLine + (i % 3) * 3.5;
+      if (b.x > myStop) { b.x -= (10 + Math.min(8, S.bbWave * 0.3)) * dt; if (b.x < myStop) b.x = myStop; }
+      else {
+        b.atkTimer -= dt;
+        if (b.atkTimer <= 0) {
+          b.atkTimer = 1.25;
+          if (S.shieldLeft <= 0) {
+            if (frontHero) {
+              const cands = activeHeroes.filter(h => (frontHero.bx - (h.bx || 0)) <= 6);
+              const th = cands[Math.floor(Math.random() * cands.length)] || frontHero;
+              th.hp = Math.max(1, th.hp - Math.max(2, b.atk - Math.floor(heroDef(th) * 0.6)));
+              if (th.hp <= heroMaxHp(th) * 0.32) sendHeroToStore(th);
+            } else {
+              S.gateHp = Math.max(0, S.gateHp - (b.boss ? 12 : 5));
+              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.gateHp = 100; bbs = []; break; }
+            }
+          }
+        }
+      }
+    }
+
+    for (const h of activeHeroes) {
+      const d = getClassDef(h.classId);
+      if (!Number.isFinite(h.stamina)) h.stamina = 100;
+      // v1.6: 英雄上陣會慢慢累（每秒扣體力，攻擊／放技亦會耗體力）
+      h.stamina = Math.max(0, h.stamina - 2.3 * dt);
+      if (h.stamina <= 18) {
+        // 累咗自動返百貨公司休息、飲咖啡、食嘢、買裝！
+        spawnBattleFloat(h.bx || d.baseX, "💤 累咗返店", "lv");
+        sendHeroToStore(h);
+        continue;
+      }
+
+      // High-tier hero active skill!
+      if (h.hasSkill && bbs.length > 0) {
+        h.skillTimer = (h.skillTimer || d.skill.cd) - dt;
+        if (h.skillTimer <= 0) {
+          h.skillTimer = d.skill.cd;
+          h.stamina = Math.max(0, h.stamina - 4);
+          castHeroSkill(h, activeHeroes);
+        }
+      }
+      h.atkTimer -= dt;
+      if (h.atkTimer <= 0) {
+        h.atkTimer = (h.apprenticeUid && isPairFightingTogether(h)) ? (d.atkCd / 1.15) : d.atkCd;
+        h.stamina = Math.max(0, h.stamina - 1.6);
+        if (h.classId === "cleric") {
+          const hurt = activeHeroes.reduce((a, b) => (a.hp / heroMaxHp(a) < b.hp / heroMaxHp(b) ? a : b));
+          if (hurt && hurt.hp < heroMaxHp(hurt)) hurt.hp = Math.min(heroMaxHp(hurt), hurt.hp + Math.round(heroAtk(h) * 0.95));
+        }
+        if (bbs.length > 0) {
+          const target = bbs.reduce((a, b) => (a.x < b.x ? a : b));
+          const dmg = Math.max(1, heroAtk(h));
+          target.hp -= dmg;
+          spawnBattleFloat(target.x, "-" + fmtNum(dmg), "dmg");
+          if (target.hp <= 0) handleBBDeath(target, h, activeHeroes);
+        }
+      }
+    }
+
+    // 2) GUESTS
+    guestSpawnTimer -= dt;
+    if (guestSpawnTimer <= 0) {
+      spawnGuestAdventurer();
+      const rate = (1 + 0.12 + ((S.staff.orange?.lv || 1) - 1) * 0.04) * (1 + (S.adLv - 1) * 0.18) * (1 + (S.floors.length - 1) * 0.25) * (S.feverLeft > 0 ? 2 : 1);
+      guestSpawnTimer = Math.max(0.32, 1.85 / rate);
+    }
+
+    // 3) ELEVATOR
+    elevTimer -= dt;
+    if (elevTimer <= 0) {
+      if (elevFloor < elevTarget) elevFloor++;
+      else if (elevFloor > elevTarget) elevFloor--;
+      else if (S.floors.length > 1 && Math.random() < 0.35) elevTarget = 1 + Math.floor(Math.random() * S.floors.length);
+      elevTimer = Math.max(0.20, 0.58 / (1 + (S.elevatorLv - 1) * 0.25));
+      updateElevatorDom();
+    }
+
+    // 4) MECH CAT
+    mechTimer += dt;
+    if (mechTimer >= 1.2) {
+      mechTimer -= 1.2;
+      const mechFl = getStaffFloor("mech");
+      if (mechFl) {
+        const gain = Math.round(getFloorSaleValue(mechFl) * 0.32);
+        if (gain > 0) { recordIncome(gain); mechFl.revenue += gain; spawnFloatText(mechFl.floorNum, "🤖+" + fmtMoney(gain), "crit"); }
+        if (S.materials >= 2) craftGearFromMaterials(true);
+      }
+    }
+
+    // 5) SHOPPERS & REAL LOOT BUYBACK ECONOMY
+    const walkSpeed = 28 + (S.elevatorLv - 1) * 3;
+    for (let i = shoppers.length - 1; i >= 0; i--) {
+      const p = shoppers[i], fl = S.floors.find(f => f.floorNum === p.floorNum);
+      if (!fl) { shoppers.splice(i, 1); continue; }
+      if (p.state === "walk") {
+        p.x += walkSpeed * dt;
+        if (p.x >= p.targetX) { p.x = p.targetX; p.state = "shop"; p.timer = getFloorServiceTime(fl); }
+      } else if (p.state === "shop") {
+        p.timer -= dt;
+        if (p.timer <= 0) {
+          const shop = getShopDef(fl.typeId);
+          let sale = getFloorSaleValue(fl), cls = "", prefix = "+";
+          if (p.vip) { sale *= 4; cls = "vip"; prefix = "👑+"; }
+          if (fl.catId === "black" && Math.random() < Math.min(0.50, 0.18 + (S.staff.black?.lv || 1) * 0.02)) { sale *= 2; cls = "crit"; prefix = "✨×2 +"; }
+
+          let usedCrafted = false;
+          if (S.craftedStock > 0 && ["weapon","armor","magic","fletcher","workshop","relic","sky"].includes(fl.typeId)) {
+            S.craftedStock--; sale = Math.round(sale * 2.2); usedCrafted = true; cls = "crit"; prefix = "⚒️神裝 +";
+          }
+
+          if (p.heroUid) {
+            const h = S.heroes.find(x => x.uid === p.heroUid);
+            if (h) {
+              // 英雄賣戰利品：英雄多錢 (+$)、店少錢 (-$) 換 BB 材料
+              if (h.loot > 0) {
+                const totalBuy = Math.max(5, Math.round(shop.basePrice * 0.45)) * h.loot;
+                const actualPay = Math.min(totalBuy, Math.max(0, Math.floor(S.money * 0.35)));
+                if (actualPay > 0) {
+                  S.money -= actualPay; h.gold += actualPay;
+                  const matGain = fl.typeId === "pawn" ? h.loot * 2 : h.loot;
+                  S.materials += matGain; h.loot = 0;
+                  spawnFloatText(fl.floorNum, `收購BB戰利品 -${fmtMoney(actualPay)} (+${matGain}🦴)`, "buy");
+                }
+              }
+              if (h.rarity === "SSR") sale = Math.round(sale * 1.6);
+              h.gold = Math.max(0, h.gold - Math.min(h.gold, Math.round(sale * 0.6)));
+              h.spentTotal += sale;
+              // #4 師傅請客：師傅返店消費會幫徒弟出錢補給，百貨收益額外 +30%！
+              if (h.apprenticeUid) {
+                const ap = S.heroes.find(x => x.uid === h.apprenticeUid);
+                if (ap) {
+                  sale = Math.round(sale * 1.30);
+                  const gift = Math.round(h.gold * 0.15);
+                  if (gift > 0) { h.gold -= gift; ap.gold += gift; }
+                  ap.stamina = Math.min(100, (ap.stamina ?? 80) + 25);
+                  ap.gearAtk += 1; ap.gearDef += 1;
+                  spawnFloatText(fl.floorNum, "🎓師傅請客 +30%", "vip");
+                }
+              }
+
+              const boost = Math.max(1, Math.round(fl.stars * 0.9 + (usedCrafted ? 2 : 0)));
+              const isRestShop = ["hotel","spa","tavern","cafe","supply"].includes(fl.typeId);
+              h.stamina = isRestShop ? 100 : Math.min(100, (h.stamina ?? 50) + 80);
+              if (isRestShop) spawnFloatText(fl.floorNum, "⚡ 體力回滿！", "gear");
+
+              // v1.8: 裝備可無限升級升階！1-5★ 必升至該層星級，達 5★ 滿星樓層或用打造神裝仲可以無限突破（金→紅→神話→神話+1→+2…）！
+              const canBreakthrough = (fl.stars >= 5 || usedCrafted);
+              if (shop.effect === "heal") {
+                h.maxHp = heroMaxHp(h); h.hp = h.maxHp;
+                if (fl.stars >= 2) {
+                  const minKey = h.gear.weapon <= h.gear.armor && h.gear.weapon <= h.gear.acc ? "weapon" : (h.gear.armor <= h.gear.acc ? "armor" : "acc");
+                  if ((h.gear[minKey] < fl.stars || (fl.stars >= 5 && Math.random() < 0.25)) && Math.random() < 0.5) {
+                    h.gear[minKey]++;
+                    spawnFloatText(fl.floorNum, `✨ 升階${fmtGearName(h.gear[minKey])}`, "gear");
+                  }
+                }
+              } else if (shop.effect === "atk") {
+                h.gearAtk += boost;
+                if (h.gear.weapon < fl.stars || (canBreakthrough && Math.random() < (usedCrafted ? 0.85 : 0.45))) {
+                  h.gear.weapon++;
+                  spawnFloatText(fl.floorNum, `⚔️ 升階${fmtGearName(h.gear.weapon)}！`, "gear");
+                }
+                h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.5));
+              } else if (shop.effect === "def") {
+                h.gearDef += boost;
+                if (h.gear.armor < fl.stars || (canBreakthrough && Math.random() < (usedCrafted ? 0.85 : 0.45))) {
+                  h.gear.armor++;
+                  spawnFloatText(fl.floorNum, `🛡️ 升階${fmtGearName(h.gear.armor)}！`, "gear");
+                }
+                h.maxHp = heroMaxHp(h); h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.55));
+              } else if (shop.effect === "both") {
+                h.gearAtk += boost; h.gearDef += boost;
+                const minKey = h.gear.acc <= h.gear.weapon && h.gear.acc <= h.gear.armor ? "acc" : (h.gear.weapon <= h.gear.armor ? "weapon" : "armor");
+                if (h.gear[minKey] < fl.stars || (canBreakthrough && Math.random() < (usedCrafted ? 0.90 : 0.50))) {
+                  h.gear[minKey]++;
+                  spawnFloatText(fl.floorNum, `💎 升階${fmtGearName(h.gear[minKey])}！`, "gear");
+                }
+                h.maxHp = heroMaxHp(h); h.hp = h.maxHp;
+              } else if (shop.effect === "sell") {
+                if ((h.gear.acc < fl.stars || canBreakthrough) && Math.random() < 0.45) {
+                  h.gear.acc++;
+                  spawnFloatText(fl.floorNum, `💍 升階${fmtGearName(h.gear.acc)}！`, "gear");
+                }
+                h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.5));
+              }
+            }
+          }
+
+          recordIncome(sale); fl.revenue += sale; S.totalServed++;
+          if (S.feverLeft <= 0) {
+            const fwMult = S.floors.some(f => f.typeId === "firework") ? 1.3 : 1.0;
+            S.feverCharge = Math.min(100, S.feverCharge + 2.2 * (1 + 0.25 + ((S.staff.iron?.lv || 1) - 1) * 0.10) * fwMult);
+          }
+          spawnFloatText(fl.floorNum, prefix + fmtMoney(sale), cls);
+          p.state = "leave";
+        }
+      } else if (p.state === "leave") {
+        p.x -= (walkSpeed * 1.2) * dt;
+        if (p.x <= 4) {
+          if (p.heroUid) {
+            const h = S.heroes.find(x => x.uid === p.heroUid);
+            if (h) {
+              h.status = "battle";
+              h.shopFloor = null; h.bx = getClassDef(h.classId).baseX;
+            }
+          }
+          shoppers.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  /* =========================================================
+     9. DOM 渲染
+     ========================================================= */
+  const $ = s => document.querySelector(s);
+  function showToast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(showToast._tid); showToast._tid = setTimeout(() => t.classList.remove("show"), 2300);
+  }
+
+  function renderTowerStructure(justBuilt = null) {
+    const br = BRANCHES[S.branchIdx % BRANCHES.length];
+    $("#towerViewport").className = "tower-viewport " + br.cls + (S.feverLeft > 0 ? " fever-bg" : "");
+    $("#branchTitle").textContent = `六貓百貨#${S.branchIdx + 1} · ${br.name} (×${fmtNum(S.branchMult)})`;
+
+    const stack = $("#floorsStack"); stack.innerHTML = "";
+    [...S.floors].sort((a, b) => b.floorNum - a.floorNum).forEach(fl => {
+      const shop = getShopDef(fl.typeId), st = fl.catId ? getStaffDef(fl.catId) : null, sp = fl.assistantId ? getSpiritDef(fl.assistantId) : null;
+      const best = isStaffBestMatch(fl, fl.catId), combo = getFloorCombo(fl), bond = hasPartnerBond(fl), isMax = fl.stars >= MAX_FLOOR_STARS;
+      const row = document.createElement("div");
+      row.className = "floor-row" + (S.selectedFloor === fl.floorNum ? " selected" : "") + (justBuilt === fl.floorNum ? " just-built" : "");
+      row.dataset.floor = fl.floorNum;
+      row.onclick = () => selectFloor(fl.floorNum);
+
+      const propsHtml = shop.props.map(ic => `<div class="prop-shelf"><div class="prop-icons">${ic}</div><div class="prop-base"></div></div>`).join("");
+      const catHtml = st ? `<div class="cat-sprite working">${catFigSvg(st.id)}</div>` : `<div class="cat-sprite empty-slot">+</div>`;
+      const spHtml = sp ? `<div class="assist-sprite">${sp.icon}</div>` : "";
+      const extraTag = fl.typeId === "hotel" ? `<span class="tag-badge tag-relic">🏨上限+${fl.stars*4}</span>` : "";
+
+      row.innerHTML = `
+        <div class="floor-bg" style="background:${shop.bg}"><div class="floor-wall-pattern"></div><div class="floor-ground"></div></div>
+        <div class="floor-header">
+          <div class="floor-id-group">
+            <span class="floor-num">${fl.floorNum}F</span>
+            <span class="floor-name">${shop.icon} ${shop.name}</span>
+            <span class="star-pill ${isMax ? "max" : ""}">${fmtStars(fl.stars)}</span>
+          </div>
+          <div class="floor-meta">
+            ${extraTag}${fl.relicForged ? '<span class="tag-badge tag-relic">🏆</span>' : ''}
+            ${combo ? `<span class="tag-badge tag-combo">🔗${combo.name}</span>` : ''}
+            ${bond ? '<span class="tag-badge tag-match">💞羈絆</span>' : best ? '<span class="tag-badge tag-match">⭐</span>' : ''}
+            <span>${fmtMoney(getFloorSaleValue(fl))}</span>
+          </div>
+        </div>
+        <div class="floor-stage">
+          <div class="floor-props">${propsHtml}</div>
+          <div class="counter-zone"><div class="staff-pair">${catHtml}${spHtml}</div><div class="counter-desk">${st ? st.name : "待派店長"}</div></div>
+          <div class="customers-layer" data-clayer="${fl.floorNum}"></div><div class="float-layer"></div>
+        </div>`;
+      stack.appendChild(row);
+    });
+
+    $("#roofTitle").textContent = `${br.name} · ${S.floors.length}/${MAX_FLOORS} 層（${S.floors.reduce((a,f)=>a+f.stars,0)}★）`;
+    updateAddFloorBanner(); updateElevatorDom();
+  }
+
+  function updateAddFloorBanner() {
+    const banner = $("#addFloorBanner");
+    if (isMaxFloors()) {
+      banner.classList.remove("cant-afford"); banner.classList.add("maxed");
+      $("#addFloorIcon").textContent = "🏆";
+      $("#addFloorTitle").textContent = "已建成全部 20 層（含 20F 壓軸旗艦）！";
+      $("#addFloorSub").textContent = canOpenNextBranch()
+        ? "🎉 已達 Wave 門檻！可立即開下一間主題分店（收益×2）！"
+        : `全棟 20F 收益 ×1.5！推至 Wave ${getNextBranchReqWave()}（現最高 ${S.maxWave}）解鎖第 ${S.branchIdx + 2} 分店！`;
+      $("#addFloorCostBtn").textContent = "20/20F MAX";
+      return;
+    }
+    banner.classList.remove("maxed");
+    const nextNum = S.floors.length + 1, cost = getNextFloorCost(), ok = S.money >= cost;
+    const isFinal20 = (nextNum === MAX_FLOORS);
+    $("#addFloorIcon").textContent = isFinal20 ? "🌟" : "🏗️";
+    $("#addFloorTitle").textContent = isFinal20 ? "加建最終 20F：雲端貓皇聖殿旗艦（沒得選！）" : `加建 ${nextNum}F 新樓層（3 選 1）！`;
+    $("#addFloorSub").textContent = ok ? (isFinal20 ? "資金充足！立即建成最終 20 層！" : "資金充足！點擊 3 選 1 揀心水樓層") : `仲差 ${fmtMoney(cost - S.money)} 加建 ${nextNum}F`;
+    $("#addFloorCostBtn").textContent = fmtMoney(cost);
+    banner.classList.toggle("cant-afford", !ok);
+  }
+
+  function updateElevatorDom() {
+    const rowH = window.innerWidth <= 860 ? 100 : 110;
+    const cl = Math.min(S.floors.length, Math.max(1, elevFloor));
+    $("#elevatorCar").style.bottom = ((cl - 1) * rowH + 14) + "px";
+    $("#elevFloorTxt").textContent = cl + "F";
+  }
+
+  function renderLiveEntitiesDom() {
+    const byFloor = {};
+    shoppers.forEach(p => { (byFloor[p.floorNum] ||= []).push(p); });
+    document.querySelectorAll(".customers-layer").forEach(layer => {
+      const list = byFloor[Number(layer.dataset.clayer)] || [];
+      let html = "";
+      for (const p of list) html += `<div class="shopper ${p.vip ? "vip" : ""}" style="left:${p.x.toFixed(1)}%"><span class="shopper-tag">${p.label}</span><div class="shopper-body">${p.emoji}</div></div>`;
+      layer.innerHTML = html;
+    });
+
+    const battleEl = $("#battleEntities");
+    if (battleEl) {
+      const activeHeroes = S.heroes.filter(h => h.status === "battle");
+      let bHtml = "";
+      const clsCount = {};
+      activeHeroes.forEach(h => {
+        const d = getClassDef(h.classId), pct = Math.max(4, Math.min(100, Math.round(h.hp / heroMaxHp(h) * 100)));
+        const k = (clsCount[h.classId] = (clsCount[h.classId] || 0) + 1) - 1;
+        const jitterX = (k % 3) * 2.8 - (k > 0 ? 1.4 : 0);
+        const jitterY = ((k % 4) * 11) % 34;
+        const left = Math.max(4, Math.min(76, (Number.isFinite(h.bx) ? h.bx : d.baseX) + jitterX)).toFixed(1);
+        const bottom = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
+        const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
+        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${h.hasSkill ? "✦" : ""}${d.name}${h.lv}</div></div>`;
+      });
+      bbs.forEach((b, idx) => {
+        const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), bottom = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13);
+        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${50-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : "🧟"}</div><div class="unit-name">${b.raidBoss ? "BB領主" : b.boss ? "BB王" : "BB喪屍"}</div></div>`;
+      });
+      battleEl.innerHTML = bHtml;
+    }
+  }
+
+  function updateHudDom() {
+    $("#hudRank").textContent = getStoreRank().label;
+    $("#hudMoney").textContent = fmtMoney(S.money);
+    $("#hudRate").textContent = fmtMoney(getCurrentRatePerSec()) + "/s";
+    $("#hudMat").textContent = fmtNum(S.materials);
+    $("#hudCraft").textContent = fmtNum(S.craftedStock);
+    $("#hudFloors").textContent = `${S.floors.length}/${MAX_FLOORS}F`;
+    $("#hudWave").textContent = "Wave " + S.bbWave;
+    $("#siegeWavePill").textContent = "Wave " + S.bbWave + (bossRaidTimer > 0 ? ` (${Math.ceil(bossRaidTimer)}s)` : "");
+    $("#gateHpFill").style.width = S.gateHp + "%";
+    $("#gateHpTxt").textContent = Math.round(S.gateHp) + "%";
+
+    const fCnt = S.heroes.filter(h => h.status === "battle").length, sCnt = S.heroes.filter(h => h.status === "shopping").length;
+    $("#siegeMeta").textContent = `擊退:${fmtNum(S.bbKills)} ｜ 上陣:${fCnt}（不限） ｜ 返店休息:${sCnt}`;
+    const savedTxt = lastSaveClock ? ` ｜ 💾 ${lastSaveClock}` : " ｜ 💾 自動存檔中";
+    $("#plazaInfo").textContent = `🎫 招募券:${S.tickets} ｜ 英勇:${S.heroes.length}/${getHeroCap()}${savedTxt}`;
+
+    const aucBtn = $("#btnAuction");
+    aucBtn.disabled = S.craftedStock < 3;
+    aucBtn.textContent = S.craftedStock >= 3 ? `🔨 神裝拍賣(${S.craftedStock})` : "🔨 神裝拍賣(需3)";
+    $("#btnCoffee").textContent = S.coffeeLeft > 0 ? `☕ 幹勁 ${Math.ceil(S.coffeeLeft)}s` : "☕ 全棟派咖啡";
+
+    $("#eventBanner").textContent = activeEvent ? `${activeEvent.name} (${Math.ceil(activeEvent.left)}s)`
+      : S.shieldLeft > 0 ? `🛡️ 白貓聖盾保護中 (${Math.ceil(S.shieldLeft)}s)`
+      : S.auto.enabled ? "🤖 全自動營運＋自動招募啟動中" : "🌟 百貨正常營業中";
+
+    [["skBlack","black","🔥黑貓"],["skOrange","orange","💚橙貓"],["skWhite","white","🛡️白貓"],["skIron","iron","🦾IRON"]].forEach(([elId, k, lbl]) => {
+      const btn = $("#" + elId), cd = Math.ceil(S.skillCds[k] || 0);
+      btn.disabled = cd > 0; btn.classList.toggle("ready", cd <= 0);
+      btn.textContent = cd > 0 ? `${lbl}${cd}s` : lbl;
+    });
+
+    const autoBtn = $("#btnAuto");
+    autoBtn.textContent = S.auto.enabled ? "🤖 全自動: 開" : "🤖 全自動: 關";
+    autoBtn.classList.toggle("auto-on", S.auto.enabled);
+    $("#btnSpeed").textContent = `⚡ ${S.speed}×`;
+    $("#btnSpeed").classList.toggle("active", S.speed > 1);
+    $("#btnPause").textContent = S.paused ? "▶️" : "⏸️";
+    $("#btnSound").textContent = S.soundOn ? "🔊" : "🔇";
+    updateAddFloorBanner();
+  }
+
+  /* =========================================================
+     10. 右側 5 分頁
+     ========================================================= */
+  function selectFloor(floorNum) {
+    S.selectedFloor = floorNum; S.activeTab = "floor";
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "floor"));
+    document.querySelectorAll(".floor-row").forEach(r => r.classList.toggle("selected", Number(r.dataset.floor) === floorNum));
+    renderSidebar();
+  }
+  function switchTab(tab) {
+    S.activeTab = tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    renderSidebar();
+  }
+  function renderSidebar() {
+    const body = $("#panelBody");
+    if (S.activeTab === "floor") renderFloorTab(body);
+    else if (S.activeTab === "recruit") renderRecruitTab(body);
+    else if (S.activeTab === "heroes") renderHeroesTab(body);
+    else if (S.activeTab === "cats") renderStaffTab(body);
+    else renderOpsTab(body);
+  }
+
+  function renderFloorTab(body) {
+    const fl = S.floors.find(f => f.floorNum === S.selectedFloor) || S.floors[0];
+    const shop = getShopDef(fl.typeId), isMax = fl.stars >= MAX_FLOOR_STARS, upgCost = getFloorStarCost(fl), combo = getFloorCombo(fl);
+    const ownedStaff = [...MAIN_CATS, ...SUB_CAT_POOL].filter(c => S.staff[c.id]?.owned);
+    const ownedSpirits = SPIRIT_POOL.filter(sp => S.spirits[sp.id]?.owned);
+
+    const pickerHtml = ownedStaff.map(c => {
+      const cur = getStaffFloor(c.id), here = fl.catId === c.id, best = isStaffBestMatch(fl, c.id);
+      return `<button class="cat-pick-btn ${here ? "assigned-here" : ""}" data-pick-staff="${c.id}">
+        ${best ? '<span class="best-dot">⭐</span>' : ''}${catFigSvg(c.id)}
+        <span>${c.name.replace("副店長","")}</span><span class="sub-tag">${here ? "駐守" : cur ? cur.floorNum + "F" : "空閒"}</span>
+      </button>`;
+    }).join("");
+
+    const spiritHtml = fl.stars < 3 ? `<div class="muted">🔒 升至 <b>3★</b> 解鎖 2 號小精靈助手槽（拍檔羈絆 +40%）</div>`
+      : ownedSpirits.length === 0 ? `<div class="muted">✨ 已解鎖！等自動招募或去「🎰 招募」抽小精靈即可進駐！</div>`
+      : `<div class="cat-picker-grid">${ownedSpirits.map(sp => {
+          const cur = getSpiritFloor(sp.id), here = fl.assistantId === sp.id;
+          return `<button class="cat-pick-btn ${here ? "assigned-here" : ""}" data-pick-spirit="${sp.id}">
+            <span style="font-size:20px;">${sp.icon}</span><span>${sp.name.replace("小精靈","")}</span>
+            <span class="sub-tag">${here ? "駐守" : cur ? cur.floorNum + "F" : "空閒"}</span>
+          </button>`;
+        }).join("")}</div>`;
+
+    const relicCost = getRelicForgeCost(fl);
+    const relicHtml = fl.stars < 5 ? `<div class="muted">🔒 5★ 解鎖鎮店之寶「${shop.relicName}」（全棟 +12%）</div>`
+      : fl.relicForged ? `<div class="muted" style="color:#15803d;font-weight:800;">🏆 已展示「${shop.relicName}」（全棟 +12%）</div>`
+      : `<button class="primary-btn purple" id="btnForgeRelic" ${S.money >= relicCost && S.materials >= 5 ? "" : "disabled"}>🏆 打造「${shop.relicName}」（${fmtMoney(relicCost)} + 5🦴）</button>`;
+
+    body.innerHTML = `
+      <div class="card">
+        <div class="card-title"><span>${fl.floorNum}F · ${shop.icon} ${shop.name}</span><span class="star-pill ${isMax ? "max" : ""}">${fmtStars(fl.stars)}</span></div>
+        <div class="muted">${shop.desc}${combo ? ` ｜ <b style="color:#6d28d9;">🔗 ${combo.name} ×${combo.mult}</b>` : ""}</div>
+        <div class="kv-grid">
+          <div class="kv"><div class="k">單次消費</div><div class="v">${fmtMoney(getFloorSaleValue(fl))}</div></div>
+          <div class="kv"><div class="k">結帳時間</div><div class="v">${getFloorServiceTime(fl).toFixed(2)}s</div></div>
+        </div>
+        <button class="primary-btn" id="btnUpgFloor" ${(!isMax && S.money >= upgCost) ? "" : "disabled"}>
+          ${isMax ? "⭐ 已達 5★ 滿星 MAX" : `⭐ 升星至 ${fl.stars + 1}★（×${STAR_MULT[fl.stars + 1]}）— ${fmtMoney(upgCost)}`}
+        </button>
+        <div style="margin-top:8px;">${relicHtml}</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>🐱 1號店長槽</span>${fl.catId ? `<button class="mini-btn" id="btnUnassign" style="flex:0 0 auto;">調走</button>` : ""}</div>
+        <div class="cat-picker-grid">${pickerHtml}</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>✨ 2號小精靈槽（3★解鎖）</span>${fl.assistantId ? `<button class="mini-btn" id="btnUnSpirit" style="flex:0 0 auto;">調走</button>` : ""}</div>
+        ${spiritHtml}
+      </div>
+    `;
+    $("#btnUpgFloor").onclick = () => upgradeFloorStar(fl.floorNum);
+    const fr = $("#btnForgeRelic"); if (fr) fr.onclick = () => forgeFloorRelic(fl.floorNum);
+    const un = $("#btnUnassign"); if (un) un.onclick = () => assignStaff(fl.floorNum, null);
+    const us = $("#btnUnSpirit"); if (us) us.onclick = () => assignSpirit(fl.floorNum, null);
+    body.querySelectorAll("[data-pick-staff]").forEach(b => b.onclick = () => assignStaff(fl.floorNum, b.dataset.pickStaff));
+    body.querySelectorAll("[data-pick-spirit]").forEach(b => b.onclick = () => assignSpirit(fl.floorNum, b.dataset.pickSpirit));
+  }
+
+  function renderRecruitTab(body) {
+    const gCost = getGoldRecruitCost();
+    const bountyBtns = HERO_CLASSES.map(c => `<button class="mini-btn assign" data-bounty="${c.id}">${c.icon} ${c.name}</button>`).join("");
+    const mileHtml = MILESTONES.map(m => {
+      const done = m.check(S), cl = !!S.claimedMilestones[m.id];
+      return `<div class="toggle-row"><div><div>${m.label}</div><div class="muted" style="font-size:10.5px;">${m.rewardTxt}</div></div>
+        <button class="switch-btn ${cl ? "" : done ? "on" : ""}" data-mile="${m.id}" ${(!done || cl) ? "disabled" : ""}>${cl ? "已領" : done ? "領取" : "未達成"}</button></div>`;
+    }).join("");
+
+    body.innerHTML = `
+      <div class="card">
+        <div class="card-title"><span>🤖 自動招募說明</span><span class="muted">英勇 ${S.heroes.length}/${getHeroCap()}</span></div>
+        <div class="muted">全自動開啟時會自動用金幣／材料／招募券招募！手上最多 <b>${getHeroCap()}</b> 個英勇（起<b>🏨冒險者酒店</b>可加上限），超出會<b>自動換走最低品質</b>！</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>💰 金幣招募</span></div>
+        <div style="display:flex;gap:6px;">
+          <button class="primary-btn" id="btnRecStaff" ${S.money >= gCost ? "" : "disabled"}>🐱 副店長/精靈 (${fmtMoney(gCost)})</button>
+          <button class="primary-btn green" id="btnRecHero" ${S.money >= gCost ? "" : "disabled"}>⚔️ 新英勇 (${fmtMoney(gCost)})</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>🦴 BB 材料 / 招募券高階扭蛋</span><span class="muted">${S.materials}🦴 / ${S.tickets}🎫</span></div>
+        <div style="display:flex;gap:6px;">
+          <button class="primary-btn purple" id="btnGachaMat" ${S.materials >= 6 ? "" : "disabled"}>🦴 6材料扭蛋</button>
+          <button class="primary-btn fever" id="btnGachaTick" ${S.tickets >= 1 ? "" : "disabled"}>🎫 招募券必出SR+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>📜 定向職業懸賞令</span><span class="muted">$300 + 3🦴</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">${bountyBtns}</div>
+      </div>
+      <div class="card"><div class="card-title"><span>🏆 里程碑獵頭</span></div>${mileHtml}</div>
+    `;
+    $("#btnRecStaff").onclick = () => recruitByGold("staff", gCost, false);
+    $("#btnRecHero").onclick = () => recruitByGold("hero", gCost, false);
+    $("#btnGachaMat").onclick = () => gachaHighTier("mat", false);
+    $("#btnGachaTick").onclick = () => gachaHighTier("ticket", false);
+    body.querySelectorAll("[data-bounty]").forEach(b => b.onclick = () => recruitBounty(b.dataset.bounty));
+    body.querySelectorAll("[data-mile]").forEach(b => b.onclick = () => claimMilestone(b.dataset.mile, false));
+  }
+
+  function renderHeroesTab(body) {
+    const sorted = [...S.heroes].sort((a, b) => heroQualityScore(b) - heroQualityScore(a));
+    const cards = sorted.map(h => {
+      const d = getClassDef(h.classId), maxHp = heroMaxHp(h), hpPct = Math.round(Math.min(100, h.hp / maxHp * 100));
+      const expNeed = heroExpNeed(h.lv), expPct = Math.round(Math.min(100, h.exp / expNeed * 100));
+      const stBadge = h.status === "battle" ? `<span class="cat-loc battle">⚔️ 前線</span>`
+        : h.status === "shopping" ? `<span class="cat-loc shop">🛍️ ${h.shopFloor || 1}F</span>`
+        : `<span class="cat-loc reserve">🪑 後備</span>`;
+
+      return `<div class="hero-card">
+        <div class="cat-info-top">
+          <span class="cat-name"><span class="rar rar-${h.rarity}">${h.rarity}</span>${d.icon} ${h.promoted ? d.advName : d.name} <span style="font-size:10.5px;color:#0284c7;">Lv.${h.lv}</span>${h.apprenticeUid ? `<span style="font-size:9.5px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:4px;">🎓師傅</span>` : h.mentorUid ? `<span style="font-size:9.5px;background:#dcfce7;color:#15803d;padding:0 4px;border-radius:4px;">🌱徒弟</span>` : ""}${(h.lineageGen||1) > 1 ? `<span style="font-size:9.5px;color:#7c3aed;">第${h.lineageGen}代</span>` : ""}</span>
+          ${stBadge}
+        </div>
+        ${h.hasSkill ? `<div class="skill-chip">✨ 技能：${d.skill.name}${h.masterySkill ? " 【師門奧義+25%】" : ""}（${d.skill.desc}）</div>` : ""}
+        <div class="hero-bars" style="grid-template-columns:repeat(3,1fr);">
+          <div class="bar-mini">HP ${fmtNum(h.hp)}/${fmtNum(maxHp)}<div class="bar-track"><i style="width:${hpPct}%;background:#22c55e;"></i></div></div>
+          <div class="bar-mini">⚡體力 ${Math.round(h.stamina ?? 100)}%<div class="bar-track"><i style="width:${Math.round(h.stamina ?? 100)}%;background:#f59e0b;"></i></div></div>
+          <div class="bar-mini">EXP ${fmtNum(h.exp)}/${fmtNum(expNeed)}<div class="bar-track"><i style="width:${expPct}%;background:#38bdf8;"></i></div></div>
+        </div>
+        <div class="hero-stats-line">
+          <span>⚔️ ${fmtNum(heroAtk(h))}</span><span>🛡️ ${fmtNum(heroDef(h))}</span>
+          ${heroGearAtkMult(h) > 1.01 ? `<span style="color:#7c3aed;">✨神裝×${heroGearAtkMult(h).toFixed(2)}</span>` : ""}
+          <span>💰 ${fmtMoney(h.gold)}</span><span>🎒 ${h.loot}</span>
+          <span style="color:${(h.age||20) >= (h.maxAge||80) - 8 ? "#dc2626" : "#b45309"};">🎂 ${Math.floor(h.age||20)}/${h.maxAge||80}歲</span>
+        </div>
+        <div class="gear-row">
+          <div class="gear-slot ${gearCssCls(h.gear.weapon)}">⚔️ ${fmtGearName(h.gear.weapon)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.armor)}">🛡️ ${fmtGearName(h.gear.armor)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.acc)}">💍 ${fmtGearName(h.gear.acc)}</div>
+        </div>
+      </div>`;
+    }).join("");
+
+    const hv = S.heirlooms || { weapon: [], armor: [], acc: [] };
+    const topW = hv.weapon[0] ? fmtGearName(hv.weapon[0]) : "無";
+    const topA = hv.armor[0]  ? fmtGearName(hv.armor[0])  : "無";
+    const topC = hv.acc[0]    ? fmtGearName(hv.acc[0])    : "無";
+    const activePairs = S.heroes.filter(h => h.apprenticeUid).length;
+    const sectLine = HERO_CLASSES.map(c => `${c.icon}第${(S.sectGen&&S.sectGen[c.id])||1}代`).join(" ");
+    const vaultBanner = `<div class="card" style="background:#fffbeb;border-color:#f59e0b;">
+      <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">師徒:${activePairs}對 ｜ 榮休:${S.retiredCount||0}</span></div>
+      <div class="muted">前10最強／每職前2／Lv.50／45歲老將 自動收徒（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
+    </div>`;
+    body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英勇接班！）</div>${cards}`;
+  }
+
+  function renderStaffTab(body) {
+    const owned = [...MAIN_CATS, ...SUB_CAT_POOL].filter(c => S.staff[c.id]?.owned);
+    const cards = owned.map(c => {
+      const lv = S.staff[c.id].lv, cost = getStaffTrainCost(c.id), cur = getStaffFloor(c.id);
+      return `<div class="cat-card"><div class="cat-avatar">${catFigSvg(c.id)}</div><div>
+        <div class="cat-info-top"><span class="cat-name"><span class="rar rar-${c.rarity}">${c.rarity}</span>${c.name} Lv.${lv}</span>
+          <span class="cat-loc ${cur ? "" : "lobby"}">${cur ? cur.floorNum + "F" : "空閒"}</span></div>
+        <div class="cat-skill">${typeof c.desc === "function" ? c.desc(lv) : c.desc}</div>
+        <div class="cat-actions">
+          <button class="mini-btn" data-train="${c.id}" ${S.money >= cost ? "" : "disabled"}>🎓 培訓(${fmtMoney(cost)})</button>
+          <button class="mini-btn assign" data-send="${c.id}">📍 派去${S.selectedFloor}F</button>
+        </div></div></div>`;
+    }).join("");
+    const sps = SPIRIT_POOL.filter(sp => S.spirits[sp.id]?.owned).map(sp => {
+      const cur = getSpiritFloor(sp.id);
+      return `<div class="cat-card"><div class="cat-avatar">${sp.icon}</div><div>
+        <div class="cat-info-top"><span class="cat-name"><span class="rar rar-${sp.rarity}">${sp.rarity}</span>${sp.name}</span>
+          <span class="cat-loc ${cur ? "" : "lobby"}">${cur ? cur.floorNum + "F助手" : "空閒"}</span></div>
+        <div class="cat-skill">${sp.desc}</div></div></div>`;
+    }).join("");
+    body.innerHTML = `<div class="muted">6 貓總監＋招募副店長＋小精靈助手。全自動模式會自動培訓並指派去空樓層！</div>${cards}${sps}`;
+    body.querySelectorAll("[data-train]").forEach(b => b.onclick = () => trainStaff(b.dataset.train, false));
+    body.querySelectorAll("[data-send]").forEach(b => b.onclick = () => assignStaff(S.selectedFloor, b.dataset.send));
+  }
+
+  function renderOpsTab(body) {
+    const feverReady = S.feverCharge >= 100 && S.feverLeft <= 0;
+    const ec = getElevatorCost(), ac = getAdCost(), hc = getHotelExtCost();
+    const mkT = (k, lbl) => `<div class="toggle-row"><span>${lbl}</span><button class="switch-btn ${S.auto[k] ? "on" : ""}" data-auto-key="${k}">${S.auto[k] ? "開" : "關"}</button></div>`;
+
+    body.innerHTML = `
+      <div class="card">
+        <div class="card-title">
+          <span>🤖 全自動總管家</span>
+          <button class="switch-btn ${S.auto.enabled ? "on" : ""}" id="btnAutoMaster">${S.auto.enabled ? "總開關:開" : "總開關:關"}</button>
+        </div>
+        ${mkT("autoRecruit", "🎰 自動招募店長 / 小精靈 / 英勇")}
+        ${mkT("autoAssign",  "📍 自動指派店長與小精靈")}
+        ${mkT("buildFloors", "🏗️ 自動加建樓層（想自己3選1可關）")}
+        ${mkT("autoBranch",  "🏙️ 滿 20 層自動開新分店（收益×2）")}
+        ${mkT("upgradeStars","⭐ 自動升星 (1–5★) & 鎮店之寶")}
+        ${mkT("autoCraft",   "⚒️ 自動打造神裝 & 自動拍賣")}
+        ${mkT("autoSkills",  "🐾 自動放 6 貓天台支援大招")}
+        ${mkT("trainCats",   "🐱 自動培訓員工")}
+        ${mkT("upgradeOps",  "🛗 自動升電梯 / 廣播 / 酒店客房")}
+        ${mkT("autoFever",   "🔥 儲滿自動開 FEVER")}
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🏨 酒店與百貨設施</span><span class="muted">英勇上限 ${getHeroCap()}</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button class="mini-btn assign" id="btnUpgHotel" ${S.money >= hc ? "" : "disabled"}>🏨 擴建酒店客房 Lv.${S.hotelExtLv||1} (+2英勇上限 · ${fmtMoney(hc)})</button>
+          <div style="display:flex;gap:6px;">
+            <button class="mini-btn" id="btnUpgElev" ${S.money >= ec ? "" : "disabled"}>🛗 電梯 Lv.${S.elevatorLv} (${fmtMoney(ec)})</button>
+            <button class="mini-btn" id="btnUpgAd" ${S.money >= ac ? "" : "disabled"}>📢 廣播 Lv.${S.adLv} (${fmtMoney(ac)})</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🔥 戰備 FEVER</span><span style="font-size:11.5px;font-weight:800;color:#dc2626;">${S.feverLeft > 0 ? Math.ceil(S.feverLeft) + "s" : Math.floor(S.feverCharge) + "%"}</span></div>
+        <div class="fever-bar-wrap"><div class="fever-bar-fill" style="width:${S.feverLeft > 0 ? S.feverLeft * 5 : S.feverCharge}%"></div></div>
+        <button class="primary-btn fever" id="btnFever" ${feverReady ? "" : "disabled"}>🔥 啟動戰備 FEVER</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🏙️ 分店擴張（每 20 Wave 1 間）</span>
+          <span class="muted">第 ${S.branchIdx + 1}/${getMaxBranchesAllowed()} 間 (×${fmtNum(S.branchMult)})</span>
+        </div>
+        <div class="muted" style="margin-bottom:6px;">
+          最高 Wave：<b>${S.maxWave}</b> ｜ 下間分店門檻：<b>Wave ${getNextBranchReqWave()}</b>（6 貓分店覺醒 Lv.${S.branchIdx}）
+        </div>
+        <button class="primary-btn green" id="btnNewBranch" ${canOpenNextBranch() ? "" : "disabled"}>
+          ${canOpenNextBranch()
+            ? `🏙️ 開設「${BRANCHES[(S.branchIdx + 1) % BRANCHES.length].name}」(收益×${fmtNum(S.branchMult*2)} + 🎫×3)`
+            : !isMaxFloors()
+            ? `🔒 需先建成 20 層 (${S.floors.length}/20F)`
+            : `🔒 需推至 Wave ${getNextBranchReqWave()} 解鎖（現最高 Wave ${S.maxWave}）`}
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>💾 自動存檔 & 跨裝置備份</span><span class="muted">${lastSaveClock ? "已存 " + lastSaveClock : "每3秒自動存"}</span></div>
+        <div class="muted" style="margin-bottom:6px;">每 3 秒及手機切換 App／鎖屏時自動存檔；亦支援離線收益（最高 8 小時）。</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="mini-btn" id="btnManualSave">💾 立即存檔</button>
+          <button class="mini-btn" id="btnExportSave">📤 複製存檔碼</button>
+          <button class="mini-btn" id="btnImportSave">📥 匯入存檔碼</button>
+          <button class="mini-btn" id="btnReset" style="color:#dc2626;border-color:#fca5a5;">🗑️ 重置新局</button>
+        </div>
+      </div>
+    `;
+    $("#btnAutoMaster").onclick = toggleAutoMaster;
+    body.querySelectorAll("[data-auto-key]").forEach(b => b.onclick = () => { S.auto[b.dataset.autoKey] = !S.auto[b.dataset.autoKey]; renderSidebar(); saveState(); });
+    $("#btnUpgHotel").onclick = () => upgradeHotelExt(false);
+    $("#btnUpgElev").onclick = () => upgradeElevator(false);
+    $("#btnUpgAd").onclick = () => upgradeAd(false);
+    $("#btnFever").onclick = () => triggerFever(false);
+    $("#btnNewBranch").onclick = () => openNextBranch(false);
+    $("#btnManualSave").onclick = () => { saveState(); renderSidebar(); showToast("💾 已儲存進度！"); };
+    $("#btnExportSave").onclick = exportSaveCode;
+    $("#btnImportSave").onclick = importSaveCode;
+    $("#btnReset").onclick = handleResetClick;
+  }
+
+  /* =========================================================
+     11. 操作函式
+     ========================================================= */
+  function recruitByGold(kind, cost, isAuto = false) {
+    if (S.money < cost) return;
+    S.money -= cost;
+    if (!isAuto) sfxBuild();
+    const guildBonus = S.floors.some(f => f.typeId === "guild") ? 0.08 : 0;
+    if (kind === "staff") {
+      const unownedCats = SUB_CAT_POOL.filter(c => !S.staff[c.id]?.owned);
+      const unownedSpirits = SPIRIT_POOL.filter(sp => !S.spirits[sp.id]?.owned);
+      const emptyFloors = S.floors.filter(f => !f.catId).length;
+      // 有空樓層且仲有未擁有嘅副店長貓時，必先招新貓貓填滿空樓層！
+      if (unownedCats.length > 0 && (emptyFloors > 0 || Math.random() < 0.70)) {
+        const c = unownedCats[Math.floor(Math.random() * unownedCats.length)];
+        unlockSubCat(S, c.id);
+        autoAssignIdleStaff();
+        if (!isAuto) showToast(`🐱 招募到新店長「${c.name}」並自動安排上崗！`);
+      } else if (unownedSpirits.length > 0 && Math.random() < 0.55) {
+        const sp = unownedSpirits[Math.floor(Math.random() * unownedSpirits.length)];
+        unlockSpirit(S, sp.id);
+        autoAssignIdleStaff();
+        if (!isAuto) showToast(`✨ 招募到新小精靈：${sp.icon} ${sp.name}！`);
+      } else {
+        const c = SUB_CAT_POOL[Math.floor(Math.random() * SUB_CAT_POOL.length)];
+        unlockSubCat(S, c.id);
+        if (!isAuto) showToast(`🐱 ${c.name} 升至 Lv.${S.staff[c.id].lv}！`);
+      }
+    } else {
+      const cls = HERO_CLASSES[Math.floor(Math.random() * HERO_CLASSES.length)];
+      const roll = Math.random();
+      const r = roll < (0.09 + guildBonus) ? "SSR" : roll < (0.34 + guildBonus) ? "SR" : roll < 0.70 ? "R" : "N";
+      addOrReplaceHero(S, cls.id, r, isAuto);
+    }
+    if (!isAuto) { renderSidebar(); updateHudDom(); }
+    saveState();
+  }
+
+  function gachaHighTier(mode, isAuto = false) {
+    if (mode === "mat") { if (S.materials < 6) return; S.materials -= 6; }
+    else { if (S.tickets < 1) return; S.tickets -= 1; }
+    if (!isAuto) sfxFever();
+    const roll = Math.random();
+    if (roll < 0.30) {
+      const pool = SUB_CAT_POOL.filter(c => c.rarity === "SR" || c.rarity === "SSR");
+      const c = pool[Math.floor(Math.random() * pool.length)];
+      unlockSubCat(S, c.id);
+      if (!isAuto) showToast(`🎰 扭蛋獲得 [${c.rarity}] ${c.name}！`);
+    } else if (roll < 0.56) {
+      const sp = SPIRIT_POOL[Math.floor(Math.random() * SPIRIT_POOL.length)];
+      unlockSpirit(S, sp.id);
+      if (!isAuto) showToast(`🎰 扭蛋獲得 [${sp.rarity}] ${sp.icon} ${sp.name}！`);
+    } else {
+      const cls = HERO_CLASSES[Math.floor(Math.random() * HERO_CLASSES.length)];
+      const r = (mode === "ticket" && Math.random() < 0.48) || Math.random() < 0.30 ? "SSR" : "SR";
+      addOrReplaceHero(S, cls.id, r, isAuto);
+    }
+    if (!isAuto) { renderSidebar(); updateHudDom(); }
+    saveState();
+  }
+
+  function recruitBounty(classId) {
+    if (S.money < 300 || S.materials < 3) { showToast("需要 $300 + 3🦴！"); return; }
+    S.money -= 300; S.materials -= 3;
+    const r = Math.random() < 0.25 ? "SSR" : Math.random() < 0.62 ? "SR" : "R";
+    addOrReplaceHero(S, classId, r, false);
+    sfxBuild(); renderSidebar(); updateHudDom(); saveState();
+  }
+
+  function claimMilestone(id, isAuto = false) {
+    const m = MILESTONES.find(x => x.id === id);
+    if (!m || S.claimedMilestones[id] || !m.check(S)) return;
+    S.claimedMilestones[id] = true; m.reward(S);
+    if (!isAuto) sfxFever();
+    showToast(`🏆 里程碑領取：${m.rewardTxt}！`);
+    renderSidebar(); updateHudDom(); saveState();
+  }
+
+  function runAuction(isAuto = false) {
+    if (S.craftedStock < 3) return;
+    S.craftedStock -= 3;
+    const topVal = Math.max(...S.floors.map(f => getFloorSaleValue(f)));
+    const hallMult = S.floors.some(f => f.typeId === "auctionh") ? 1.6 : 1.0;
+    const payout = Math.round(topVal * 12 * hallMult);
+    recordIncome(payout);
+    if (!isAuto) { sfxFever(); showToast(`🔨 神裝拍賣成交！進帳 ${fmtMoney(payout)}！`); }
+    updateHudDom(); saveState();
+  }
+
+  function castRooftopSkill(id, isAuto = false) {
+    if (S.skillCds[id] > 0) return;
+    if (!isAuto) sfxFever();
+    // #8 6貓分店覺醒：每多開 1 間分店，天台大招威力 +100%、CD -3 秒！
+    const awaken = S.branchIdx || 0;
+    const awakenMult = 1 + awaken;
+    const cdRed = awaken * 3;
+    if (id === "black") {
+      S.skillCds.black = Math.max(8, 25 - cdRed);
+      const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2) * awakenMult);
+      bbs.forEach(b => { b.hp -= dmg; spawnBattleFloat(b.x, `🔥-${fmtNum(dmg)}`, "skill"); });
+      bbs = bbs.filter(b => b.hp > 0);
+    } else if (id === "orange") {
+      S.skillCds.orange = Math.max(8, 25 - cdRed);
+      S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40 + awaken * 15); });
+      S.gateHp = Math.min(100, S.gateHp + 25 + awaken * 10);
+    } else if (id === "white") {
+      S.skillCds.white = Math.max(10, 30 - cdRed);
+      S.shieldLeft = 10 + Math.min(8, awaken * 2);
+    } else if (id === "iron") {
+      S.skillCds.iron = Math.max(10, 30 - cdRed);
+      const dmg = Math.round(145 * Math.pow(1.25, S.bbWave - 1) * awakenMult);
+      if (bbs[0]) { bbs[0].hp -= dmg; spawnBattleFloat(bbs[0].x, `🦾-${fmtNum(dmg)}`, "skill"); }
+      S.feverCharge = Math.min(100, S.feverCharge + 35 + awaken * 10);
+    }
+    if (!isAuto) updateHudDom();
+  }
+
+  function forgeFloorRelic(floorNum, isAuto = false) {
+    const fl = S.floors.find(f => f.floorNum === floorNum);
+    if (!fl || fl.stars < 5 || fl.relicForged) return;
+    const cost = getRelicForgeCost(fl);
+    if (S.money < cost || S.materials < 5) return;
+    S.money -= cost; S.materials -= 5; fl.relicForged = true;
+    if (!isAuto) sfxFever();
+    showToast(`🏆 打造鎮店之寶「${getShopDef(fl.typeId).relicName}」！全棟 +12%`);
+    renderTowerStructure(); renderSidebar(); saveState();
+  }
+
+  function openNextBranch(isAuto = false) {
+    if (!canOpenNextBranch()) {
+      if (!isAuto) showToast(`🔒 需建成 20 層並推過 Wave ${getNextBranchReqWave()} 先可開下一間分店！`);
+      return;
+    }
+    S.branchIdx++; S.branchMult *= 2;
+    S.money = Math.round(500 * S.branchMult); // #9 快速起家禮包！
+    S.tickets += 3;
+    S.floors = [{ floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }];
+    S.nextFloorChoices = rollNextFloorChoices(S);
+    S.selectedFloor = 1; S.gateHp = 100; bbs = []; shoppers = [];
+    S.heroes.forEach(h => { h.status = "battle"; h.shopFloor = null; h.stamina = 100; h.hp = heroMaxHp(h); });
+    if (!isAuto) sfxFever();
+    renderTowerStructure(); renderSidebar(); updateHudDom(); saveState();
+    showToast(`${isAuto ? "🤖 滿20層自動開分店！" : "🏙️ "}第 ${S.branchIdx + 1} 間「${BRANCHES[S.branchIdx % BRANCHES.length].name}」開張（永久收益 ×${S.branchMult}）！`);
+  }
+
+  function toggleAutoMaster() {
+    S.auto.enabled = !S.auto.enabled; updateHudDom();
+    if (S.activeTab === "ops") renderSidebar();
+    showToast(S.auto.enabled ? "🤖 全自動營運與招募已開啟！" : "⏸️ 已切換為手動模式（可自己 3 選 1 起樓）");
+    saveState();
+  }
+
+  function upgradeFloorStar(floorNum, isAuto = false) {
+    const fl = S.floors.find(f => f.floorNum === floorNum);
+    if (!fl || fl.stars >= MAX_FLOOR_STARS) return;
+    const cost = getFloorStarCost(fl); if (S.money < cost) return;
+    S.money -= cost; fl.stars++;
+    if (!isAuto) { sfxCoin(); showToast(`⭐ ${fl.floorNum}F 升至 ${fl.stars}★！`); }
+    renderTowerStructure(); renderSidebar(); saveState();
+  }
+
+  function assignStaff(floorNum, staffId) {
+    const fl = S.floors.find(f => f.floorNum === floorNum); if (!fl) return;
+    if (staffId) S.floors.forEach(f => { if (f.catId === staffId) f.catId = null; });
+    fl.catId = staffId; sfxCoin(); renderTowerStructure(); renderSidebar(); saveState();
+  }
+
+  function assignSpirit(floorNum, spId) {
+    const fl = S.floors.find(f => f.floorNum === floorNum); if (!fl || fl.stars < 3) return;
+    if (spId) S.floors.forEach(f => { if (f.assistantId === spId) f.assistantId = null; });
+    fl.assistantId = spId; sfxCoin();
+    if (hasPartnerBond(fl)) showToast("💞 觸發拍檔羈絆！本層收益 +40%！");
+    renderTowerStructure(); renderSidebar(); saveState();
+  }
+
+  function trainStaff(id, isAuto = false) {
+    const c = getStaffTrainCost(id); if (S.money < c) return;
+    S.money -= c; S.staff[id].lv++;
+    if (!isAuto) sfxCoin();
+    renderTowerStructure(); renderSidebar(); saveState();
+  }
+
+  function openBuildModal() {
+    if (isMaxFloors()) { showToast("🏆 已建成全部 20 層！"); return; }
+    const nextNum = S.floors.length + 1, cost = getNextFloorCost();
+    const isFinal20 = (nextNum === MAX_FLOORS);
+    if (!Array.isArray(S.nextFloorChoices) || S.nextFloorChoices.length === 0) S.nextFloorChoices = rollNextFloorChoices(S);
+
+    $("#modalTitle").textContent = isFinal20
+      ? `🌟 19F → 20F 最終壓軸（沒得選！）`
+      : `🏗️ 加建 ${nextNum}/${MAX_FLOORS}F — 3 選 1`;
+    $("#modalSub").textContent = S.money >= cost
+      ? (isFinal20 ? `費用：${fmtMoney(cost)}。最終 20 層固定為「雲端貓皇聖殿旗艦」（全棟收益 ×1.5）！` : `費用：${fmtMoney(cost)}。由以下 3 間揀 1 間即刻開張！`)
+      : `費用：${fmtMoney(cost)}（尚欠 ${fmtMoney(cost - S.money)}）。你可以先預覽今層抽到嘅選項：`;
+
+    const list = $("#shopChoices");
+    list.innerHTML = S.nextFloorChoices.map(tid => {
+      const shop = getShopDef(tid), bc = getStaffDef(shop.bestCat);
+      return `<button class="shop-choice" data-build-type="${shop.id}">
+        <div class="shop-choice-left"><div class="shop-icon">${shop.icon}</div>
+        <div><div class="shop-cname">${shop.name} <span style="font-size:10.5px;color:#b45309;">${shop.effectLabel}</span></div>
+        <div class="shop-cdesc">${shop.desc}</div></div></div>
+        <div class="shop-cbest">⭐ ${bc ? bc.name : ""}</div>
+      </button>`;
+    }).join("");
+    list.querySelectorAll("[data-build-type]").forEach(b => b.onclick = () => buildNewFloor(b.dataset.buildType, false));
+    $("#buildModal").classList.add("open");
+  }
+
+  function buildNewFloor(typeId, isAuto = false) {
+    if (isMaxFloors()) return;
+    const cost = getNextFloorCost();
+    if (S.money < cost) { if (!isAuto) showToast(`💰 尚欠 ${fmtMoney(cost - S.money)}`); return; }
+    S.money -= cost;
+    const nextNum = S.floors.length + 1, shop = getShopDef(typeId);
+    const assigned = new Set(S.floors.map(f => f.catId).filter(Boolean));
+    const idleStaff = [...MAIN_CATS, ...SUB_CAT_POOL].filter(c => S.staff[c.id]?.owned && !assigned.has(c.id));
+    const autoCat = idleStaff.length > 0 ? (idleStaff.find(c => c.id === shop.bestCat) || idleStaff[0]).id : null;
+
+    S.floors.push({ floorNum: nextNum, typeId, stars: 1, catId: autoCat, assistantId: null, relicForged: false, revenue: 0 });
+    S.nextFloorChoices = rollNextFloorChoices(S);
+    if (!isAuto) S.selectedFloor = nextNum;
+    $("#buildModal").classList.remove("open");
+    if (!isAuto) sfxBuild();
+    renderTowerStructure(nextNum); renderSidebar(); saveState();
+    spawnGuestAdventurer(nextNum);
+    showToast(`${isAuto ? "🤖 " : "🎉 "}${nextNum}F ${shop.name} 開幕！`);
+    if (!isAuto) $("#towerViewport").scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function triggerFever(isAuto = false) {
+    if (S.feverCharge < 100 || S.feverLeft > 0) return;
+    S.feverCharge = 0; S.feverLeft = 20;
+    $("#towerViewport").classList.add("fever-bg");
+    if (!isAuto) sfxFever();
+    showToast("🔥 戰備黃金大減價！百貨 ×3、前線攻擊 ×2（20秒）");
+    renderSidebar();
+  }
+  function upgradeElevator(isAuto = false) { const c = getElevatorCost(); if (S.money < c) return; S.money -= c; S.elevatorLv++; if (!isAuto) sfxCoin(); renderSidebar(); saveState(); }
+  function upgradeAd(isAuto = false) { const c = getAdCost(); if (S.money < c) return; S.money -= c; S.adLv++; if (!isAuto) sfxCoin(); renderSidebar(); saveState(); }
+  function upgradeHotelExt(isAuto = false) {
+    const c = getHotelExtCost(); if (S.money < c) return;
+    S.money -= c; S.hotelExtLv = (S.hotelExtLv || 1) + 1;
+    if (!isAuto) { sfxCoin(); showToast(`🏨 酒店客房擴建！英雄上限提升至 ${getHeroCap()}！`); }
+    renderSidebar(); updateHudDom(); saveState();
+  }
+
+  function exportSaveCode() {
+    saveState();
+    try {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast("📤 存檔碼已複製到剪貼簿！")).catch(() => prompt("請手動複製以下存檔碼：", code));
+      } else {
+        prompt("請手動複製以下存檔碼：", code);
+      }
+    } catch { showToast("⚠️ 匯出失敗"); }
+  }
+
+  function importSaveCode() {
+    const code = prompt("請貼上之前複製嘅存檔碼：");
+    if (!code || !code.trim()) return;
+    try {
+      const json = decodeURIComponent(escape(atob(code.trim())));
+      const parsed = JSON.parse(json);
+      if (!parsed || !Array.isArray(parsed.floors)) throw new Error("invalid");
+      localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+      S = loadState();
+      bbs = []; shoppers = []; earnBuckets.fill(0);
+      renderTowerStructure(); renderSidebar(); updateHudDom(); saveState();
+      showToast("📥 存檔碼匯入成功！");
+    } catch {
+      showToast("⚠️ 存檔碼無效或格式錯誤！");
+    }
+  }
+
+  let resetArmed = false, resetTimer = null;
+  function handleResetClick() {
+    if (!resetArmed) {
+      resetArmed = true; showToast("⚠️ 再撳一次確認重置新局！");
+      const b = $("#btnReset"); if (b) b.textContent = "⚠️ 確認重置？";
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { resetArmed = false; if (S.activeTab === "ops") renderSidebar(); }, 4000);
+      return;
+    }
+    resetArmed = false; localStorage.removeItem(SAVE_KEY); localStorage.removeItem("cat_dept_store_latest"); OLD_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
+    S = createDefaultState(); bbs = []; shoppers = []; earnBuckets.fill(0);
+    renderTowerStructure(); renderSidebar(); updateHudDom();
+    showToast("🔄 已重新開張六貓百貨！");
+  }
+
+  /* =========================================================
+     12. 初始化與主循環
+     ========================================================= */
+  function init() {
+    $("#brandIcon").innerHTML = catFigSvg("black");
+    $("#btnAuto").onclick = toggleAutoMaster;
+    $("#btnSpeed").onclick = () => {
+      const speeds = [1, 2, 3, 5];
+      const idx = speeds.indexOf(S.speed);
+      S.speed = speeds[(idx + 1) % speeds.length];
+      updateHudDom(); saveState();
+    };
+    $("#btnPause").onclick = () => { S.paused = !S.paused; updateHudDom(); };
+    $("#btnSound").onclick = () => { S.soundOn = !S.soundOn; updateHudDom(); saveState(); };
+    $("#addFloorBanner").onclick = openBuildModal;
+    $("#modalClose").onclick = () => $("#buildModal").classList.remove("open");
+    $("#buildModal").onclick = e => { if (e.target === $("#buildModal")) $("#buildModal").classList.remove("open"); };
+
+    $("#btnPromo").onclick = () => {
+      const f = S.heroes.filter(h => h.status === "battle");
+      if (f.length > 2) sendHeroToStore(f[Math.floor(Math.random() * f.length)]);
+      spawnGuestAdventurer(); sfxCoin();
+    };
+    $("#btnCoffee").onclick = () => { S.coffeeLeft = 30; sfxCoin(); showToast("☕ 全棟派咖啡幹勁 +30%（30秒）！"); updateHudDom(); };
+    $("#btnAuction").onclick = () => runAuction(false);
+
+    $("#skBlack").onclick = () => castRooftopSkill("black", false);
+    $("#skOrange").onclick = () => castRooftopSkill("orange", false);
+    $("#skWhite").onclick = () => castRooftopSkill("white", false);
+    $("#skIron").onclick = () => castRooftopSkill("iron", false);
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+    // v1.9: 離線收益結算（離開超過 20 秒，最高計 8 小時）
+    const awaySec = Math.min(28800, Math.max(0, (Date.now() - (S.lastSavedAt || Date.now())) / 1000));
+    if (awaySec >= 20 && S.totalServed > 0) {
+      const approxPerSec = S.floors.reduce((sum, fl) => sum + getFloorSaleValue(fl) / Math.max(2.5, getFloorServiceTime(fl) * 1.8), 0) * 0.45;
+      const offGain = Math.round(approxPerSec * awaySec);
+      const offMat = Math.min(200, Math.floor(awaySec / 30));
+      if (offGain > 0) {
+        S.money += offGain; S.totalEarned += offGain; S.materials += offMat;
+        setTimeout(() => showToast(`🌙 離線 ${Math.floor(awaySec / 60)} 分鐘，6 隻貓貓幫你賺咗 ${fmtMoney(offGain)} + ${offMat}🦴！`), 800);
+      }
+    }
+
+    // 手機切 App / 鎖屏 / 關分頁即時自動存檔
+    document.addEventListener("visibilitychange", () => { if (document.hidden) saveState(); });
+    window.addEventListener("pagehide", saveState);
+    window.addEventListener("beforeunload", saveState);
+
+    saveState();
+    renderTowerStructure(); renderSidebar(); updateHudDom();
+    spawnBB(); spawnBB(); spawnGuestAdventurer(1);
+
+    let lastTs = performance.now(), uiAcc = 0, heroAcc = 0, saveAcc = 0;
+    function tick(now) {
+      const rawDt = Math.max(0, (now - lastTs) / 1000);
+      lastTs = now;
+      stepSim(rawDt);
+      renderLiveEntitiesDom();
+      uiAcc += rawDt;
+      if (uiAcc >= 0.25) { uiAcc = 0; updateHudDom(); }
+      heroAcc += rawDt;
+      if (heroAcc >= 0.9) { heroAcc = 0; if (S.activeTab === "heroes") renderHeroesTab($("#panelBody")); }
+      saveAcc += rawDt;
+      if (saveAcc >= 3) { saveAcc = 0; saveState(); }
+    }
+
+    if (location.hash === "#selftest") {
+      window.__CAT_DEPT_STATE = () => S;
+      setInterval(() => tick(performance.now()), 50);
+    } else {
+      function rafLoop(ts) { tick(ts); requestAnimationFrame(rafLoop); }
+      requestAnimationFrame(rafLoop);
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

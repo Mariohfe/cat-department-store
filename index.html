@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.14 — 修復起樓/招貓Bug × 20Wave分店上限 × 5倍速</title>
+<title>六貓百貨公司 v1.15 — 平滑EXP曲線 × 前10最強/各職前2收徒 × 20%衣缽</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,10 +539,10 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.14</span>
+          <span style="font-size:11px;color:#b45309;">v1.15</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
-        <div class="brand-sub">Lv.100收徒傳承 × 神裝保底 × 門派輩分</div>
+        <div class="brand-sub">前10/各職前2/45歲收徒 × 平滑EXP × 20%衣缽</div>
       </div>
     </div>
 
@@ -678,9 +678,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.14";
-  const SAVE_KEY = "cat_dept_store_v1_14";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.15";
+  const SAVE_KEY = "cat_dept_store_v1_15";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -933,7 +933,9 @@
   // =========================================================
   // v1.12 師徒系統核心：Lv.100+ 自動收同職業最低級為徒
   // =========================================================
-  const MENTOR_MIN_LV = 100;
+  const MENTOR_MIN_LV = 50;      // 等級達標線（Lv.50）
+  const MENTOR_MIN_AGE = 45;     // 資歷達標線（45歲老將）
+  const MENTOR_FLOOR_LV = 15;    // 至少 Lv.15 二轉先可收徒
   const MAX_SECT_GEN_BONUS = 40; // 最多 +200% (40代) 防爆數
 
   function getSectMult(classId) {
@@ -941,13 +943,33 @@
     return 1 + Math.min(MAX_SECT_GEN_BONUS, gen - 1) * 0.05;
   }
 
+  function getEligibleMasterSet() {
+    const set = new Set();
+    const eligible = S.heroes.filter(h => h.lv >= MENTOR_FLOOR_LV);
+    // #1 全軍團等級最高前 10 名
+    [...eligible].sort((a, b) => b.lv - a.lv || heroQualityScore(b) - heroQualityScore(a))
+      .slice(0, 10).forEach(h => set.add(h.uid));
+    // #2 6 大職業每職業各自前 2 名（保證每個門派都有師傅）
+    for (const c of HERO_CLASSES) {
+      eligible.filter(h => h.classId === c.id)
+        .sort((a, b) => b.lv - a.lv || heroQualityScore(b) - heroQualityScore(a))
+        .slice(0, 2).forEach(h => set.add(h.uid));
+    }
+    // #4 等級 >= Lv.50 OR 年齡 >= 45 歲老將
+    eligible.forEach(h => {
+      if (h.lv >= MENTOR_MIN_LV || (h.age || 20) >= MENTOR_MIN_AGE) set.add(h.uid);
+    });
+    return set;
+  }
+
   function syncMentorPairs() {
     const byUid = new Map(S.heroes.map(h => [h.uid, h]));
-    // 清除失效配對（例如徒弟已升滿 100 級出師，或一方已離隊）
+    const masterSet = getEligibleMasterSet();
+    // 清除失效配對（一方離隊、或徒弟等級已經追過師傅）
     for (const h of S.heroes) {
       if (h.apprenticeUid) {
         const ap = byUid.get(h.apprenticeUid);
-        if (!ap || ap.classId !== h.classId || ap.lv >= MENTOR_MIN_LV || h.lv < MENTOR_MIN_LV) {
+        if (!ap || ap.classId !== h.classId || ap.lv >= h.lv || !masterSet.has(h.uid)) {
           if (ap && ap.mentorUid === h.uid) ap.mentorUid = null;
           h.apprenticeUid = null;
         }
@@ -957,11 +979,13 @@
         if (!mt || mt.apprenticeUid !== h.uid) h.mentorUid = null;
       }
     }
-    // 為每一位空閒嘅 Lv.100+ 師傅，自動收同職業最低級嘅英雄做徒弟
-    const freeMasters = S.heroes.filter(h => h.lv >= MENTOR_MIN_LV && !h.apprenticeUid);
+    // 為每一位空閒嘅合資格師傅，自動收同職業最低級（且低過自己等級）嘅英雄做徒弟
+    const freeMasters = S.heroes
+      .filter(h => masterSet.has(h.uid) && !h.apprenticeUid)
+      .sort((a, b) => b.lv - a.lv);
     for (const m of freeMasters) {
       const cands = S.heroes
-        .filter(h => h.uid !== m.uid && h.classId === m.classId && h.lv < MENTOR_MIN_LV && !h.mentorUid)
+        .filter(h => h.uid !== m.uid && h.classId === m.classId && h.lv < m.lv && !h.mentorUid && !h.apprenticeUid)
         .sort((a, b) => a.lv - b.lv);
       if (cands.length > 0) {
         const ap = cands[0];
@@ -1190,7 +1214,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.14：修復自動起樓與招貓 Bug、每 20 Wave 解鎖 1 分店、支援 1×/2×/3×/5× 倍速！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.15：修順 EXP 曲線＋前10最強／每職前2／Lv.50／45歲自動做師傅＋直傳 20% 等級！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1315,7 +1339,7 @@
     const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
     return Math.round((d.baseHp * rm + (h.lv - 1) * 14 + heroDef(h) * 4) * (h.promoted ? 1.4 : 1));
   }
-  const heroExpNeed = lv => Math.round(40 * Math.pow(1.28, lv - 1));
+  const heroExpNeed = lv => Math.round(40 + lv * lv * 10); // v1.15 平滑多項式曲線，告別 56 級指數死牆
 
   let activeEvent = null, eventCooldown = 35;
 
@@ -1673,7 +1697,7 @@
     const w = S.bbWave;
     const goldGain = Math.round((16 + w * 9) * (target.raidBoss ? 8 : target.boss ? 4 : 1));
     const arenaMult = S.floors.some(f => f.typeId === "arena") ? 1.4 : 1.0;
-    const expGain = Math.round((12 + w * 4) * (target.boss ? 3 : 1) * arenaMult);
+    const expGain = Math.round((16 + w * 8 + w * w * 0.45) * (target.boss ? 3 : 1) * arenaMult);
     const lootBase = target.raidBoss ? 5 : target.boss ? 3 : (killer.classId === "assassin" || killer.rarity === "SSR" || Math.random() < 0.6 ? 1 : 0);
     const lootDrop = (activeEvent && activeEvent.id === "surge") ? lootBase * 2 : lootBase;
 
@@ -1694,7 +1718,7 @@
           showToast(`🌟 ${getClassDef(heroObj.classId).name} 覺醒二轉「${getClassDef(heroObj.classId).advName}」！`);
         }
         if (heroObj.lv === MENTOR_MIN_LV) {
-          showToast(`🎓 ${getClassDef(heroObj.classId).name} 突破 Lv.100 成為宗師，自動收徒教學！`);
+          showToast(`🎓 ${getClassDef(heroObj.classId).name} 突破 Lv.50 成為宗師，自動收徒教學！`);
         }
         spawnBattleFloat(22, `${getClassDef(heroObj.classId).icon} LV.${heroObj.lv}!`, "lv");
       }
@@ -1704,7 +1728,7 @@
       const gained = ally.uid === killer.uid ? expGain : Math.ceil(expGain * 0.45);
       grantExpToHero(ally, gained);
       // v1.12 師徒系統：Lv.100+ 師傅殺怪／作戰所得 EXP 額外分 20% 俾直屬徒弟！
-      if (ally.apprenticeUid && ally.lv >= MENTOR_MIN_LV) {
+      if (ally.apprenticeUid) {
         const ap = S.heroes.find(x => x.uid === ally.apprenticeUid);
         if (ap) grantExpToHero(ap, Math.max(1, Math.round(gained * 0.20)));
       }
@@ -1839,7 +1863,7 @@
       if (h.age >= h.maxAge) {
         const d = getClassDef(h.classId);
         const ap = h.apprenticeUid ? S.heroes.find(x => x.uid === h.apprenticeUid) : null;
-        if (ap && h.lv >= MENTOR_MIN_LV) {
+        if (ap) {
           // #1 臨終直傳衣缽：優先將最強神裝直接傳俾愛徒，餘下入神裝庫；再灌頂 15% 等級修為！
           ["weapon", "armor", "acc"].forEach(slot => {
             if ((h.gear?.[slot] || 1) > (ap.gear?.[slot] || 1)) {
@@ -1854,7 +1878,7 @@
               S.heirlooms[slot].sort((a, b) => b - a);
             }
           });
-          const bonusLv = Math.max(1, Math.floor(h.lv * 0.15));
+          const bonusLv = Math.max(2, Math.floor(h.lv * 0.20)); // #5 提高至直傳 20% 修為滾雪球！
           ap.lv += bonusLv;
           if (!ap.promoted && ap.lv >= 15) ap.promoted = true;
           if (h.hasSkill && !ap.hasSkill) ap.hasSkill = true;
@@ -2445,7 +2469,7 @@
     const sectLine = HERO_CLASSES.map(c => `${c.icon}第${(S.sectGen&&S.sectGen[c.id])||1}代`).join(" ");
     const vaultBanner = `<div class="card" style="background:#fffbeb;border-color:#f59e0b;">
       <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">師徒:${activePairs}對 ｜ 榮休:${S.retiredCount||0}</span></div>
-      <div class="muted">Lv.100+ 自動收同職業最低級為徒（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與15%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
+      <div class="muted">前10最強／每職前2／Lv.50／45歲老將 自動收徒（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
     </div>`;
     body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英勇接班！）</div>${cards}`;
   }
