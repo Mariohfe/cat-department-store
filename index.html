@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.13 — 科學記數法(x.xx e+n) × 神裝不可出售</title>
+<title>六貓百貨公司 v1.14 — 修復起樓/招貓Bug × 20Wave分店上限 × 5倍速</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,7 +539,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.13</span>
+          <span style="font-size:11px;color:#b45309;">v1.14</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">Lv.100收徒傳承 × 神裝保底 × 門派輩分</div>
@@ -678,9 +678,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.13";
-  const SAVE_KEY = "cat_dept_store_v1_13";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.14";
+  const SAVE_KEY = "cat_dept_store_v1_14";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -707,8 +707,14 @@
       siamese: { body: "#e7e5e4", head: "#57534e", eye: "#38bdf8", hat: "#a855f7" },
       maine  : { body: "#78350f", head: "#b45309", eye: "#fde047", hat: "#eab308" },
       fold   : { body: "#94a3b8", head: "#cbd5e1", eye: "#0f172a", hat: "#ec4899" },
-      tuxedo : { body: "#1e293b", head: "#0f172a", eye: "#4ade80", hat: "#f8fafc" },
-      persian: { body: "#fef3c7", head: "#fffbeb", eye: "#d97706", hat: "#f59e0b" }
+      tuxedo   : { body: "#1e293b", head: "#0f172a", eye: "#4ade80", hat: "#f8fafc" },
+      persian  : { body: "#fef3c7", head: "#fffbeb", eye: "#d97706", hat: "#f59e0b" },
+      british  : { body: "#94a3b8", head: "#e2e8f0", eye: "#f59e0b", hat: "#0284c7" },
+      sphynx   : { body: "#fda4af", head: "#fecdd3", eye: "#0f172a", hat: "#facc15" },
+      bengal   : { body: "#b45309", head: "#f59e0b", eye: "#22c55e", hat: "#15803d" },
+      norwegian: { body: "#64748b", head: "#f1f5f9", eye: "#38bdf8", hat: "#7c3aed" },
+      munchkin : { body: "#fb923c", head: "#ffedd5", eye: "#1e293b", hat: "#ec4899" },
+      scottish : { body: "#a8a29e", head: "#e7e5e4", eye: "#f59e0b", hat: "#dc2626" }
     };
     const C = MAIN[id] || SUB[id] || { body: "#475569", head: "#94a3b8", eye: "#ffffff" };
     const base =
@@ -795,8 +801,14 @@
     { id: "siamese", name: "暹羅魔導貓", rarity: "SR",  bonusPct: 30, bestTags: ["magic","alchemy","books"],  desc: "魔導專家，駐場售價 +30% (+8%/Lv)" },
     { id: "maine",   name: "緬因公會貓", rarity: "SR",  bonusPct: 32, bestTags: ["guild","arena","sky"],      desc: "氣勢磅礴，駐場售價 +32% (+9%/Lv)" },
     { id: "fold",    name: "摺耳理貨貓", rarity: "N",   bonusPct: 14, bestTags: ["supply","cafe","tailor"],   desc: "勤力補貨，駐場售價 +14% (+5%/Lv)" },
-    { id: "tuxedo",  name: "賓士拍賣貓", rarity: "SSR", bonusPct: 45, bestTags: ["auctionh","relic","sky"],   desc: "傳說拍賣大師，駐場售價 +45% (+12%/Lv)" },
-    { id: "persian", name: "波斯貴族貓", rarity: "SSR", bonusPct: 42, bestTags: ["hotel","spa","guild"],      desc: "皇室大總管，駐場售價 +42% (+11%/Lv)" }
+    { id: "tuxedo",    name: "賓士拍賣貓", rarity: "SSR", bonusPct: 45, bestTags: ["auctionh","relic","sky"],    desc: "傳說拍賣大師，駐場售價 +45% (+12%/Lv)" },
+    { id: "persian",   name: "波斯貴族貓", rarity: "SSR", bonusPct: 42, bestTags: ["hotel","spa","guild"],       desc: "皇室大總管，駐場售價 +42% (+11%/Lv)" },
+    { id: "british",   name: "英短銀漸層", rarity: "R",   bonusPct: 22, bestTags: ["bank","books","cafe"],       desc: "穩健理財貓，駐場售價 +22% (+6%/Lv)" },
+    { id: "sphynx",    name: "無毛財神貓", rarity: "SR",  bonusPct: 30, bestTags: ["pawn","bank","auctionh"],    desc: "招財神貓，駐場售價 +30% (+8%/Lv)" },
+    { id: "bengal",    name: "孟加拉豹貓", rarity: "SR",  bonusPct: 31, bestTags: ["weapon","arena","fletcher"], desc: "迅捷鍛造師，駐場售價 +31% (+8%/Lv)" },
+    { id: "norwegian", name: "挪威森林貓", rarity: "SR",  bonusPct: 29, bestTags: ["armor","fort","tailor"],     desc: "北歐鐵壁貓，駐場售價 +29% (+8%/Lv)" },
+    { id: "munchkin",  name: "短腿甜品貓", rarity: "R",   bonusPct: 21, bestTags: ["tavern","cafe","hotel"],     desc: "超人氣招牌貓，駐場售價 +21% (+6%/Lv)" },
+    { id: "scottish",  name: "長毛附魔貓", rarity: "SR",  bonusPct: 33, bestTags: ["magic","alchemy","firework"],desc: "元素附魔師，駐場售價 +33% (+9%/Lv)" }
   ];
 
   const SPIRIT_POOL = [
@@ -1178,7 +1190,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.13：超過 1000 數值統一轉為 x.xx e+n，並鎖定神裝不可出售（只傳下一代）！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.14：修復自動起樓與招貓 Bug、每 20 Wave 解鎖 1 分店、支援 1×/2×/3×/5× 倍速！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1257,6 +1269,11 @@
   }
 
   const isMaxFloors = () => S.floors.length >= MAX_FLOORS;
+  // v1.14: 分店數受最高 Wave 限制（每 20 Wave 解鎖 1 間分店：Wave 20->第2間, Wave 40->第3間...）
+  const WAVES_PER_BRANCH = 20;
+  function getMaxBranchesAllowed() { return 1 + Math.floor((S.maxWave || 1) / WAVES_PER_BRANCH); }
+  function getNextBranchReqWave() { return (S.branchIdx + 1) * WAVES_PER_BRANCH; }
+  function canOpenNextBranch() { return isMaxFloors() && (S.branchIdx + 1) < getMaxBranchesAllowed(); }
   const getNextFloorCost = () => Math.round(150 * Math.pow(2.0, S.floors.length - 1));
   function getFloorStarCost(fl) {
     if (fl.stars >= MAX_FLOOR_STARS) return Infinity;
@@ -1516,29 +1533,28 @@
     if (changed) renderTowerStructure();
   }
 
+  let autoRecruitCd = 0;
+
   function runFullAutoTick() {
     if (!S.auto.enabled) return;
 
-    // 1. 自動領取里程碑
+    // 1. 自動領取里程碑 & 指派空閒貓貓／小精靈
     for (const m of MILESTONES) {
       if (!S.claimedMilestones[m.id] && m.check(S)) claimMilestone(m.id, true);
     }
-
-    // 2. 自動指派空閒店長／小精靈
     if (S.auto.autoAssign) autoAssignIdleStaff();
 
-    // 3. 自動打造神裝、拍賣、咖啡、FEVER、天台大招
-    // v1.7: 滿 20 層自動開新分店（保留全部英雄裝備、店長、小精靈，永久收益 ×2！）
-    if (S.auto.autoBranch && isMaxFloors()) {
+    // 2. 滿 20 層且已達所需 Wave 門檻 -> 自動開新分店 (#2)
+    if (S.auto.autoBranch && canOpenNextBranch()) {
       openNextBranch(true);
       return;
     }
 
+    // 3. 免費／資源類操作（不花金幣、唔會阻住起樓！）
     if (S.auto.autoCraft && S.materials >= 2) craftGearFromMaterials(true);
     if (S.auto.autoAuction && S.craftedStock >= 5) runAuction(true);
     if (S.coffeeLeft <= 0) S.coffeeLeft = 30;
-    if (S.auto.autoFever && S.feverCharge >= 100 && S.feverLeft <= 0) { triggerFever(true); return; }
-
+    if (S.auto.autoFever && S.feverCharge >= 100 && S.feverLeft <= 0) { triggerFever(true); }
     if (S.auto.autoSkills && bbs.length > 0) {
       if (S.skillCds.black <= 0) castRooftopSkill("black", true);
       else if (S.skillCds.iron <= 0) castRooftopSkill("iron", true);
@@ -1546,53 +1562,88 @@
       else if (S.skillCds.orange <= 0 && (S.gateHp < 85 || S.heroes.some(h => h.hp < heroMaxHp(h) * 0.55))) castRooftopSkill("orange", true);
     }
 
-    // 4. 自動招募（招募券 / BB 材料扭蛋 / 金幣招募）
+    // 4. 免費招募券／多餘材料扭蛋（不花金幣）
     if (S.auto.autoRecruit) {
-      if (S.tickets >= 1) { gachaHighTier("ticket", true); return; }
-      if (S.materials >= 10) { gachaHighTier("mat", true); return; }
-      const gCost = getGoldRecruitCost();
-      // 若英雄因老死人數少於 6 人，優先即刻招募新世代英雄接班！
-      if (S.heroes.length < 6 && S.money >= gCost) {
-        recruitByGold("hero", gCost, true);
-        return;
-      }
-      if (S.money >= gCost * 1.35) {
-        const ownedStaffCnt = Object.values(S.staff).filter(x => x.owned).length;
-        const needStaff = ownedStaffCnt < Math.min(14, S.floors.length + 2) && S.heroes.length >= 8;
-        recruitByGold(needStaff ? "staff" : "hero", gCost, true);
+      if (S.tickets >= 1) { gachaHighTier("ticket", true); }
+      else if (S.materials >= 12) { gachaHighTier("mat", true); }
+    }
+
+    // #7 預留 10% 流動周轉金俾收購行收購英雄嘅 BB 戰利品
+    const spendable = Math.max(0, Math.floor(S.money * 0.90));
+
+    // 5. 最高優先級 A：若有樓層空缺冇貓店長，即刻優先招募未擁有嘅新貓貓填滿樓層！
+    const emptyFloors = S.floors.filter(f => !f.catId).length;
+    const unownedCats = SUB_CAT_POOL.filter(c => !S.staff[c.id]?.owned);
+    const gCost = getGoldRecruitCost();
+    if (S.auto.autoRecruit && emptyFloors > 0 && unownedCats.length > 0 && spendable >= gCost) {
+      recruitByGold("staff", gCost, true);
+      autoAssignIdleStaff();
+      return;
+    }
+
+    // 6. 最高優先級 B：緊急補人（英雄因老死少過 6 人）
+    if (S.auto.autoRecruit && S.heroes.length < 6 && S.money >= gCost) {
+      recruitByGold("hero", gCost, true);
+      return;
+    }
+
+    // 7. 最高優先級 C：自動加建新樓層（有錢即起，唔再被招募截胡！）
+    if (S.auto.buildFloors && !isMaxFloors()) {
+      const nextFloorCost = getNextFloorCost();
+      if (spendable >= nextFloorCost) {
+        const choices = S.nextFloorChoices.length ? S.nextFloorChoices : rollNextFloorChoices(S);
+        const pick = choices.includes("hotel") ? "hotel" : [...choices].sort((a, b) => getShopDef(b).basePrice - getShopDef(a).basePrice)[0];
+        buildNewFloor(pick, true);
         return;
       }
     }
 
-    // 5. 自動打造 5★ 鎮店之寶
+    // 8. 優先級 D：自動升星 (#6 優先將武器／防具／魔法／神器等裝備樓層升到 5★！)
+    if (S.auto.upgradeStars) {
+      const gearEffs = new Set(["atk", "def", "both"]);
+      const unmaxed = S.floors.filter(f => f.stars < MAX_FLOOR_STARS);
+      if (unmaxed.length > 0) {
+        unmaxed.sort((a, b) => {
+          const ag = gearEffs.has(getShopDef(a.typeId).effect) ? 0 : 1;
+          const bg = gearEffs.has(getShopDef(b.typeId).effect) ? 0 : 1;
+          if (ag !== bg) return ag - bg;
+          return getFloorStarCost(a) - getFloorStarCost(b);
+        });
+        const targetFl = unmaxed[0];
+        if (spendable >= getFloorStarCost(targetFl)) {
+          upgradeFloorStar(targetFl.floorNum, true);
+          return;
+        }
+      }
+    }
+
+    // 9. 自動打造 5★ 鎮店之寶
     for (const fl of S.floors) {
-      if (fl.stars >= 5 && !fl.relicForged && S.materials >= 5 && S.money >= getRelicForgeCost(fl)) {
+      if (fl.stars >= 5 && !fl.relicForged && S.materials >= 5 && spendable >= getRelicForgeCost(fl)) {
         forgeFloorRelic(fl.floorNum, true);
         return;
       }
     }
 
-    // 6. 瓶頸優先：喺「加建樓層 / 升星 / 培訓 / 設施」中自動買最抵嗰項
+    // 10. 獨立冷卻金幣招募 (#5 智能節流：英雄滿員且全隊 SR/SSR 時唔亂燒錢！)
+    if (S.auto.autoRecruit && autoRecruitCd <= 0 && spendable >= gCost) {
+      const cap = getHeroCap();
+      const hasLowRarityHero = S.heroes.some(h => h.rarity === "N" || h.rarity === "R");
+      const needMoreHeroes = S.heroes.length < cap || hasLowRarityHero;
+      const unownedSpirits = SPIRIT_POOL.filter(sp => !S.spirits[sp.id]?.owned);
+      if (needMoreHeroes) {
+        recruitByGold("hero", gCost, true);
+        autoRecruitCd = 3.0;
+        return;
+      } else if (unownedCats.length > 0 || unownedSpirits.length > 0) {
+        recruitByGold("staff", gCost, true);
+        autoRecruitCd = 3.0;
+        return;
+      }
+    }
+
+    // 11. 培訓貓貓 & 升級電梯／廣播／酒店客房
     const cands = [];
-    if (S.auto.buildFloors && !isMaxFloors()) {
-      const c = getNextFloorCost();
-      if (S.money >= c) {
-        // From the 3-pick-1 choices, auto picks hotel first if present, else highest basePrice
-        const choices = S.nextFloorChoices.length ? S.nextFloorChoices : rollNextFloorChoices(S);
-        const pick = choices.includes("hotel") ? "hotel" : [...choices].sort((a, b) => getShopDef(b).basePrice - getShopDef(a).basePrice)[0];
-        cands.push({ cost: c, p: 0, run: () => buildNewFloor(pick, true) });
-      }
-    }
-    if (S.auto.upgradeStars) {
-      let bf = null, bc = Infinity;
-      for (const fl of S.floors) {
-        if (fl.stars < MAX_FLOOR_STARS) {
-          const c = getFloorStarCost(fl);
-          if (c < bc) { bc = c; bf = fl; }
-        }
-      }
-      if (bf && S.money >= bc) cands.push({ cost: bc, p: 1, run: () => upgradeFloorStar(bf.floorNum, true) });
-    }
     if (S.auto.trainCats) {
       let bid = null, bc = Infinity;
       for (const id of Object.keys(S.staff)) {
@@ -1600,18 +1651,19 @@
         const c = getStaffTrainCost(id);
         if (c < bc) { bc = c; bid = id; }
       }
-      if (bid && S.money >= bc) cands.push({ cost: bc, p: 2, run: () => trainStaff(bid, true) });
+      if (bid && spendable >= bc) cands.push({ cost: bc, run: () => trainStaff(bid, true) });
     }
     if (S.auto.upgradeOps) {
-      const ec = getElevatorCost(); if (S.money >= ec) cands.push({ cost: ec, p: 3, run: () => upgradeElevator(true) });
-      const ac = getAdCost(); if (S.money >= ac) cands.push({ cost: ac, p: 3, run: () => upgradeAd(true) });
+      const ec = getElevatorCost(); if (spendable >= ec) cands.push({ cost: ec, run: () => upgradeElevator(true) });
+      const ac = getAdCost(); if (spendable >= ac) cands.push({ cost: ac, run: () => upgradeAd(true) });
       if (S.heroes.length >= getHeroCap() - 1) {
-        const hc = getHotelExtCost(); if (S.money >= hc) cands.push({ cost: hc, p: 2, run: () => upgradeHotelExt(true) });
+        const hc = getHotelExtCost(); if (spendable >= hc) cands.push({ cost: hc, run: () => upgradeHotelExt(true) });
       }
     }
-    if (cands.length === 0) return;
-    cands.sort((a, b) => a.cost - b.cost || a.p - b.p);
-    cands[0].run();
+    if (cands.length > 0) {
+      cands.sort((a, b) => a.cost - b.cost);
+      cands[0].run();
+    }
   }
 
   /* =========================================================
@@ -1660,8 +1712,13 @@
 
     S.bbKills++; S.waveKills++;
     if (target.raidBoss) {
-      S.tickets += 2; S.materials += 6; bossRaidTimer = 0;
-      showToast(`🎉 擊敗第 ${w} 波 BB 領主！獲得 🎫×2 + 6🦴！`);
+      const isCertBoss = (w % WAVES_PER_BRANCH === 0);
+      S.tickets += isCertBoss ? 5 : 2;
+      S.materials += isCertBoss ? 12 : 6;
+      bossRaidTimer = 0;
+      showToast(isCertBoss
+        ? `👑 通過 Wave ${w} 分店認證大 Boss！解鎖新分店上限＋送 🎫×5 + 12🦴！`
+        : `🎉 擊敗第 ${w} 波 BB 領主！獲得 🎫×2 + 6🦴！`);
     }
     spawnBattleFloat(target.x, `+${fmtMoney(goldGain)}${lootDrop ? " 🎒" : ""}`, "loot");
 
@@ -1720,7 +1777,13 @@
 
   function stepSim(rawDt) {
     if (S.paused) return;
-    const dt = Math.min(0.1, rawDt) * S.speed;
+    if (autoRecruitCd > 0) autoRecruitCd = Math.max(0, autoRecruitCd - rawDt);
+    const totalDt = Math.min(0.1, rawDt) * (S.speed || 1);
+    const steps = totalDt > 0.12 ? Math.ceil(totalDt / 0.1) : 1;
+    const subRaw = rawDt / steps;
+    for (let s = 0; s < steps; s++) stepSimSlice(subRaw, totalDt / steps);
+  }
+  function stepSimSlice(rawDt, dt) {
 
     bucketTimer += rawDt;
     if (bucketTimer >= 0.2) { bucketTimer -= 0.2; bucketIdx = (bucketIdx + 1) % 25; earnBuckets[bucketIdx] = 0; }
@@ -2118,7 +2181,9 @@
       banner.classList.remove("cant-afford"); banner.classList.add("maxed");
       $("#addFloorIcon").textContent = "🏆";
       $("#addFloorTitle").textContent = "已建成全部 20 層（含 20F 壓軸旗艦）！";
-      $("#addFloorSub").textContent = "全棟 20F 收益 ×1.5！可於「⚡ 全自動」開下一間主題分店！";
+      $("#addFloorSub").textContent = canOpenNextBranch()
+        ? "🎉 已達 Wave 門檻！可立即開下一間主題分店（收益×2）！"
+        : `全棟 20F 收益 ×1.5！推至 Wave ${getNextBranchReqWave()}（現最高 ${S.maxWave}）解鎖第 ${S.branchIdx + 2} 分店！`;
       $("#addFloorCostBtn").textContent = "20/20F MAX";
       return;
     }
@@ -2207,8 +2272,8 @@
     const autoBtn = $("#btnAuto");
     autoBtn.textContent = S.auto.enabled ? "🤖 全自動: 開" : "🤖 全自動: 關";
     autoBtn.classList.toggle("auto-on", S.auto.enabled);
-    $("#btnSpeed").textContent = S.speed === 2 ? "⚡ 2×" : "⚡ 1×";
-    $("#btnSpeed").classList.toggle("active", S.speed === 2);
+    $("#btnSpeed").textContent = `⚡ ${S.speed}×`;
+    $("#btnSpeed").classList.toggle("active", S.speed > 1);
     $("#btnPause").textContent = S.paused ? "▶️" : "⏸️";
     $("#btnSound").textContent = S.soundOn ? "🔊" : "🔇";
     updateAddFloorBanner();
@@ -2451,9 +2516,19 @@
       </div>
 
       <div class="card">
-        <div class="card-title"><span>🏙️ 開設新分店（20層完工解鎖）</span><span class="muted">×${S.branchMult}</span></div>
-        <button class="primary-btn green" id="btnNewBranch" ${isMaxFloors() ? "" : "disabled"}>
-          ${isMaxFloors() ? `🏙️ 開設「${BRANCHES[(S.branchIdx + 1) % BRANCHES.length].name}」(收益×${S.branchMult*2})` : `🔒 需先建成 20 層 (${S.floors.length}/20F)`}
+        <div class="card-title">
+          <span>🏙️ 分店擴張（每 20 Wave 1 間）</span>
+          <span class="muted">第 ${S.branchIdx + 1}/${getMaxBranchesAllowed()} 間 (×${fmtNum(S.branchMult)})</span>
+        </div>
+        <div class="muted" style="margin-bottom:6px;">
+          最高 Wave：<b>${S.maxWave}</b> ｜ 下間分店門檻：<b>Wave ${getNextBranchReqWave()}</b>（6 貓分店覺醒 Lv.${S.branchIdx}）
+        </div>
+        <button class="primary-btn green" id="btnNewBranch" ${canOpenNextBranch() ? "" : "disabled"}>
+          ${canOpenNextBranch()
+            ? `🏙️ 開設「${BRANCHES[(S.branchIdx + 1) % BRANCHES.length].name}」(收益×${fmtNum(S.branchMult*2)} + 🎫×3)`
+            : !isMaxFloors()
+            ? `🔒 需先建成 20 層 (${S.floors.length}/20F)`
+            : `🔒 需推至 Wave ${getNextBranchReqWave()} 解鎖（現最高 Wave ${S.maxWave}）`}
         </button>
       </div>
 
@@ -2490,14 +2565,24 @@
     if (!isAuto) sfxBuild();
     const guildBonus = S.floors.some(f => f.typeId === "guild") ? 0.08 : 0;
     if (kind === "staff") {
-      if (Math.random() < 0.35) {
-        const sp = SPIRIT_POOL[Math.floor(Math.random() * 4)];
-        unlockSpirit(S, sp.id);
-        if (!isAuto) showToast(`✨ 招募小精靈：${sp.icon} ${sp.name}`);
-      } else {
-        const c = SUB_CAT_POOL[Math.floor(Math.random() * 6)];
+      const unownedCats = SUB_CAT_POOL.filter(c => !S.staff[c.id]?.owned);
+      const unownedSpirits = SPIRIT_POOL.filter(sp => !S.spirits[sp.id]?.owned);
+      const emptyFloors = S.floors.filter(f => !f.catId).length;
+      // 有空樓層且仲有未擁有嘅副店長貓時，必先招新貓貓填滿空樓層！
+      if (unownedCats.length > 0 && (emptyFloors > 0 || Math.random() < 0.70)) {
+        const c = unownedCats[Math.floor(Math.random() * unownedCats.length)];
         unlockSubCat(S, c.id);
-        if (!isAuto) showToast(`🐱 招募到 ${c.name} (Lv.${S.staff[c.id].lv})`);
+        autoAssignIdleStaff();
+        if (!isAuto) showToast(`🐱 招募到新店長「${c.name}」並自動安排上崗！`);
+      } else if (unownedSpirits.length > 0 && Math.random() < 0.55) {
+        const sp = unownedSpirits[Math.floor(Math.random() * unownedSpirits.length)];
+        unlockSpirit(S, sp.id);
+        autoAssignIdleStaff();
+        if (!isAuto) showToast(`✨ 招募到新小精靈：${sp.icon} ${sp.name}！`);
+      } else {
+        const c = SUB_CAT_POOL[Math.floor(Math.random() * SUB_CAT_POOL.length)];
+        unlockSubCat(S, c.id);
+        if (!isAuto) showToast(`🐱 ${c.name} 升至 Lv.${S.staff[c.id].lv}！`);
       }
     } else {
       const cls = HERO_CLASSES[Math.floor(Math.random() * HERO_CLASSES.length)];
@@ -2563,21 +2648,27 @@
   function castRooftopSkill(id, isAuto = false) {
     if (S.skillCds[id] > 0) return;
     if (!isAuto) sfxFever();
+    // #8 6貓分店覺醒：每多開 1 間分店，天台大招威力 +100%、CD -3 秒！
+    const awaken = S.branchIdx || 0;
+    const awakenMult = 1 + awaken;
+    const cdRed = awaken * 3;
     if (id === "black") {
-      S.skillCds.black = 25;
-      const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2));
+      S.skillCds.black = Math.max(8, 25 - cdRed);
+      const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2) * awakenMult);
       bbs.forEach(b => { b.hp -= dmg; spawnBattleFloat(b.x, `🔥-${fmtNum(dmg)}`, "skill"); });
       bbs = bbs.filter(b => b.hp > 0);
     } else if (id === "orange") {
-      S.skillCds.orange = 25;
-      S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40); }); S.gateHp = Math.min(100, S.gateHp + 25);
+      S.skillCds.orange = Math.max(8, 25 - cdRed);
+      S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40 + awaken * 15); });
+      S.gateHp = Math.min(100, S.gateHp + 25 + awaken * 10);
     } else if (id === "white") {
-      S.skillCds.white = 30; S.shieldLeft = 10;
+      S.skillCds.white = Math.max(10, 30 - cdRed);
+      S.shieldLeft = 10 + Math.min(8, awaken * 2);
     } else if (id === "iron") {
-      S.skillCds.iron = 30;
-      const dmg = Math.round(145 * Math.pow(1.25, S.bbWave - 1));
+      S.skillCds.iron = Math.max(10, 30 - cdRed);
+      const dmg = Math.round(145 * Math.pow(1.25, S.bbWave - 1) * awakenMult);
       if (bbs[0]) { bbs[0].hp -= dmg; spawnBattleFloat(bbs[0].x, `🦾-${fmtNum(dmg)}`, "skill"); }
-      S.feverCharge = Math.min(100, S.feverCharge + 35);
+      S.feverCharge = Math.min(100, S.feverCharge + 35 + awaken * 10);
     }
     if (!isAuto) updateHudDom();
   }
@@ -2594,8 +2685,13 @@
   }
 
   function openNextBranch(isAuto = false) {
-    if (!isMaxFloors()) return;
-    S.branchIdx++; S.branchMult *= 2; S.money = Math.max(250, Math.round(250 * S.branchMult * 0.5));
+    if (!canOpenNextBranch()) {
+      if (!isAuto) showToast(`🔒 需建成 20 層並推過 Wave ${getNextBranchReqWave()} 先可開下一間分店！`);
+      return;
+    }
+    S.branchIdx++; S.branchMult *= 2;
+    S.money = Math.round(500 * S.branchMult); // #9 快速起家禮包！
+    S.tickets += 3;
     S.floors = [{ floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }];
     S.nextFloorChoices = rollNextFloorChoices(S);
     S.selectedFloor = 1; S.gateHp = 100; bbs = []; shoppers = [];
@@ -2757,7 +2853,12 @@
   function init() {
     $("#brandIcon").innerHTML = catFigSvg("black");
     $("#btnAuto").onclick = toggleAutoMaster;
-    $("#btnSpeed").onclick = () => { S.speed = S.speed === 1 ? 2 : 1; updateHudDom(); saveState(); };
+    $("#btnSpeed").onclick = () => {
+      const speeds = [1, 2, 3, 5];
+      const idx = speeds.indexOf(S.speed);
+      S.speed = speeds[(idx + 1) % speeds.length];
+      updateHudDom(); saveState();
+    };
     $("#btnPause").onclick = () => { S.paused = !S.paused; updateHudDom(); };
     $("#btnSound").onclick = () => { S.soundOn = !S.soundOn; updateHudDom(); saveState(); };
     $("#addFloorBanner").onclick = openBuildModal;
