@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.16 — 師徒傳承 × 平滑EXP × 精簡介面</title>
+<title>六貓百貨公司 v1.17 — 固定100英雄上限 × 全新20層設計</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,7 +539,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.16</span>
+          <span style="font-size:11px;color:#b45309;">v1.17</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">前10/各職前2/45歲收徒 × 平滑EXP × 20%衣缽</div>
@@ -604,11 +604,11 @@
         <!-- 1F PLAZA -->
         <div class="street-plaza">
           <div class="plaza-btns">
-            <button class="plaza-btn promo" id="btnPromo">📣 招英勇入店</button>
+            <button class="plaza-btn promo" id="btnPromo">📣 招英雄入店</button>
             <button class="plaza-btn coffee" id="btnCoffee">☕ 全棟派咖啡</button>
             <button class="plaza-btn auction" id="btnAuction" disabled>🔨 神裝拍賣</button>
           </div>
-          <span id="plazaInfo" style="font-size:11px;font-weight:800;color:#5c3d21;">🎫 招募券: 2 ｜ 英勇: 6/20</span>
+          <span id="plazaInfo" style="font-size:11px;font-weight:800;color:#5c3d21;">🎫 招募券: 2 ｜ 英雄: 6/20</span>
         </div>
 
         <!-- RANDOM EVENT + 6-CAT ROOFTOP SKILLS -->
@@ -651,7 +651,7 @@
       <nav class="tabs">
         <button class="tab-btn active" data-tab="floor">🏢 樓層</button>
         <button class="tab-btn" data-tab="recruit">🎰 招募</button>
-        <button class="tab-btn" data-tab="heroes">⚔️ 英勇</button>
+        <button class="tab-btn" data-tab="heroes">⚔️ 英雄</button>
         <button class="tab-btn" data-tab="cats">🐱 員工</button>
         <button class="tab-btn" data-tab="ops">⚡ 全自動</button>
       </nav>
@@ -678,13 +678,13 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.16";
-  const SAVE_KEY = "cat_dept_store_v1_16";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.17";
+  const SAVE_KEY = "cat_dept_store_v1_17";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
-  const BASE_HERO_CAP = 20;   // 手上基礎最多 20 個英勇（可起酒店加上限！）
+  const BASE_HERO_CAP = 100;  // v1.17 固定上限 100 英雄
   // v1.6: 不限上陣英雄數（所有非購物中嘅英雄全部可同時上陣！）
   const STAR_MULT = [0, 1.0, 1.6, 2.5, 4.0, 6.5];
 
@@ -752,25 +752,25 @@
      ========================================================= */
   const SHOP_TYPES = [
     // 1F 固定起家
-    { id: "supply",   slot: "1F",   name: "城門補給小舖",   icon: "🧪", bg: "linear-gradient(180deg,#fef9c3,#fde68a)", props: ["🧪","🍞","🎒"], basePrice: 18,  serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "不竭紅藥壺",   effectLabel: "回血＋收購戰利品", desc: "1F 起家小舖！收購英勇戰利品換 BB 材料，並賣藥水回血" },
+    { id: "supply",   slot: "1F",   name: "城門補給小舖",   icon: "🧪", bg: "linear-gradient(180deg,#fef9c3,#fde68a)", props: ["🧪","🍞","🎒"], basePrice: 18,  serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "不竭紅藥壺",   effectLabel: "回血＋收購戰利品", desc: "1F 起家小舖！收購英雄戰利品換 BB 材料，並賣藥水回血" },
 
     // 2F–19F 共 20 間特色店舖池（保證 1F→2F 到 18F→19F 每次都係真 3 選 1！）
-    { id: "hotel",    slot: "pool", name: "冒險者酒店",     icon: "🏨", bg: "linear-gradient(180deg,#fef3c7,#fde68a)", props: ["🛏️","🛎️","🔑"], basePrice: 40,  serviceSec: 2.0, bestCat: "orange", effect: "heal", relicName: "黃金房卡",     effectLabel: "每星 +4 英雄上限！", desc: "擴充英雄軍團上限（1★+4 → 5★+20 名額），並幫英勇滿血休息！" },
-    { id: "weapon",   slot: "pool", name: "鐵匠武器坊",     icon: "⚔️", bg: "linear-gradient(180deg,#ffedd5,#fed7aa)", props: ["⚔️","🏹","🗡️"], basePrice: 34,  serviceSec: 2.1, bestCat: "grey",   effect: "atk",  relicName: "斬屍炎魔劍",   effectLabel: "賣武器(可出神裝)", desc: "將 BB 材料打造成神兵武器高價賣俾英勇，升級武器品階！" },
+    { id: "theater",  slot: "pool", name: "吟遊詩人劇場",   icon: "🎵", bg: "linear-gradient(180deg,#fef3c7,#fde68a)", props: ["🎵","🪕","🎭"], basePrice: 44,  serviceSec: 2.0, bestCat: "orange", effect: "heal", relicName: "英雄史詩琴",   effectLabel: "士氣高昂·攻速+20%", desc: "英雄休息聽史詩樂曲回滿體力，回前線攻速永久 +20%！" },
+    { id: "weapon",   slot: "pool", name: "鐵匠武器坊",     icon: "⚔️", bg: "linear-gradient(180deg,#ffedd5,#fed7aa)", props: ["⚔️","🏹","🗡️"], basePrice: 34,  serviceSec: 2.1, bestCat: "grey",   effect: "atk",  relicName: "斬屍炎魔劍",   effectLabel: "賣武器(可出神裝)", desc: "將 BB 材料打造成神兵武器高價賣俾英雄，升級武器品階！" },
     { id: "armor",    slot: "pool", name: "堅鋼防具店",     icon: "🛡️", bg: "linear-gradient(180deg,#dbeafe,#bfdbfe)", props: ["🛡️","🦺","🪖"], basePrice: 48,  serviceSec: 2.2, bestCat: "white",  effect: "def",  relicName: "蒼穹聖壁盾",   effectLabel: "賣防具(可出神裝)", desc: "出售重鎧與盾牌，大幅提升前排坦克防禦與血量！" },
-    { id: "tavern",   slot: "pool", name: "冒險者食堂",     icon: "🍖", bg: "linear-gradient(180deg,#fee2e2,#fecaca)", props: ["🍖","🍜","🍺"], basePrice: 68,  serviceSec: 1.9, bestCat: "orange", effect: "heal", relicName: "黃金全羊鍋",   effectLabel: "滿血＋員工回氣",   desc: "熱辣烤肉濃湯！英勇食飽滿血出戰，全棟貓貓自動幹勁 +30%" },
+    { id: "tavern",   slot: "pool", name: "冒險者食堂",     icon: "🍖", bg: "linear-gradient(180deg,#fee2e2,#fecaca)", props: ["🍖","🍜","🍺"], basePrice: 68,  serviceSec: 1.9, bestCat: "orange", effect: "heal", relicName: "黃金全羊鍋",   effectLabel: "滿血＋員工回氣",   desc: "熱辣烤肉濃湯！英雄食飽滿血出戰，全棟貓貓自動幹勁 +30%" },
     { id: "pawn",     slot: "pool", name: "戰利品收購行",   icon: "♻️", bg: "linear-gradient(180deg,#dcfce7,#bbf7d0)", props: ["📦","🦴","⚖️"], basePrice: 92,  serviceSec: 1.9, bestCat: "mech",   effect: "sell", relicName: "黃金天平",     effectLabel: "雙倍收購 BB 材料", desc: "只收購打 BB 跌落嘅喪屍材料變雙倍 BB 骨材（絕不收購英雄神裝！）" },
     { id: "magic",    slot: "pool", name: "奧術魔法屋",     icon: "🔮", bg: "linear-gradient(180deg,#f3e8ff,#e9d5ff)", props: ["🔮","📜","🪄"], basePrice: 135, serviceSec: 2.2, bestCat: "black",  effect: "atk",  relicName: "暗月星辰杖",   effectLabel: "魔導神裝＋魔傷",   desc: "高階法杖與元素卷軸，法師牧師最愛掃貨！" },
-    { id: "fletcher", slot: "pool", name: "遊俠箭矢工坊",   icon: "🏹", bg: "linear-gradient(180deg,#ecfccb,#d9f99d)", props: ["🏹","🎯","🪶"], basePrice: 155, serviceSec: 1.8, bestCat: "grey",   effect: "atk",  relicName: "蒼銀風語弓",   effectLabel: "弓手刺客極速裝",   desc: "專為弓箭手與刺客打造疾風箭矢與淬毒匕首！" },
+    { id: "armory",   slot: "pool", name: "城牆軍械庫",     icon: "🏹", bg: "linear-gradient(180deg,#ecfccb,#d9f99d)", props: ["🏹","🎯","💣"], basePrice: 160, serviceSec: 1.9, bestCat: "grey",   effect: "atk",  relicName: "連弩砲台圖",   effectLabel: "每4秒箭雨支援城門", desc: "每 4 秒自動向城門 BB 齊射箭雨協助清怪，並升級英雄武器！" },
     { id: "alchemy",  slot: "pool", name: "鍊金藥劑實驗室", icon: "⚗️", bg: "linear-gradient(180deg,#ccfbf1,#99f6e4)", props: ["⚗️","🧪","💎"], basePrice: 185, serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "賢者之石",     effectLabel: "高價靈藥＋煉材料", desc: "高價靈藥回血，仲會定期煉成額外 BB 材料！" },
     { id: "workshop", slot: "pool", name: "魔導機甲工坊",   icon: "⚙️", bg: "linear-gradient(180deg,#e0f2fe,#bae6fd)", props: ["⚙️","🔧","🤖"], basePrice: 230, serviceSec: 2.1, bestCat: "mech",   effect: "both", relicName: "反應爐核心",   effectLabel: "全套改裝＋自動打造", desc: "改裝武器防具飾品，並自動將材料打造為神裝！" },
-    { id: "tailor",   slot: "pool", name: "精靈裁縫工房",   icon: "🧵", bg: "linear-gradient(180deg,#fce7f3,#fbcfe8)", props: ["🧵","🧥","👗"], basePrice: 270, serviceSec: 2.1, bestCat: "white",  effect: "def",  relicName: "星紗法袍",     effectLabel: "輕甲法袍＋VIP愛",  desc: "手工縫製魔導法袍與暗影斗篷，提升全隊防禦！" },
+    { id: "dojo",     slot: "pool", name: "宗師武道館",     icon: "🎓", bg: "linear-gradient(180deg,#fce7f3,#fbcfe8)", props: ["🎓","🥋","⚔️"], basePrice: 275, serviceSec: 2.1, bestCat: "black",  effect: "both", relicName: "宗師傳承印",   effectLabel: "師徒額外EXP升至35%", desc: "師徒傳承聖地！師傅分俾徒弟嘅額外 EXP 由 20% 提升至 35%！" },
     { id: "spa",      slot: "pool", name: "英雄恢復溫泉",   icon: "♨️", bg: "linear-gradient(180deg,#ffe4e6,#fecdd3)", props: ["♨️","🧴","🌸"], basePrice: 320, serviceSec: 2.3, bestCat: "orange", effect: "heal", relicName: "聖光湧泉石",   effectLabel: "極速滿血＋豪客愛", desc: "打完 BB 浸溫泉，VIP 豪客最捨得消費嘅樓層！" },
     { id: "books",    slot: "pool", name: "古籍技能書閣",   icon: "📚", bg: "linear-gradient(180deg,#e0e7ff,#c7d2fe)", props: ["📚","📖","✨"], basePrice: 380, serviceSec: 2.2, bestCat: "black",  effect: "both", relicName: "英雄奧義書",   effectLabel: "高階英雄技能 +35%", desc: "出售職業奧義書，永久強化 SR/SSR 英雄主動技能威力！" },
     { id: "cafe",     slot: "pool", name: "貓咪特調咖啡館", icon: "☕", bg: "linear-gradient(180deg,#ffedd5,#fed7aa)", props: ["☕","🥐","🍰"], basePrice: 430, serviceSec: 1.9, bestCat: "orange", effect: "heal", relicName: "永恆咖啡機",   effectLabel: "全棟永久咖啡+30%", desc: "香濃貓咪咖啡，令全棟百貨永久保持幹勁 +30%！" },
-    { id: "bank",     slot: "pool", name: "勇者金庫銀行",   icon: "🏦", bg: "linear-gradient(180deg,#fef9c3,#fde047)", props: ["🏦","💰","🪙"], basePrice: 500, serviceSec: 2.1, bestCat: "mech",   effect: "sell", relicName: "複利金算盤",   effectLabel: "每5秒派存款利息",  desc: "幫英勇寄存金幣，每 5 秒自動產生穩定手續費收益！" },
-    { id: "arena",    slot: "pool", name: "英雄競技訓練場", icon: "🎪", bg: "linear-gradient(180deg,#fee2e2,#fca5a5)", props: ["🎪","🏋️","🥇"], basePrice: 580, serviceSec: 2.2, bestCat: "grey",   effect: "both", relicName: "冠軍腰帶",     effectLabel: "英勇打BB EXP +40%", desc: "特訓前線英雄，令全體英雄擊殺 BB 獲得額外 +40% EXP！" },
-    { id: "fort",     slot: "pool", name: "城防工程部",     icon: "🧱", bg: "linear-gradient(180deg,#e2e8f0,#cbd5e1)", props: ["🧱","🛡️","🔨"], basePrice: 660, serviceSec: 2.2, bestCat: "white",  effect: "def",  relicName: "不朽城牆石",   effectLabel: "自動修補城門耐久", desc: "持續維修城門耐久，並幫英勇強化防具！" },
+    { id: "bank",     slot: "pool", name: "勇者金庫銀行",   icon: "🏦", bg: "linear-gradient(180deg,#fef9c3,#fde047)", props: ["🏦","💰","🪙"], basePrice: 500, serviceSec: 2.1, bestCat: "mech",   effect: "sell", relicName: "複利金算盤",   effectLabel: "每5秒派存款利息",  desc: "幫英雄寄存金幣，每 5 秒自動產生穩定手續費收益！" },
+    { id: "arena",    slot: "pool", name: "英雄競技訓練場", icon: "🎪", bg: "linear-gradient(180deg,#fee2e2,#fca5a5)", props: ["🎪","🏋️","🥇"], basePrice: 580, serviceSec: 2.2, bestCat: "grey",   effect: "both", relicName: "冠軍腰帶",     effectLabel: "英雄打BB EXP +40%", desc: "特訓前線英雄，令全體英雄擊殺 BB 獲得額外 +40% EXP！" },
+    { id: "fort",     slot: "pool", name: "城防工程部",     icon: "🧱", bg: "linear-gradient(180deg,#e2e8f0,#cbd5e1)", props: ["🧱","🛡️","🔨"], basePrice: 660, serviceSec: 2.2, bestCat: "white",  effect: "def",  relicName: "不朽城牆石",   effectLabel: "自動修補城門耐久", desc: "持續維修城門耐久，並幫英雄強化防具！" },
     { id: "auctionh", slot: "pool", name: "皇家拍賣大廳",   icon: "🔨", bg: "linear-gradient(180deg,#fef3c7,#fbbf24)", props: ["🔨","👑","💎"], basePrice: 760, serviceSec: 2.3, bestCat: "tuxedo", effect: "both", relicName: "黃金拍賣槌",   effectLabel: "拍賣會收益 +60%",  desc: "奢華拍賣廳！令每次神裝拍賣會成交價額外 +60%！" },
     { id: "relic",    slot: "pool", name: "傳說神器殿堂",   icon: "💎", bg: "linear-gradient(180deg,#fef3c7,#fcd34d)", props: ["💎","👑","💍"], basePrice: 880, serviceSec: 2.4, bestCat: "white",  effect: "both", relicName: "創世貓皇冠",   effectLabel: "傳說飾品與神裝",   desc: "鎮店神話級飾品與武器，一單交易暴利！" },
     { id: "guild",    slot: "pool", name: "空中公會酒館",   icon: "🏰", bg: "linear-gradient(180deg,#d1fae5,#a7f3d0)", props: ["🏰","🥂","🎯"], basePrice: 1020,serviceSec: 2.3, bestCat: "orange", effect: "both", relicName: "英雄榮耀旗",   effectLabel: "招募 SSR 率提升",  desc: "頂級公會駐點！大幅提升高階英雄出現率與收益！" },
@@ -787,27 +787,27 @@
      ========================================================= */
   const MAIN_CATS = [
     { id: "black",  name: "黑貓",   rarity: "SSR", role: "魔法總監", bestTags: ["supply","magic","alchemy","books","relic"], bondSpirit: "shadow", desc: lv => `駐場售價 +${30+(lv-1)*12}%，${Math.min(50,18+lv*2)}% 雙倍結帳` },
-    { id: "orange", name: "橙貓",   rarity: "SSR", role: "聖光總監", bestTags: ["hotel","tavern","spa","cafe","guild"],      bondSpirit: "water",  desc: lv => `客流 +${12+(lv-1)*4}%；駐場小費 +${20+(lv-1)*10}% 兼自動提神` },
-    { id: "grey",   name: "灰貓",   rarity: "SSR", role: "疾風總監", bestTags: ["weapon","fletcher","arena","supply"],       bondSpirit: "wind",   desc: lv => `駐場加速 +${35+(lv-1)*10}%，客單價 +${18+(lv-1)*8}%` },
-    { id: "white",  name: "白貓",   rarity: "SSR", role: "VIP總監",  bestTags: ["armor","tailor","fort","relic","spa"],      bondSpirit: "star",   desc: lv => `VIP 豪客 +${8+(lv-1)*3}%（×4）；駐場售價 +${20+(lv-1)*9}%` },
+    { id: "orange", name: "橙貓",   rarity: "SSR", role: "聖光總監", bestTags: ["theater","tavern","spa","cafe","guild"],      bondSpirit: "water",  desc: lv => `客流 +${12+(lv-1)*4}%；駐場小費 +${20+(lv-1)*10}% 兼自動提神` },
+    { id: "grey",   name: "灰貓",   rarity: "SSR", role: "疾風總監", bestTags: ["weapon","armory","arena","supply"],       bondSpirit: "wind",   desc: lv => `駐場加速 +${35+(lv-1)*10}%，客單價 +${18+(lv-1)*8}%` },
+    { id: "white",  name: "白貓",   rarity: "SSR", role: "VIP總監",  bestTags: ["armor","dojo","fort","relic","spa"],      bondSpirit: "star",   desc: lv => `VIP 豪客 +${8+(lv-1)*3}%（×4）；駐場售價 +${20+(lv-1)*9}%` },
     { id: "mech",   name: "機械貓", rarity: "SSR", role: "智能總監", bestTags: ["pawn","workshop","bank","weapon"],          bondSpirit: "gold",   desc: lv => `每秒自動轉售收益並自動將 BB 材料打造神裝` },
     { id: "iron",   name: "IRON",   rarity: "SSR", role: "黃金總監", bestTags: ["workshop","firework","sky","weapon"],       bondSpirit: "fire",   desc: lv => `FEVER 充能 +${25+(lv-1)*10}%；駐場售價 +${28+(lv-1)*11}%` }
   ];
 
   const SUB_CAT_POOL = [
     { id: "calico",  name: "三花副店長", rarity: "R",   bonusPct: 20, bestTags: ["supply","pawn","bank"],     desc: "招財進寶，駐場售價 +20% (+6%/Lv)" },
-    { id: "ragdoll", name: "布偶副店長", rarity: "SR",  bonusPct: 28, bestTags: ["hotel","spa","tavern"],     desc: "溫柔招待，駐場售價 +28% (+8%/Lv)" },
-    { id: "tabby",   name: "虎斑鐵匠貓", rarity: "R",   bonusPct: 22, bestTags: ["weapon","armor","fletcher"],desc: "鍛造熟手，駐場售價 +22% (+6%/Lv)" },
+    { id: "ragdoll", name: "布偶副店長", rarity: "SR",  bonusPct: 28, bestTags: ["theater","spa","tavern"],     desc: "溫柔招待，駐場售價 +28% (+8%/Lv)" },
+    { id: "tabby",   name: "虎斑鐵匠貓", rarity: "R",   bonusPct: 22, bestTags: ["weapon","armor","armory"],desc: "鍛造熟手，駐場售價 +22% (+6%/Lv)" },
     { id: "siamese", name: "暹羅魔導貓", rarity: "SR",  bonusPct: 30, bestTags: ["magic","alchemy","books"],  desc: "魔導專家，駐場售價 +30% (+8%/Lv)" },
     { id: "maine",   name: "緬因公會貓", rarity: "SR",  bonusPct: 32, bestTags: ["guild","arena","sky"],      desc: "氣勢磅礴，駐場售價 +32% (+9%/Lv)" },
-    { id: "fold",    name: "摺耳理貨貓", rarity: "N",   bonusPct: 14, bestTags: ["supply","cafe","tailor"],   desc: "勤力補貨，駐場售價 +14% (+5%/Lv)" },
+    { id: "fold",    name: "摺耳理貨貓", rarity: "N",   bonusPct: 14, bestTags: ["supply","cafe","dojo"],   desc: "勤力補貨，駐場售價 +14% (+5%/Lv)" },
     { id: "tuxedo",    name: "賓士拍賣貓", rarity: "SSR", bonusPct: 45, bestTags: ["auctionh","relic","sky"],    desc: "傳說拍賣大師，駐場售價 +45% (+12%/Lv)" },
-    { id: "persian",   name: "波斯貴族貓", rarity: "SSR", bonusPct: 42, bestTags: ["hotel","spa","guild"],       desc: "皇室大總管，駐場售價 +42% (+11%/Lv)" },
+    { id: "persian",   name: "波斯貴族貓", rarity: "SSR", bonusPct: 42, bestTags: ["theater","spa","guild"],       desc: "皇室大總管，駐場售價 +42% (+11%/Lv)" },
     { id: "british",   name: "英短銀漸層", rarity: "R",   bonusPct: 22, bestTags: ["bank","books","cafe"],       desc: "穩健理財貓，駐場售價 +22% (+6%/Lv)" },
     { id: "sphynx",    name: "無毛財神貓", rarity: "SR",  bonusPct: 30, bestTags: ["pawn","bank","auctionh"],    desc: "招財神貓，駐場售價 +30% (+8%/Lv)" },
-    { id: "bengal",    name: "孟加拉豹貓", rarity: "SR",  bonusPct: 31, bestTags: ["weapon","arena","fletcher"], desc: "迅捷鍛造師，駐場售價 +31% (+8%/Lv)" },
-    { id: "norwegian", name: "挪威森林貓", rarity: "SR",  bonusPct: 29, bestTags: ["armor","fort","tailor"],     desc: "北歐鐵壁貓，駐場售價 +29% (+8%/Lv)" },
-    { id: "munchkin",  name: "短腿甜品貓", rarity: "R",   bonusPct: 21, bestTags: ["tavern","cafe","hotel"],     desc: "超人氣招牌貓，駐場售價 +21% (+6%/Lv)" },
+    { id: "bengal",    name: "孟加拉豹貓", rarity: "SR",  bonusPct: 31, bestTags: ["weapon","arena","armory"], desc: "迅捷鍛造師，駐場售價 +31% (+8%/Lv)" },
+    { id: "norwegian", name: "挪威森林貓", rarity: "SR",  bonusPct: 29, bestTags: ["armor","fort","dojo"],     desc: "北歐鐵壁貓，駐場售價 +29% (+8%/Lv)" },
+    { id: "munchkin",  name: "短腿甜品貓", rarity: "R",   bonusPct: 21, bestTags: ["tavern","cafe","theater"],     desc: "超人氣招牌貓，駐場售價 +21% (+6%/Lv)" },
     { id: "scottish",  name: "長毛附魔貓", rarity: "SR",  bonusPct: 33, bestTags: ["magic","alchemy","firework"],desc: "元素附魔師，駐場售價 +33% (+9%/Lv)" }
   ];
 
@@ -822,18 +822,18 @@
 
   // 6 大職業定義（SR / SSR 高階英雄自帶 1 個專屬主動技！）
   const HERO_CLASSES = [
-    { id: "paladin",  name: "聖騎士", advName: "聖殿騎士", icon: "🛡️", roleTag: "前排主坦", baseX: 43, laneY: 36, canAdvance: true,  maxAdvanceX: 70, baseHp: 95, baseAtk: 9,  baseDef: 9, atkCd: 1.08, pref: ["armor","hotel","spa","relic"],
+    { id: "paladin",  name: "聖騎士", advName: "聖殿騎士", icon: "🛡️", roleTag: "前排主坦", baseX: 43, laneY: 36, canAdvance: true,  maxAdvanceX: 70, baseHp: 95, baseAtk: 9,  baseDef: 9, atkCd: 1.08, pref: ["armor","theater","spa","relic"],
       skill: { name: "🌟 聖盾嘲諷", cd: 7.5, desc: "自回 25% HP 並對前線 BB 反震傷害" } },
     { id: "warrior",  name: "劍士",   advName: "劍聖",     icon: "⚔️", roleTag: "前排副坦", baseX: 39, laneY: 8,  canAdvance: true,  maxAdvanceX: 66, baseHp: 74, baseAtk: 11, baseDef: 6, atkCd: 1.02, pref: ["weapon","armor","tavern","arena"],
       skill: { name: "🌪️ 旋風斬",   cd: 6.5, desc: "對最多 3 隻 BB 造成 ×2.4 範圍斬擊" } },
-    { id: "assassin", name: "刺客",   advName: "暗影殺手", icon: "🗡️", roleTag: "中前突擊", baseX: 29, laneY: 8,  canAdvance: false, maxAdvanceX: 34, baseHp: 54, baseAtk: 15, baseDef: 4, atkCd: 0.72, pref: ["pawn","weapon","fletcher","guild"],
+    { id: "assassin", name: "刺客",   advName: "暗影殺手", icon: "🗡️", roleTag: "中前突擊", baseX: 29, laneY: 8,  canAdvance: false, maxAdvanceX: 34, baseHp: 54, baseAtk: 15, baseDef: 4, atkCd: 0.72, pref: ["pawn","weapon","armory","guild"],
       skill: { name: "⚡ 暗影連刺", cd: 6.0, desc: "單體 ×2.8 爆發必殺並額外奪取 1 戰利品" } },
-    { id: "archer",   name: "弓箭手", advName: "神射手",   icon: "🏹", roleTag: "中排遠射", baseX: 25, laneY: 38, canAdvance: false, maxAdvanceX: 25, baseHp: 55, baseAtk: 13, baseDef: 4, atkCd: 0.78, pref: ["fletcher","weapon","supply","workshop"],
+    { id: "archer",   name: "弓箭手", advName: "神射手",   icon: "🏹", roleTag: "中排遠射", baseX: 25, laneY: 38, canAdvance: false, maxAdvanceX: 25, baseHp: 55, baseAtk: 13, baseDef: 4, atkCd: 0.78, pref: ["armory","weapon","supply","workshop"],
       skill: { name: "🌧️ 箭雨齊射", cd: 7.0, desc: "對全場所有 BB 降下 ×1.9 全體箭雨" } },
     { id: "mage",     name: "法師",   advName: "大魔導師", icon: "🔮", roleTag: "後排法師", baseX: 12, laneY: 8,  canAdvance: false, maxAdvanceX: 12, baseHp: 48, baseAtk: 16, baseDef: 3, atkCd: 1.12, pref: ["magic","books","relic","alchemy"],
       skill: { name: "☄️ 隕石爆裂", cd: 8.0, desc: "對全場 BB 造成 ×2.5 巨額魔法轟炸" } },
     { id: "cleric",   name: "牧師",   advName: "大祭司",   icon: "✨", roleTag: "後排治療", baseX: 10, laneY: 38, canAdvance: false, maxAdvanceX: 10, baseHp: 64, baseAtk: 10, baseDef: 5, atkCd: 0.98, pref: ["supply","cafe","tavern","spa"],
-      skill: { name: "💫 聖光祈禱", cd: 7.5, desc: "全體前線英勇回復 30% HP＋城門 +3%" } }
+      skill: { name: "💫 聖光祈禱", cd: 7.5, desc: "全體前線英雄回復 30% HP＋城門 +3%" } }
   ];
 
   const RARITY_RANK = { N: 1, R: 2, SR: 3, SSR: 4 };
@@ -852,7 +852,7 @@
   const FLOOR_COMBOS = [
     { a: "weapon", b: "armor",  name: "全副武裝", mult: 1.30 },
     { a: "tavern", b: "spa",    name: "極速療癒", mult: 1.30 },
-    { a: "hotel",  b: "tavern", name: "勇者客棧", mult: 1.35 },
+    { a: "theater",  b: "tavern", name: "勇者客棧", mult: 1.35 },
     { a: "supply", b: "pawn",   name: "戰利品專線", mult: 1.35 },
     { a: "magic",  b: "books",  name: "奧術學院", mult: 1.40 },
     { a: "workshop", b: "sky",  name: "未來旗艦", mult: 1.45 }
@@ -1020,15 +1020,10 @@
     return (RARITY_RANK[h.rarity] || 1) * 10000 + (h.hasSkill ? 500 : 0) + (h.promoted ? 300 : 0) + h.lv * 10 + h.gear.weapon + h.gear.armor + h.gear.acc;
   }
 
-  // 英雄上限：基礎 20 人 + 冒險者酒店（每星 +4）+ 酒店客房擴建（每級 +2）
-  function getHeroCap(st = S) {
-    const hotelFl = st.floors.find(f => f.typeId === "hotel");
-    const hotelBonus = hotelFl ? hotelFl.stars * 4 : 0;
-    const extBonus = ((st.hotelExtLv || 1) - 1) * 2;
-    return BASE_HERO_CAP + hotelBonus + extBonus;
-  }
+  // v1.17: 固定上限 100 英雄
+  function getHeroCap() { return BASE_HERO_CAP; }
 
-  // 滿員自動換走最低品質英勇！
+  // 滿員自動換走最低品質英雄！
   function addOrReplaceHero(st, classId, rarity, silent = false) {
     const nh = makeHero(classId, rarity);
     const gotHeirloom = equipHeirloomsForNewHero(st, nh);
@@ -1178,7 +1173,7 @@
       MAIN_CATS.forEach(c => { if (!m.staff[c.id]) m.staff[c.id] = { lv: 1, owned: true }; else m.staff[c.id].owned = true; });
 
       if (Array.isArray(p.floors) && p.floors.length > 0) {
-        const mapOld = { grocery: "supply", food: "tavern", fashion: "tailor", toy: "fletcher", book: "books", tech: "workshop", luxury: "relic", garden: "guild" };
+        const mapOld = { grocery: "supply", food: "tavern", fashion: "dojo", toy: "armory", book: "books", tech: "workshop", luxury: "relic", garden: "guild", hotel: "theater", tailor: "dojo", fletcher: "armory" };
         m.floors = p.floors.slice(0, MAX_FLOORS).map((f, idx) => {
           let tid = mapOld[f.typeId] || f.typeId;
           if (!SHOP_TYPES.some(t => t.id === tid)) tid = idx === 0 ? "supply" : "weapon";
@@ -1213,7 +1208,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.16：移除榮休計數顯示！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.17：英雄上限固定 100 名、修正「英雄」字眼、套用全新 20 層設計！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1376,6 +1371,7 @@
     let sec = getShopDef(fl.typeId).serviceSec / (1 + (fl.stars - 1) * 0.10);
     if (fl.catId === "grey") sec /= (1 + 0.35 + ((S.staff.grey?.lv || 1) - 1) * 0.10);
     if (fl.assistantId) sec *= 0.85;
+    if (S.floors.some(f => f.typeId === "cafe")) sec *= 0.80;
     if (S.feverLeft > 0) sec *= 0.65;
     return Math.max(0.45, sec);
   }
@@ -1474,7 +1470,7 @@
     }
     // 2) 累咗優先去酒店、溫泉、食堂、咖啡館、補給小舖休息回體力
     if ((h.stamina ?? 100) <= 25) {
-      const restTypes = ["hotel", "spa", "tavern", "cafe", "supply"];
+      const restTypes = ["theater", "spa", "tavern", "cafe", "supply"];
       const restFloors = S.floors.filter(f => restTypes.includes(f.typeId));
       if (restFloors.length > 0) return restFloors[Math.floor(Math.random() * restFloors.length)].floorNum;
     }
@@ -1615,7 +1611,7 @@
       const nextFloorCost = getNextFloorCost();
       if (spendable >= nextFloorCost) {
         const choices = S.nextFloorChoices.length ? S.nextFloorChoices : rollNextFloorChoices(S);
-        const pick = choices.includes("hotel") ? "hotel" : [...choices].sort((a, b) => getShopDef(b).basePrice - getShopDef(a).basePrice)[0];
+        const pick = [...choices].sort((a, b) => getShopDef(b).basePrice - getShopDef(a).basePrice)[0];
         buildNewFloor(pick, true);
         return;
       }
@@ -1679,9 +1675,7 @@
     if (S.auto.upgradeOps) {
       const ec = getElevatorCost(); if (spendable >= ec) cands.push({ cost: ec, run: () => upgradeElevator(true) });
       const ac = getAdCost(); if (spendable >= ac) cands.push({ cost: ac, run: () => upgradeAd(true) });
-      if (S.heroes.length >= getHeroCap() - 1) {
-        const hc = getHotelExtCost(); if (spendable >= hc) cands.push({ cost: hc, run: () => upgradeHotelExt(true) });
-      }
+
     }
     if (cands.length > 0) {
       cands.sort((a, b) => a.cost - b.cost);
@@ -1729,7 +1723,8 @@
       // v1.12 師徒系統：Lv.100+ 師傅殺怪／作戰所得 EXP 額外分 20% 俾直屬徒弟！
       if (ally.apprenticeUid) {
         const ap = S.heroes.find(x => x.uid === ally.apprenticeUid);
-        if (ap) grantExpToHero(ap, Math.max(1, Math.round(gained * 0.20)));
+        const sharePct = S.floors.some(f => f.typeId === "dojo") ? 0.35 : 0.20;
+        if (ap) grantExpToHero(ap, Math.max(1, Math.round(gained * sharePct)));
       }
     });
 
@@ -1844,6 +1839,13 @@
       }
       if (S.floors.some(f => f.typeId === "fort")) S.gateHp = Math.min(100, S.gateHp + 6);
       if (S.floors.some(f => f.typeId === "alchemy")) S.materials += 1;
+      const armoryFl = S.floors.find(f => f.typeId === "armory");
+      if (armoryFl && bbs.length > 0) {
+        const avgAtk = S.heroes.length > 0 ? S.heroes.reduce((a, h) => a + heroAtk(h), 0) / S.heroes.length : 20;
+        const volleyDmg = Math.max(10, Math.round(avgAtk * (0.8 + armoryFl.stars * 0.35)));
+        bbs.forEach(b => { b.hp -= volleyDmg; spawnBattleFloat(b.x, `🏹-${fmtNum(volleyDmg)}`, "skill"); });
+        bbs = bbs.filter(b => b.hp > 0);
+      }
     }
 
     // Full Auto tick
@@ -1973,7 +1975,8 @@
       }
       h.atkTimer -= dt;
       if (h.atkTimer <= 0) {
-        h.atkTimer = (h.apprenticeUid && isPairFightingTogether(h)) ? (d.atkCd / 1.15) : d.atkCd;
+        const spdBonus = ((h.apprenticeUid && isPairFightingTogether(h)) ? 1.15 : 1.0) * (S.floors.some(f => f.typeId === "theater") ? 1.20 : 1.0);
+        h.atkTimer = d.atkCd / spdBonus;
         h.stamina = Math.max(0, h.stamina - 1.6);
         if (h.classId === "cleric") {
           const hurt = activeHeroes.reduce((a, b) => (a.hp / heroMaxHp(a) < b.hp / heroMaxHp(b) ? a : b));
@@ -2036,7 +2039,7 @@
           if (fl.catId === "black" && Math.random() < Math.min(0.50, 0.18 + (S.staff.black?.lv || 1) * 0.02)) { sale *= 2; cls = "crit"; prefix = "✨×2 +"; }
 
           let usedCrafted = false;
-          if (S.craftedStock > 0 && ["weapon","armor","magic","fletcher","workshop","relic","sky"].includes(fl.typeId)) {
+          if (S.craftedStock > 0 && ["weapon","armor","magic","armory","workshop","relic","sky"].includes(fl.typeId)) {
             S.craftedStock--; sale = Math.round(sale * 2.2); usedCrafted = true; cls = "crit"; prefix = "⚒️神裝 +";
           }
 
@@ -2071,7 +2074,7 @@
               }
 
               const boost = Math.max(1, Math.round(fl.stars * 0.9 + (usedCrafted ? 2 : 0)));
-              const isRestShop = ["hotel","spa","tavern","cafe","supply"].includes(fl.typeId);
+              const isRestShop = ["theater","spa","tavern","cafe","supply"].includes(fl.typeId);
               h.stamina = isRestShop ? 100 : Math.min(100, (h.stamina ?? 50) + 80);
               if (isRestShop) spawnFloatText(fl.floorNum, "⚡ 體力回滿！", "gear");
 
@@ -2168,7 +2171,7 @@
       const propsHtml = shop.props.map(ic => `<div class="prop-shelf"><div class="prop-icons">${ic}</div><div class="prop-base"></div></div>`).join("");
       const catHtml = st ? `<div class="cat-sprite working">${catFigSvg(st.id)}</div>` : `<div class="cat-sprite empty-slot">+</div>`;
       const spHtml = sp ? `<div class="assist-sprite">${sp.icon}</div>` : "";
-      const extraTag = fl.typeId === "hotel" ? `<span class="tag-badge tag-relic">🏨上限+${fl.stars*4}</span>` : "";
+      const extraTag = fl.typeId === "dojo" ? `<span class="tag-badge tag-relic">🎓師徒35%</span>` : fl.typeId === "armory" ? `<span class="tag-badge tag-relic">🏹箭雨支援</span>` : "";
 
       row.innerHTML = `
         <div class="floor-bg" style="background:${shop.bg}"><div class="floor-wall-pattern"></div><div class="floor-ground"></div></div>
@@ -2274,7 +2277,7 @@
     const fCnt = S.heroes.filter(h => h.status === "battle").length, sCnt = S.heroes.filter(h => h.status === "shopping").length;
     $("#siegeMeta").textContent = `擊退:${fmtNum(S.bbKills)} ｜ 上陣:${fCnt}（不限） ｜ 返店休息:${sCnt}`;
     const savedTxt = lastSaveClock ? ` ｜ 💾 ${lastSaveClock}` : " ｜ 💾 自動存檔中";
-    $("#plazaInfo").textContent = `🎫 招募券:${S.tickets} ｜ 英勇:${S.heroes.length}/${getHeroCap()}${savedTxt}`;
+    $("#plazaInfo").textContent = `🎫 招募券:${S.tickets} ｜ 英雄:${S.heroes.length}/${getHeroCap()}${savedTxt}`;
 
     const aucBtn = $("#btnAuction");
     aucBtn.disabled = S.craftedStock < 3;
@@ -2394,14 +2397,14 @@
 
     body.innerHTML = `
       <div class="card">
-        <div class="card-title"><span>🤖 自動招募說明</span><span class="muted">英勇 ${S.heroes.length}/${getHeroCap()}</span></div>
-        <div class="muted">全自動開啟時會自動用金幣／材料／招募券招募！手上最多 <b>${getHeroCap()}</b> 個英勇（起<b>🏨冒險者酒店</b>可加上限），超出會<b>自動換走最低品質</b>！</div>
+        <div class="card-title"><span>🤖 自動招募說明</span><span class="muted">英雄 ${S.heroes.length}/${getHeroCap()}</span></div>
+        <div class="muted">全自動開啟時會自動用金幣／材料／招募券招募！手上最多 <b>${getHeroCap()}</b> 個英雄（固定上限 100 名），超出會<b>自動換走最低品質</b>！</div>
       </div>
       <div class="card">
         <div class="card-title"><span>💰 金幣招募</span></div>
         <div style="display:flex;gap:6px;">
           <button class="primary-btn" id="btnRecStaff" ${S.money >= gCost ? "" : "disabled"}>🐱 副店長/精靈 (${fmtMoney(gCost)})</button>
-          <button class="primary-btn green" id="btnRecHero" ${S.money >= gCost ? "" : "disabled"}>⚔️ 新英勇 (${fmtMoney(gCost)})</button>
+          <button class="primary-btn green" id="btnRecHero" ${S.money >= gCost ? "" : "disabled"}>⚔️ 新英雄 (${fmtMoney(gCost)})</button>
         </div>
       </div>
       <div class="card">
@@ -2469,7 +2472,7 @@
       <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">活躍師徒：${activePairs} 對</span></div>
       <div class="muted">前10最強／每職前2／Lv.50／45歲老將 自動收徒（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
     </div>`;
-    body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英勇接班！）</div>${cards}`;
+    body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英雄接班！）</div>${cards}`;
   }
 
   function renderStaffTab(body) {
@@ -2508,7 +2511,7 @@
           <span>🤖 全自動總管家</span>
           <button class="switch-btn ${S.auto.enabled ? "on" : ""}" id="btnAutoMaster">${S.auto.enabled ? "總開關:開" : "總開關:關"}</button>
         </div>
-        ${mkT("autoRecruit", "🎰 自動招募店長 / 小精靈 / 英勇")}
+        ${mkT("autoRecruit", "🎰 自動招募店長 / 小精靈 / 英雄")}
         ${mkT("autoAssign",  "📍 自動指派店長與小精靈")}
         ${mkT("buildFloors", "🏗️ 自動加建樓層（想自己3選1可關）")}
         ${mkT("autoBranch",  "🏙️ 滿 20 層自動開新分店（收益×2）")}
@@ -2516,18 +2519,15 @@
         ${mkT("autoCraft",   "⚒️ 自動打造神裝 & 自動拍賣")}
         ${mkT("autoSkills",  "🐾 自動放 6 貓天台支援大招")}
         ${mkT("trainCats",   "🐱 自動培訓員工")}
-        ${mkT("upgradeOps",  "🛗 自動升電梯 / 廣播 / 酒店客房")}
+        ${mkT("upgradeOps",  "🛗 自動升電梯 / 廣播")}
         ${mkT("autoFever",   "🔥 儲滿自動開 FEVER")}
       </div>
 
       <div class="card">
-        <div class="card-title"><span>🏨 酒店與百貨設施</span><span class="muted">英勇上限 ${getHeroCap()}</span></div>
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          <button class="mini-btn assign" id="btnUpgHotel" ${S.money >= hc ? "" : "disabled"}>🏨 擴建酒店客房 Lv.${S.hotelExtLv||1} (+2英勇上限 · ${fmtMoney(hc)})</button>
-          <div style="display:flex;gap:6px;">
-            <button class="mini-btn" id="btnUpgElev" ${S.money >= ec ? "" : "disabled"}>🛗 電梯 Lv.${S.elevatorLv} (${fmtMoney(ec)})</button>
-            <button class="mini-btn" id="btnUpgAd" ${S.money >= ac ? "" : "disabled"}>📢 廣播 Lv.${S.adLv} (${fmtMoney(ac)})</button>
-          </div>
+        <div class="card-title"><span>🛗 百貨設施升級</span><span class="muted">英雄上限固定 100</span></div>
+        <div style="display:flex;gap:6px;">
+          <button class="mini-btn assign" id="btnUpgElev" ${S.money >= ec ? "" : "disabled"}>🛗 電梯 Lv.${S.elevatorLv} (${fmtMoney(ec)})</button>
+          <button class="mini-btn assign" id="btnUpgAd" ${S.money >= ac ? "" : "disabled"}>📢 廣播 Lv.${S.adLv} (${fmtMoney(ac)})</button>
         </div>
       </div>
 
@@ -2567,7 +2567,6 @@
     `;
     $("#btnAutoMaster").onclick = toggleAutoMaster;
     body.querySelectorAll("[data-auto-key]").forEach(b => b.onclick = () => { S.auto[b.dataset.autoKey] = !S.auto[b.dataset.autoKey]; renderSidebar(); saveState(); });
-    $("#btnUpgHotel").onclick = () => upgradeHotelExt(false);
     $("#btnUpgElev").onclick = () => upgradeElevator(false);
     $("#btnUpgAd").onclick = () => upgradeAd(false);
     $("#btnFever").onclick = () => triggerFever(false);
@@ -2810,7 +2809,7 @@
 
   function triggerFever(isAuto = false) {
     if (S.feverCharge < 100 || S.feverLeft > 0) return;
-    S.feverCharge = 0; S.feverLeft = 20;
+    S.feverCharge = 0; S.feverLeft = S.floors.some(f => f.typeId === "firework") ? 25 : 20;
     $("#towerViewport").classList.add("fever-bg");
     if (!isAuto) sfxFever();
     showToast("🔥 戰備黃金大減價！百貨 ×3、前線攻擊 ×2（20秒）");
