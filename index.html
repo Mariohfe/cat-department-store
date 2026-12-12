@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.8 — 英雄老死傳承 × 無限升階祖傳神裝</title>
+<title>六貓百貨公司 v1.9 — 強化自動存檔 × 離線收益 × 存檔匯出</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,7 +539,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.8</span>
+          <span style="font-size:11px;color:#b45309;">v1.9</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">1分1歲老死(60-100歲) × 無限升階裝備傳下一代</div>
@@ -678,9 +678,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.8";
-  const SAVE_KEY = "cat_dept_store_v1_8";
-  const OLD_SAVE_KEYS = ["cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.9";
+  const SAVE_KEY = "cat_dept_store_v1_9";
+  const OLD_SAVE_KEYS = ["cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -1114,13 +1114,27 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.8：英雄會老死(1分1歲/60-100歲)＋裝備無限升階傳承畀下一代！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.9：強化 3 秒自動存檔（支援手機鎖屏／離線收益／存檔匯出）！"), 650);
       return m;
     } catch { return createDefaultState(); }
   }
 
   let S = loadState();
-  function saveState() { S.lastSavedAt = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} }
+  let lastSaveClock = "";
+  function fmtClock(ts) {
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2, "0");
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  function saveState() {
+    S.lastSavedAt = Date.now();
+    try {
+      const payload = JSON.stringify(S);
+      localStorage.setItem(SAVE_KEY, payload);
+      localStorage.setItem("cat_dept_store_latest", payload);
+      lastSaveClock = fmtClock(S.lastSavedAt);
+    } catch {}
+  }
 
   /* =========================================================
      5. 數值公式
@@ -2034,7 +2048,8 @@
 
     const fCnt = S.heroes.filter(h => h.status === "battle").length, sCnt = S.heroes.filter(h => h.status === "shopping").length;
     $("#siegeMeta").textContent = `擊退:${S.bbKills} ｜ 上陣:${fCnt}（不限） ｜ 返店休息:${sCnt}`;
-    $("#plazaInfo").textContent = `🎫 招募券:${S.tickets} ｜ 英勇:${S.heroes.length}/${getHeroCap()}`;
+    const savedTxt = lastSaveClock ? ` ｜ 💾 ${lastSaveClock}` : " ｜ 💾 自動存檔中";
+    $("#plazaInfo").textContent = `🎫 招募券:${S.tickets} ｜ 英勇:${S.heroes.length}/${getHeroCap()}${savedTxt}`;
 
     const aucBtn = $("#btnAuction");
     aucBtn.disabled = S.craftedStock < 3;
@@ -2302,9 +2317,13 @@
       </div>
 
       <div class="card">
-        <div style="display:flex;gap:6px;">
-          <button class="mini-btn" id="btnManualSave">💾 存檔</button>
-          <button class="mini-btn" id="btnReset" style="color:#dc2626;border-color:#fca5a5;">🗑️ 重置</button>
+        <div class="card-title"><span>💾 自動存檔 & 跨裝置備份</span><span class="muted">${lastSaveClock ? "已存 " + lastSaveClock : "每3秒自動存"}</span></div>
+        <div class="muted" style="margin-bottom:6px;">每 3 秒及手機切換 App／鎖屏時自動存檔；亦支援離線收益（最高 8 小時）。</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="mini-btn" id="btnManualSave">💾 立即存檔</button>
+          <button class="mini-btn" id="btnExportSave">📤 複製存檔碼</button>
+          <button class="mini-btn" id="btnImportSave">📥 匯入存檔碼</button>
+          <button class="mini-btn" id="btnReset" style="color:#dc2626;border-color:#fca5a5;">🗑️ 重置新局</button>
         </div>
       </div>
     `;
@@ -2315,7 +2334,9 @@
     $("#btnUpgAd").onclick = () => upgradeAd(false);
     $("#btnFever").onclick = () => triggerFever(false);
     $("#btnNewBranch").onclick = () => openNextBranch(false);
-    $("#btnManualSave").onclick = () => { saveState(); showToast("💾 已儲存進度！"); };
+    $("#btnManualSave").onclick = () => { saveState(); renderSidebar(); showToast("💾 已儲存進度！"); };
+    $("#btnExportSave").onclick = exportSaveCode;
+    $("#btnImportSave").onclick = importSaveCode;
     $("#btnReset").onclick = handleResetClick;
   }
 
@@ -2545,6 +2566,35 @@
     renderSidebar(); updateHudDom(); saveState();
   }
 
+  function exportSaveCode() {
+    saveState();
+    try {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast("📤 存檔碼已複製到剪貼簿！")).catch(() => prompt("請手動複製以下存檔碼：", code));
+      } else {
+        prompt("請手動複製以下存檔碼：", code);
+      }
+    } catch { showToast("⚠️ 匯出失敗"); }
+  }
+
+  function importSaveCode() {
+    const code = prompt("請貼上之前複製嘅存檔碼：");
+    if (!code || !code.trim()) return;
+    try {
+      const json = decodeURIComponent(escape(atob(code.trim())));
+      const parsed = JSON.parse(json);
+      if (!parsed || !Array.isArray(parsed.floors)) throw new Error("invalid");
+      localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+      S = loadState();
+      bbs = []; shoppers = []; earnBuckets.fill(0);
+      renderTowerStructure(); renderSidebar(); updateHudDom(); saveState();
+      showToast("📥 存檔碼匯入成功！");
+    } catch {
+      showToast("⚠️ 存檔碼無效或格式錯誤！");
+    }
+  }
+
   let resetArmed = false, resetTimer = null;
   function handleResetClick() {
     if (!resetArmed) {
@@ -2588,6 +2638,24 @@
 
     document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
+    // v1.9: 離線收益結算（離開超過 20 秒，最高計 8 小時）
+    const awaySec = Math.min(28800, Math.max(0, (Date.now() - (S.lastSavedAt || Date.now())) / 1000));
+    if (awaySec >= 20 && S.totalServed > 0) {
+      const approxPerSec = S.floors.reduce((sum, fl) => sum + getFloorSaleValue(fl) / Math.max(2.5, getFloorServiceTime(fl) * 1.8), 0) * 0.45;
+      const offGain = Math.round(approxPerSec * awaySec);
+      const offMat = Math.min(200, Math.floor(awaySec / 30));
+      if (offGain > 0) {
+        S.money += offGain; S.totalEarned += offGain; S.materials += offMat;
+        setTimeout(() => showToast(`🌙 離線 ${Math.floor(awaySec / 60)} 分鐘，6 隻貓貓幫你賺咗 ${fmtMoney(offGain)} + ${offMat}🦴！`), 800);
+      }
+    }
+
+    // 手機切 App / 鎖屏 / 關分頁即時自動存檔
+    document.addEventListener("visibilitychange", () => { if (document.hidden) saveState(); });
+    window.addEventListener("pagehide", saveState);
+    window.addEventListener("beforeunload", saveState);
+
+    saveState();
     renderTowerStructure(); renderSidebar(); updateHudDom();
     spawnBB(); spawnBB(); spawnGuestAdventurer(1);
 
@@ -2602,7 +2670,7 @@
       heroAcc += rawDt;
       if (heroAcc >= 0.9) { heroAcc = 0; if (S.activeTab === "heroes") renderHeroesTab($("#panelBody")); }
       saveAcc += rawDt;
-      if (saveAcc >= 10) { saveAcc = 0; saveState(); }
+      if (saveAcc >= 3) { saveAcc = 0; saveState(); }
     }
 
     if (location.hash === "#selftest") {
