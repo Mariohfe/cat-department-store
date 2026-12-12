@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.17 — 固定100英雄上限 × 全新20層設計</title>
+<title>六貓百貨公司 v1.18 — 滿員替換100%繼承裝備與LV/EXP</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,7 +539,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.17</span>
+          <span style="font-size:11px;color:#b45309;">v1.18</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">前10/各職前2/45歲收徒 × 平滑EXP × 20%衣缽</div>
@@ -678,9 +678,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.17";
-  const SAVE_KEY = "cat_dept_store_v1_17";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.18";
+  const SAVE_KEY = "cat_dept_store_v1_18";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -1049,10 +1049,21 @@
     if (newScore > worstScore) {
       // Remove worst hero from shoppers if shopping
       shoppers = shoppers.filter(p => p.heroUid !== worst.uid);
-      // 換走低品質時繼承原英雄身上較高品階嘅裝備，唔會白白跌返白裝！
+      // v1.18: 滿 100 人替換低品質時，100% 完整繼承原英雄嘅裝備、LV、EXP、鍛造屬性、金幣、戰利品與二轉！
       nh.gear.weapon = Math.max(nh.gear.weapon, worst.gear?.weapon || 1);
       nh.gear.armor  = Math.max(nh.gear.armor,  worst.gear?.armor  || 1);
       nh.gear.acc    = Math.max(nh.gear.acc,    worst.gear?.acc    || 1);
+      nh.lv          = Math.max(nh.lv, worst.lv || 1);
+      nh.exp         = Math.max(nh.exp, worst.exp || 0);
+      nh.gearAtk     = Math.max(nh.gearAtk || 0, worst.gearAtk || 0);
+      nh.gearDef     = Math.max(nh.gearDef || 0, worst.gearDef || 0);
+      nh.gold       += (worst.gold || 0);
+      nh.loot       += (worst.loot || 0);
+      nh.promoted    = !!(nh.promoted || worst.promoted || nh.lv >= 15);
+      nh.masterySkill = !!(nh.masterySkill || worst.masterySkill);
+      nh.lineageGen  = Math.max(nh.lineageGen || 1, worst.lineageGen || 1);
+      nh.maxHp       = heroMaxHp(nh);
+      nh.hp          = nh.maxHp;
       nh.status = "battle";
       st.heroes[worstIdx] = nh;
       if (!silent) showToast(`🔄 已達上限(${cap})，自動以 [${rarity}] ${cls.name} 換走低品質 [${worst.rarity}] ${getClassDef(worst.classId).name}！`);
@@ -1208,7 +1219,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.17：英雄上限固定 100 名、修正「英雄」字眼、套用全新 20 層設計！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.18：滿 100 人自動替換低品質時，100% 完整保留裝備、LV、EXP、金幣與鍛造屬性！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
