@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.6 — 不限上陣 × 疲勞返店補給</title>
+<title>六貓百貨公司 v1.7 — 必升裝備(白→金) × 滿20層自動開分店</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -537,10 +537,10 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.6</span>
+          <span style="font-size:11px;color:#b45309;">v1.7</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
-        <div class="brand-sub">不限上陣 × 英雄上陣會累返店 × 全自動</div>
+        <div class="brand-sub">1-5★對應白→金裝 × 滿20層自動開分店</div>
       </div>
     </div>
 
@@ -676,9 +676,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.6";
-  const SAVE_KEY = "cat_dept_store_v1_6";
-  const OLD_SAVE_KEYS = ["cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.7";
+  const SAVE_KEY = "cat_dept_store_v1_7";
+  const OLD_SAVE_KEYS = ["cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -865,7 +865,7 @@
       classId: d.id, rarity, hasSkill, promoted: false,
       lv: 1, exp: 0, hp, maxHp: hp,
       gearAtk: 0, gearDef: 0,
-      gear: { weapon: 1, armor: 1, acc: 1 },
+      gear: { weapon: rarity === "SSR" ? 3 : rarity === "SR" ? 2 : 1, armor: rarity === "SSR" ? 3 : rarity === "SR" ? 2 : 1, acc: rarity === "SSR" ? 2 : 1 },
       gold: 40, loot: 1,
       status: "battle", shopFloor: null, bx: d.baseX, stamina: 100,
       atkTimer: 0.25 + Math.random() * 0.4,
@@ -911,6 +911,10 @@
     if (newScore > worstScore) {
       // Remove worst hero from shoppers if shopping
       shoppers = shoppers.filter(p => p.heroUid !== worst.uid);
+      // 換走低品質時繼承原英雄身上較高品階嘅裝備，唔會白白跌返白裝！
+      nh.gear.weapon = Math.max(nh.gear.weapon, worst.gear?.weapon || 1);
+      nh.gear.armor  = Math.max(nh.gear.armor,  worst.gear?.armor  || 1);
+      nh.gear.acc    = Math.max(nh.gear.acc,    worst.gear?.acc    || 1);
       nh.status = "battle";
       st.heroes[worstIdx] = nh;
       if (!silent) showToast(`🔄 已達上限(${cap})，自動以 [${rarity}] ${cls.name} 換走低品質 [${worst.rarity}] ${getClassDef(worst.classId).name}！`);
@@ -980,7 +984,8 @@
         autoSkills: true,
         trainCats: true,
         upgradeOps: true,
-        autoFever: true
+        autoFever: true,
+        autoBranch: true
       },
       speed: 1, paused: false, soundOn: true,
       selectedFloor: 1, activeTab: "floor", lastSavedAt: Date.now()
@@ -1058,7 +1063,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.6：不限上陣英雄數 × 上陣會累自動返店休息補給！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.7：修復英雄換裝（1-5★對應白→金裝）＋滿20層自動開分店！"), 650);
       return m;
     } catch { return createDefaultState(); }
   }
@@ -1270,8 +1275,19 @@
 
   function pickFloorForHero(h) {
     const d = getClassDef(h.classId);
+    // 1) 檢查有冇邊層裝備店星級高過英雄目前裝備（可以即刻換更靚裝！）
+    const gearNeedFloors = S.floors.filter(f => {
+      const eff = getShopDef(f.typeId).effect;
+      if (eff === "atk")  return h.gear.weapon < f.stars;
+      if (eff === "def")  return h.gear.armor  < f.stars;
+      if (eff === "both") return Math.min(h.gear.weapon, h.gear.armor, h.gear.acc) < f.stars;
+      return false;
+    });
+    if (gearNeedFloors.length > 0 && h.hp >= heroMaxHp(h) * 0.35 && Math.random() < 0.62) {
+      return gearNeedFloors[Math.floor(Math.random() * gearNeedFloors.length)].floorNum;
+    }
+    // 2) 累咗優先去酒店、溫泉、食堂、咖啡館、補給小舖休息回體力
     if ((h.stamina ?? 100) <= 25) {
-      // 累咗優先去酒店、溫泉、食堂、咖啡館、補給小舖休息回體力！
       const restTypes = ["hotel", "spa", "tavern", "cafe", "supply"];
       const restFloors = S.floors.filter(f => restTypes.includes(f.typeId));
       if (restFloors.length > 0) return restFloors[Math.floor(Math.random() * restFloors.length)].floorNum;
@@ -1366,8 +1382,14 @@
     if (S.auto.autoAssign) autoAssignIdleStaff();
 
     // 3. 自動打造神裝、拍賣、咖啡、FEVER、天台大招
+    // v1.7: 滿 20 層自動開新分店（保留全部英雄裝備、店長、小精靈，永久收益 ×2！）
+    if (S.auto.autoBranch && isMaxFloors()) {
+      openNextBranch(true);
+      return;
+    }
+
     if (S.auto.autoCraft && S.materials >= 2) craftGearFromMaterials(true);
-    if (S.auto.autoAuction && S.craftedStock >= 3) runAuction(true);
+    if (S.auto.autoAuction && S.craftedStock >= 5) runAuction(true);
     if (S.coffeeLeft <= 0) S.coffeeLeft = 30;
     if (S.auto.autoFever && S.feverCharge >= 100 && S.feverLeft <= 0) { triggerFever(true); return; }
 
@@ -1738,23 +1760,51 @@
               h.spentTotal += sale;
 
               const boost = Math.max(1, Math.round(fl.stars * 0.9 + (usedCrafted ? 2 : 0)));
-              // 返店消費／休息即刻回復體力！（酒店／溫泉／食堂／咖啡館／補給舖直接回滿 100%）
               const isRestShop = ["hotel","spa","tavern","cafe","supply"].includes(fl.typeId);
-              h.stamina = isRestShop ? 100 : Math.min(100, (h.stamina ?? 50) + 65);
+              h.stamina = isRestShop ? 100 : Math.min(100, (h.stamina ?? 50) + 80);
               if (isRestShop) spawnFloatText(fl.floorNum, "⚡ 體力回滿！", "gear");
-              if (shop.effect === "heal") { h.maxHp = heroMaxHp(h); h.hp = h.maxHp; }
-              else if (shop.effect === "atk") {
+
+              // v1.7: 樓層星級對應裝備品質（1★白→2★綠→3★藍→4★紫→5★金），入店必升至該層星級（用神裝可再+1上限至5★金裝）！
+              const targetTier = Math.min(5, Math.max(fl.stars, usedCrafted ? Math.min(5, fl.stars + 1) : fl.stars));
+              if (shop.effect === "heal") {
+                h.maxHp = heroMaxHp(h); h.hp = h.maxHp;
+                // 即使喺 2★+ 補給／酒店，亦有機會順手買到飾品／升級最弱裝備！
+                if (fl.stars >= 2) {
+                  const minKey = h.gear.weapon <= h.gear.armor && h.gear.weapon <= h.gear.acc ? "weapon" : (h.gear.armor <= h.gear.acc ? "armor" : "acc");
+                  if (h.gear[minKey] < fl.stars && Math.random() < 0.45) {
+                    h.gear[minKey]++;
+                    spawnFloatText(fl.floorNum, `✨ 順手換${GEAR_NAMES[h.gear[minKey]]}`, "gear");
+                  }
+                }
+              } else if (shop.effect === "atk") {
                 h.gearAtk += boost;
-                if (h.gear.weapon < 5 && (usedCrafted || Math.random() < 0.25 * fl.stars)) h.gear.weapon++;
-                h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.45));
+                if (h.gear.weapon < targetTier) {
+                  h.gear.weapon++;
+                  spawnFloatText(fl.floorNum, `⚔️ 換${GEAR_NAMES[h.gear.weapon]}！`, "gear");
+                }
+                h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.5));
               } else if (shop.effect === "def") {
                 h.gearDef += boost;
-                if (h.gear.armor < 5 && (usedCrafted || Math.random() < 0.25 * fl.stars)) h.gear.armor++;
-                h.maxHp = heroMaxHp(h); h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.5));
+                if (h.gear.armor < targetTier) {
+                  h.gear.armor++;
+                  spawnFloatText(fl.floorNum, `🛡️ 換${GEAR_NAMES[h.gear.armor]}！`, "gear");
+                }
+                h.maxHp = heroMaxHp(h); h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.55));
               } else if (shop.effect === "both") {
                 h.gearAtk += boost; h.gearDef += boost;
-                if (h.gear.acc < 5 && (usedCrafted || Math.random() < 0.22 * fl.stars)) h.gear.acc++;
+                // 優先升身上最低品階嗰件裝備（武器／防具／飾品）
+                const minKey = h.gear.acc <= h.gear.weapon && h.gear.acc <= h.gear.armor ? "acc" : (h.gear.weapon <= h.gear.armor ? "weapon" : "armor");
+                if (h.gear[minKey] < targetTier) {
+                  h.gear[minKey]++;
+                  spawnFloatText(fl.floorNum, `💎 換${GEAR_NAMES[h.gear[minKey]]}！`, "gear");
+                }
                 h.maxHp = heroMaxHp(h); h.hp = h.maxHp;
+              } else if (shop.effect === "sell") {
+                if (h.gear.acc < targetTier && Math.random() < 0.5) {
+                  h.gear.acc++;
+                  spawnFloatText(fl.floorNum, `💍 換${GEAR_NAMES[h.gear.acc]}！`, "gear");
+                }
+                h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.5));
               }
             }
           }
@@ -1795,7 +1845,7 @@
   function renderTowerStructure(justBuilt = null) {
     const br = BRANCHES[S.branchIdx % BRANCHES.length];
     $("#towerViewport").className = "tower-viewport " + br.cls + (S.feverLeft > 0 ? " fever-bg" : "");
-    $("#branchTitle").textContent = "六貓百貨 · " + br.name;
+    $("#branchTitle").textContent = `六貓百貨#${S.branchIdx + 1} · ${br.name} (×${S.branchMult})`;
 
     const stack = $("#floorsStack"); stack.innerHTML = "";
     [...S.floors].sort((a, b) => b.floorNum - a.floorNum).forEach(fl => {
@@ -2138,6 +2188,7 @@
         ${mkT("autoRecruit", "🎰 自動招募店長 / 小精靈 / 英勇")}
         ${mkT("autoAssign",  "📍 自動指派店長與小精靈")}
         ${mkT("buildFloors", "🏗️ 自動加建樓層（想自己3選1可關）")}
+        ${mkT("autoBranch",  "🏙️ 滿 20 層自動開新分店（收益×2）")}
         ${mkT("upgradeStars","⭐ 自動升星 (1–5★) & 鎮店之寶")}
         ${mkT("autoCraft",   "⚒️ 自動打造神裝 & 自動拍賣")}
         ${mkT("autoSkills",  "🐾 自動放 6 貓天台支援大招")}
@@ -2183,7 +2234,7 @@
     $("#btnUpgElev").onclick = () => upgradeElevator(false);
     $("#btnUpgAd").onclick = () => upgradeAd(false);
     $("#btnFever").onclick = () => triggerFever(false);
-    $("#btnNewBranch").onclick = openNextBranch;
+    $("#btnNewBranch").onclick = () => openNextBranch(false);
     $("#btnManualSave").onclick = () => { saveState(); showToast("💾 已儲存進度！"); };
     $("#btnReset").onclick = handleResetClick;
   }
@@ -2300,14 +2351,16 @@
     renderTowerStructure(); renderSidebar(); saveState();
   }
 
-  function openNextBranch() {
+  function openNextBranch(isAuto = false) {
     if (!isMaxFloors()) return;
-    S.branchIdx++; S.branchMult *= 2; S.money = 250;
+    S.branchIdx++; S.branchMult *= 2; S.money = Math.max(250, Math.round(250 * S.branchMult * 0.5));
     S.floors = [{ floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }];
     S.nextFloorChoices = rollNextFloorChoices(S);
     S.selectedFloor = 1; S.gateHp = 100; bbs = []; shoppers = [];
-    sfxFever(); renderTowerStructure(); renderSidebar(); updateHudDom(); saveState();
-    showToast(`🏙️ 開設「${BRANCHES[S.branchIdx % BRANCHES.length].name}」！永久倍率 ×${S.branchMult}！`);
+    S.heroes.forEach(h => { h.status = "battle"; h.shopFloor = null; h.stamina = 100; h.hp = heroMaxHp(h); });
+    if (!isAuto) sfxFever();
+    renderTowerStructure(); renderSidebar(); updateHudDom(); saveState();
+    showToast(`${isAuto ? "🤖 滿20層自動開分店！" : "🏙️ "}第 ${S.branchIdx + 1} 間「${BRANCHES[S.branchIdx % BRANCHES.length].name}」開張（永久收益 ×${S.branchMult}）！`);
   }
 
   function toggleAutoMaster() {
