@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.5 — 全自動招募 × 酒店擴容 × 20層3選1</title>
+<title>六貓百貨公司 v1.6 — 不限上陣 × 疲勞返店補給</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -537,10 +537,10 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.5</span>
+          <span style="font-size:11px;color:#b45309;">v1.6</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
-        <div class="brand-sub">全自動營運與招募 × 20層3選1 × 高階英雄技能</div>
+        <div class="brand-sub">不限上陣 × 英雄上陣會累返店 × 全自動</div>
       </div>
     </div>
 
@@ -676,14 +676,14 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.5";
-  const SAVE_KEY = "cat_dept_store_v1_5";
-  const OLD_SAVE_KEYS = ["cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.6";
+  const SAVE_KEY = "cat_dept_store_v1_6";
+  const OLD_SAVE_KEYS = ["cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
   const BASE_HERO_CAP = 20;   // 手上基礎最多 20 個英勇（可起酒店加上限！）
-  const FRONTLINE_CAP = 8;
+  // v1.6: 不限上陣英雄數（所有非購物中嘅英雄全部可同時上陣！）
   const STAR_MULT = [0, 1.0, 1.6, 2.5, 4.0, 6.5];
 
   /* =========================================================
@@ -867,7 +867,7 @@
       gearAtk: 0, gearDef: 0,
       gear: { weapon: 1, armor: 1, acc: 1 },
       gold: 40, loot: 1,
-      status: "battle", shopFloor: null, bx: d.baseX,
+      status: "battle", shopFloor: null, bx: d.baseX, stamina: 100,
       atkTimer: 0.25 + Math.random() * 0.4,
       skillTimer: hasSkill ? (2 + Math.random() * 3) : 99,
       spentTotal: 0, kills: 0
@@ -893,7 +893,7 @@
     const cls = getClassDef(classId);
 
     if (st.heroes.length < cap) {
-      nh.status = st.heroes.filter(h => h.status === "battle").length < FRONTLINE_CAP ? "battle" : "reserve";
+      nh.status = "battle";
       st.heroes.push(nh);
       if (!silent) showToast(`⚔️ 招募到 [${rarity}] ${cls.icon} ${cls.name}${nh.hasSkill ? `（帶技：${cls.skill.name}）` : ""}！`);
       return nh;
@@ -911,7 +911,7 @@
     if (newScore > worstScore) {
       // Remove worst hero from shoppers if shopping
       shoppers = shoppers.filter(p => p.heroUid !== worst.uid);
-      nh.status = worst.status === "battle" ? "battle" : "reserve";
+      nh.status = "battle";
       st.heroes[worstIdx] = nh;
       if (!silent) showToast(`🔄 已達上限(${cap})，自動以 [${rarity}] ${cls.name} 換走低品質 [${worst.rarity}] ${getClassDef(worst.classId).name}！`);
       return nh;
@@ -1046,7 +1046,7 @@
             hasSkill: rar === "SR" || rar === "SSR",
             uid: h.uid || base.uid,
             gear: Object.assign({ weapon: 1, armor: 1, acc: 1 }, h.gear || {}),
-            status: idx < FRONTLINE_CAP ? "battle" : "reserve",
+            status: "battle", stamina: Number.isFinite(h.stamina) ? Math.min(100, Math.max(20, h.stamina)) : 100,
             shopFloor: null, bx: getClassDef(cid).baseX
           });
         });
@@ -1058,7 +1058,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.5：全自動營運與招募 × 酒店擴容 × 20層3選1！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.6：不限上陣英雄數 × 上陣會累自動返店休息補給！"), 650);
       return m;
     } catch { return createDefaultState(); }
   }
@@ -1259,17 +1259,23 @@
   }
 
   function fillFrontlineFromReserve() {
-    let fighting = S.heroes.filter(h => h.status === "battle").length;
-    if (fighting >= FRONTLINE_CAP) return;
-    const reserves = S.heroes.filter(h => h.status === "reserve").sort((a, b) => heroQualityScore(b) - heroQualityScore(a));
-    for (const r of reserves) {
-      if (fighting >= FRONTLINE_CAP) break;
-      r.status = "battle"; r.bx = getClassDef(r.classId).baseX; fighting++;
+    // v1.6: 不限上陣人數，只要唔係喺百貨店休息／購物中，全部都可以上陣！
+    for (const h of S.heroes) {
+      if (h.status !== "battle" && h.status !== "shopping") {
+        h.status = "battle";
+        h.bx = getClassDef(h.classId).baseX;
+      }
     }
   }
 
   function pickFloorForHero(h) {
     const d = getClassDef(h.classId);
+    if ((h.stamina ?? 100) <= 25) {
+      // 累咗優先去酒店、溫泉、食堂、咖啡館、補給小舖休息回體力！
+      const restTypes = ["hotel", "spa", "tavern", "cafe", "supply"];
+      const restFloors = S.floors.filter(f => restTypes.includes(f.typeId));
+      if (restFloors.length > 0) return restFloors[Math.floor(Math.random() * restFloors.length)].floorNum;
+    }
     if (h.hp < heroMaxHp(h) * 0.45) {
       const hf = S.floors.find(f => getShopDef(f.typeId).effect === "heal");
       if (hf) return hf.floorNum;
@@ -1625,17 +1631,29 @@
 
     for (const h of activeHeroes) {
       const d = getClassDef(h.classId);
+      if (!Number.isFinite(h.stamina)) h.stamina = 100;
+      // v1.6: 英雄上陣會慢慢累（每秒扣體力，攻擊／放技亦會耗體力）
+      h.stamina = Math.max(0, h.stamina - 2.3 * dt);
+      if (h.stamina <= 18) {
+        // 累咗自動返百貨公司休息、飲咖啡、食嘢、買裝！
+        spawnBattleFloat(h.bx || d.baseX, "💤 累咗返店", "lv");
+        sendHeroToStore(h);
+        continue;
+      }
+
       // High-tier hero active skill!
       if (h.hasSkill && bbs.length > 0) {
         h.skillTimer = (h.skillTimer || d.skill.cd) - dt;
         if (h.skillTimer <= 0) {
           h.skillTimer = d.skill.cd;
+          h.stamina = Math.max(0, h.stamina - 4);
           castHeroSkill(h, activeHeroes);
         }
       }
       h.atkTimer -= dt;
       if (h.atkTimer <= 0) {
         h.atkTimer = d.atkCd;
+        h.stamina = Math.max(0, h.stamina - 1.6);
         if (h.classId === "cleric") {
           const hurt = activeHeroes.reduce((a, b) => (a.hp / heroMaxHp(a) < b.hp / heroMaxHp(b) ? a : b));
           if (hurt && hurt.hp < heroMaxHp(hurt)) hurt.hp = Math.min(heroMaxHp(hurt), hurt.hp + Math.round(heroAtk(h) * 0.95));
@@ -1720,6 +1738,10 @@
               h.spentTotal += sale;
 
               const boost = Math.max(1, Math.round(fl.stars * 0.9 + (usedCrafted ? 2 : 0)));
+              // 返店消費／休息即刻回復體力！（酒店／溫泉／食堂／咖啡館／補給舖直接回滿 100%）
+              const isRestShop = ["hotel","spa","tavern","cafe","supply"].includes(fl.typeId);
+              h.stamina = isRestShop ? 100 : Math.min(100, (h.stamina ?? 50) + 65);
+              if (isRestShop) spawnFloatText(fl.floorNum, "⚡ 體力回滿！", "gear");
               if (shop.effect === "heal") { h.maxHp = heroMaxHp(h); h.hp = h.maxHp; }
               else if (shop.effect === "atk") {
                 h.gearAtk += boost;
@@ -1751,7 +1773,7 @@
           if (p.heroUid) {
             const h = S.heroes.find(x => x.uid === p.heroUid);
             if (h) {
-              h.status = S.heroes.filter(x => x.status === "battle").length < FRONTLINE_CAP ? "battle" : "reserve";
+              h.status = "battle";
               h.shopFloor = null; h.bx = getClassDef(h.classId).baseX;
             }
           }
@@ -1857,10 +1879,16 @@
     if (battleEl) {
       const activeHeroes = S.heroes.filter(h => h.status === "battle");
       let bHtml = "";
-      activeHeroes.forEach((h, i) => {
+      const clsCount = {};
+      activeHeroes.forEach(h => {
         const d = getClassDef(h.classId), pct = Math.max(4, Math.min(100, Math.round(h.hp / heroMaxHp(h) * 100)));
-        const left = (Number.isFinite(h.bx) ? h.bx : d.baseX).toFixed(1), bottom = d.laneY + (i >= 6 ? 12 : 0);
-        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${50-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${h.hasSkill ? "✦" : ""}${d.name}${h.lv}</div></div>`;
+        const k = (clsCount[h.classId] = (clsCount[h.classId] || 0) + 1) - 1;
+        const jitterX = (k % 3) * 2.8 - (k > 0 ? 1.4 : 0);
+        const jitterY = ((k % 4) * 11) % 34;
+        const left = Math.max(4, Math.min(76, (Number.isFinite(h.bx) ? h.bx : d.baseX) + jitterX)).toFixed(1);
+        const bottom = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
+        const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
+        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${sleepy}${h.hasSkill ? "✦" : ""}${d.name}${h.lv}</div></div>`;
       });
       bbs.forEach((b, idx) => {
         const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), bottom = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13);
@@ -1882,8 +1910,8 @@
     $("#gateHpFill").style.width = S.gateHp + "%";
     $("#gateHpTxt").textContent = Math.round(S.gateHp) + "%";
 
-    const fCnt = S.heroes.filter(h => h.status === "battle").length, rCnt = S.heroes.filter(h => h.status === "reserve").length;
-    $("#siegeMeta").textContent = `擊退:${S.bbKills} ｜ 作戰:${fCnt}/${FRONTLINE_CAP} ｜ 後備:${rCnt}`;
+    const fCnt = S.heroes.filter(h => h.status === "battle").length, sCnt = S.heroes.filter(h => h.status === "shopping").length;
+    $("#siegeMeta").textContent = `擊退:${S.bbKills} ｜ 上陣:${fCnt}（不限） ｜ 返店休息:${sCnt}`;
     $("#plazaInfo").textContent = `🎫 招募券:${S.tickets} ｜ 英勇:${S.heroes.length}/${getHeroCap()}`;
 
     const aucBtn = $("#btnAuction");
@@ -2050,8 +2078,9 @@
           ${stBadge}
         </div>
         ${h.hasSkill ? `<div class="skill-chip">✨ 技能：${d.skill.name}（${d.skill.desc}）</div>` : ""}
-        <div class="hero-bars">
+        <div class="hero-bars" style="grid-template-columns:repeat(3,1fr);">
           <div class="bar-mini">HP ${Math.floor(h.hp)}/${maxHp}<div class="bar-track"><i style="width:${hpPct}%;background:#22c55e;"></i></div></div>
+          <div class="bar-mini">⚡體力 ${Math.round(h.stamina ?? 100)}%<div class="bar-track"><i style="width:${Math.round(h.stamina ?? 100)}%;background:#f59e0b;"></i></div></div>
           <div class="bar-mini">EXP ${Math.floor(h.exp)}/${expNeed}<div class="bar-track"><i style="width:${expPct}%;background:#38bdf8;"></i></div></div>
         </div>
         <div class="hero-stats-line">
@@ -2067,7 +2096,7 @@
       </div>`;
     }).join("");
 
-    body.innerHTML = `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（多咗會自動換走最低品質；<b>SR/SSR</b> 自帶 1 個主動技！）</div>${cards}`;
+    body.innerHTML = `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（<b>不限上陣數</b>！上陣會扣 ⚡體力，累咗自動返店休息補給！）</div>${cards}`;
   }
 
   function renderStaffTab(body) {
@@ -2248,7 +2277,7 @@
       bbs = bbs.filter(b => b.hp > 0);
     } else if (id === "orange") {
       S.skillCds.orange = 25;
-      S.heroes.forEach(h => { h.hp = heroMaxHp(h); }); S.gateHp = Math.min(100, S.gateHp + 25);
+      S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40); }); S.gateHp = Math.min(100, S.gateHp + 25);
     } else if (id === "white") {
       S.skillCds.white = 30; S.shieldLeft = 10;
     } else if (id === "iron") {
