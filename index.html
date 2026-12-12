@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.7 — 必升裝備(白→金) × 滿20層自動開分店</title>
+<title>六貓百貨公司 v1.8 — 英雄老死傳承 × 無限升階祖傳神裝</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -433,6 +433,8 @@
   .g-t3 { border-color: #0ea5e9; color: #0369a1; background: #f0f9ff; }
   .g-t4 { border-color: #a855f7; color: #7e22ce; background: #faf5ff; }
   .g-t5 { border-color: #f59e0b; color: #92400e; background: #fffbeb; }
+  .g-t6 { border-color: #ef4444; color: #991b1b; background: #fef2f2; }
+  .g-t7 { border-color: #ec4899; color: #831843; background: linear-gradient(90deg, #fdf2f8, #fef3c7); }
 
   .cat-card {
     display: grid; grid-template-columns: 48px minmax(0, 1fr);
@@ -537,10 +539,10 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.7</span>
+          <span style="font-size:11px;color:#b45309;">v1.8</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
-        <div class="brand-sub">1-5★對應白→金裝 × 滿20層自動開分店</div>
+        <div class="brand-sub">1分1歲老死(60-100歲) × 無限升階裝備傳下一代</div>
       </div>
     </div>
 
@@ -676,9 +678,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.7";
-  const SAVE_KEY = "cat_dept_store_v1_7";
-  const OLD_SAVE_KEYS = ["cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.8";
+  const SAVE_KEY = "cat_dept_store_v1_8";
+  const OLD_SAVE_KEYS = ["cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -824,7 +826,16 @@
 
   const RARITY_RANK = { N: 1, R: 2, SR: 3, SSR: 4 };
   const RARITY_MULT = { N: 1.0, R: 1.35, SR: 1.9, SSR: 3.0 };
-  const GEAR_NAMES = ["", "白裝", "綠裝", "藍裝", "紫裝", "金裝"];
+  const GEAR_NAMES = ["", "白裝", "綠裝", "藍裝", "紫裝", "金裝", "紅裝", "神話"];
+  function fmtGearName(lv) {
+    const t = Math.max(1, Math.floor(lv || 1));
+    if (t <= 7) return GEAR_NAMES[t];
+    return "神話+" + (t - 7);
+  }
+  function gearCssCls(lv) {
+    const t = Math.max(1, Math.floor(lv || 1));
+    return "g-t" + Math.min(7, t);
+  }
 
   const FLOOR_COMBOS = [
     { a: "weapon", b: "armor",  name: "全副武裝", mult: 1.30 },
@@ -858,12 +869,14 @@
     const d = HERO_CLASSES.find(c => c.id === classId) || HERO_CLASSES[0];
     const rm = RARITY_MULT[rarity] || 1;
     const hp = Math.round(d.baseHp * rm);
-    // SR 與 SSR 高階英雄自帶 1 個專屬主動技！
     const hasSkill = (rarity === "SR" || rarity === "SSR");
+    const startAge = 18 + Math.floor(Math.random() * 5); // 18~22歲出道
+    const maxAge = 60 + Math.floor(Math.random() * 41);  // 壽命 60~100歲
     return {
       uid: "h_" + (++heroUidSeq) + "_" + Math.floor(Math.random() * 999),
       classId: d.id, rarity, hasSkill, promoted: false,
       lv: 1, exp: 0, hp, maxHp: hp,
+      age: startAge, maxAge, gen: 1,
       gearAtk: 0, gearDef: 0,
       gear: { weapon: rarity === "SSR" ? 3 : rarity === "SR" ? 2 : 1, armor: rarity === "SSR" ? 3 : rarity === "SR" ? 2 : 1, acc: rarity === "SSR" ? 2 : 1 },
       gold: 40, loot: 1,
@@ -872,6 +885,37 @@
       skillTimer: hasSkill ? (2 + Math.random() * 3) : 99,
       spentTotal: 0, kills: 0
     };
+  }
+
+  // v1.8: 祖傳神裝庫（英雄老死後把無限升階裝備留畀下一代新招募英雄！）
+  function depositHeroHeirlooms(st, h) {
+    if (!st.heirlooms) st.heirlooms = { weapon: [], armor: [], acc: [] };
+    ["weapon", "armor", "acc"].forEach(slot => {
+      const lv = Math.max(1, Math.floor(h.gear?.[slot] || 1));
+      if (lv >= 2) {
+        st.heirlooms[slot].push(lv);
+        st.heirlooms[slot].sort((a, b) => b - a);
+        if (st.heirlooms[slot].length > 40) st.heirlooms[slot].length = 40;
+      }
+    });
+  }
+
+  function equipHeirloomsForNewHero(st, h) {
+    if (!st.heirlooms) return false;
+    let inherited = false;
+    ["weapon", "armor", "acc"].forEach(slot => {
+      const arr = st.heirlooms[slot];
+      if (arr && arr.length > 0 && arr[0] > h.gear[slot]) {
+        h.gear[slot] = arr.shift();
+        inherited = true;
+      }
+    });
+    if (inherited) {
+      h.gen = (st.retiredCount || 0) + 1;
+      h.maxHp = heroMaxHp(h);
+      h.hp = h.maxHp;
+    }
+    return inherited;
   }
 
   function heroQualityScore(h) {
@@ -889,13 +933,14 @@
   // 滿員自動換走最低品質英勇！
   function addOrReplaceHero(st, classId, rarity, silent = false) {
     const nh = makeHero(classId, rarity);
+    const gotHeirloom = equipHeirloomsForNewHero(st, nh);
     const cap = getHeroCap(st);
     const cls = getClassDef(classId);
 
     if (st.heroes.length < cap) {
       nh.status = "battle";
       st.heroes.push(nh);
-      if (!silent) showToast(`⚔️ 招募到 [${rarity}] ${cls.icon} ${cls.name}${nh.hasSkill ? `（帶技：${cls.skill.name}）` : ""}！`);
+      if (!silent) showToast(`⚔️ 招募到 [${rarity}] ${cls.icon} ${cls.name}${gotHeirloom ? "（🏛️繼承祖傳神裝！）" : ""}${nh.hasSkill ? `（技：${cls.skill.name}）` : ""}！`);
       return nh;
     }
 
@@ -948,7 +993,7 @@
       branchIdx: 0, branchMult: 1,
       money: 100, totalEarned: 100, totalServed: 0,
       materials: 4, craftedStock: 2, tickets: 2,
-      bbWave: 1, maxWave: 1, bbKills: 0, waveKills: 0, gateHp: 100,
+      bbWave: 1, maxWave: 1, bbKills: 0, waveKills: 0, gateHp: 100, retiredCount: 0, heirlooms: { weapon: [], armor: [], acc: [] },
       floors: [
         { floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }
       ],
@@ -1023,6 +1068,12 @@
       m.skillCds = Object.assign(d.skillCds, p.skillCds || {});
       m.claimedMilestones = Object.assign({}, p.claimedMilestones || {});
       m.spirits = Object.assign({}, p.spirits || {});
+      m.heirlooms = {
+        weapon: Array.isArray(p.heirlooms?.weapon) ? p.heirlooms.weapon : [],
+        armor:  Array.isArray(p.heirlooms?.armor)  ? p.heirlooms.armor  : [],
+        acc:    Array.isArray(p.heirlooms?.acc)    ? p.heirlooms.acc    : []
+      };
+      m.retiredCount = Number.isFinite(p.retiredCount) ? p.retiredCount : 0;
       m.staff = Object.assign(d.staff, p.staff || {});
       if (p.cats) MAIN_CATS.forEach(c => { if (p.cats[c.id]) m.staff[c.id] = { lv: Math.max(1, p.cats[c.id].lv || 1), owned: true }; });
       MAIN_CATS.forEach(c => { if (!m.staff[c.id]) m.staff[c.id] = { lv: 1, owned: true }; else m.staff[c.id].owned = true; });
@@ -1051,7 +1102,7 @@
             hasSkill: rar === "SR" || rar === "SSR",
             uid: h.uid || base.uid,
             gear: Object.assign({ weapon: 1, armor: 1, acc: 1 }, h.gear || {}),
-            status: "battle", stamina: Number.isFinite(h.stamina) ? Math.min(100, Math.max(20, h.stamina)) : 100,
+            status: "battle", stamina: Number.isFinite(h.stamina) ? Math.min(100, Math.max(20, h.stamina)) : 100, age: Number.isFinite(h.age) ? h.age : (18 + Math.floor(Math.random() * 5)), maxAge: Number.isFinite(h.maxAge) ? h.maxAge : (60 + Math.floor(Math.random() * 41)),
             shopFloor: null, bx: getClassDef(cid).baseX
           });
         });
@@ -1063,7 +1114,7 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.7：修復英雄換裝（1-5★對應白→金裝）＋滿20層自動開分店！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.8：英雄會老死(1分1歲/60-100歲)＋裝備無限升階傳承畀下一代！"), 650);
       return m;
     } catch { return createDefaultState(); }
   }
@@ -1138,14 +1189,14 @@
 
   function heroAtk(h) {
     const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
-    const gb = (h.gear.weapon - 1) * 8 + (h.gear.acc - 1) * 4;
+    const gb = (h.gear.weapon - 1) * 10 + Math.max(0, h.gear.weapon - 5) * 12 + (h.gear.acc - 1) * 5 + Math.max(0, h.gear.acc - 5) * 6;
     let v = (d.baseAtk * rm + (h.lv - 1) * 3 + h.gearAtk + gb) * (h.promoted ? 1.5 : 1);
     if (S.feverLeft > 0) v *= 2;
     return Math.round(v);
   }
   function heroDef(h) {
     const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
-    const gb = (h.gear.armor - 1) * 6 + (h.gear.acc - 1) * 3;
+    const gb = (h.gear.armor - 1) * 8 + Math.max(0, h.gear.armor - 5) * 9 + (h.gear.acc - 1) * 4 + Math.max(0, h.gear.acc - 5) * 4;
     return Math.round((d.baseDef * rm + (h.lv - 1) * 2 + h.gearDef + gb) * (h.promoted ? 1.5 : 1));
   }
   function heroMaxHp(h) {
@@ -1278,9 +1329,9 @@
     // 1) 檢查有冇邊層裝備店星級高過英雄目前裝備（可以即刻換更靚裝！）
     const gearNeedFloors = S.floors.filter(f => {
       const eff = getShopDef(f.typeId).effect;
-      if (eff === "atk")  return h.gear.weapon < f.stars;
-      if (eff === "def")  return h.gear.armor  < f.stars;
-      if (eff === "both") return Math.min(h.gear.weapon, h.gear.armor, h.gear.acc) < f.stars;
+      if (eff === "atk")  return h.gear.weapon < f.stars || f.stars >= 5;
+      if (eff === "def")  return h.gear.armor  < f.stars || f.stars >= 5;
+      if (eff === "both") return Math.min(h.gear.weapon, h.gear.armor, h.gear.acc) < f.stars || f.stars >= 5;
       return false;
     });
     if (gearNeedFloors.length > 0 && h.hp >= heroMaxHp(h) * 0.35 && Math.random() < 0.62) {
@@ -1405,9 +1456,14 @@
       if (S.tickets >= 1) { gachaHighTier("ticket", true); return; }
       if (S.materials >= 10) { gachaHighTier("mat", true); return; }
       const gCost = getGoldRecruitCost();
-      if (S.money >= gCost * 1.4) {
+      // 若英雄因老死人數少於 6 人，優先即刻招募新世代英雄接班！
+      if (S.heroes.length < 6 && S.money >= gCost) {
+        recruitByGold("hero", gCost, true);
+        return;
+      }
+      if (S.money >= gCost * 1.35) {
         const ownedStaffCnt = Object.values(S.staff).filter(x => x.owned).length;
-        const needStaff = ownedStaffCnt < Math.min(14, S.floors.length + 2);
+        const needStaff = ownedStaffCnt < Math.min(14, S.floors.length + 2) && S.heroes.length >= 8;
         recruitByGold(needStaff ? "staff" : "hero", gCost, true);
         return;
       }
@@ -1599,6 +1655,24 @@
     autoTimer += rawDt;
     if (autoTimer >= 0.7) { autoTimer = 0; runFullAutoTick(); }
 
+    // 0) v1.8 英雄自然老化（1 分鐘 = +1 歲；到達 60~100 歲老死並將裝備存入祖傳神裝庫傳給下一代！）
+    for (let i = S.heroes.length - 1; i >= 0; i--) {
+      const h = S.heroes[i];
+      if (!Number.isFinite(h.age)) h.age = 20;
+      if (!Number.isFinite(h.maxAge)) h.maxAge = 60 + Math.floor(Math.random() * 41);
+      h.age += dt / 60; // 1 分鐘 1 歲
+      if (h.age >= h.maxAge) {
+        const d = getClassDef(h.classId);
+        depositHeroHeirlooms(S, h);
+        S.retiredCount = (S.retiredCount || 0) + 1;
+        shoppers = shoppers.filter(p => p.heroUid !== h.uid);
+        S.heroes.splice(i, 1);
+        showToast(`🕊️ [${h.rarity}] ${h.promoted ? d.advName : d.name} 享年 ${Math.floor(h.age)} 歲光榮老去，將 ${fmtGearName(h.gear.weapon)}/${fmtGearName(h.gear.armor)} 留畀下一代！`);
+        // 若仍有其他英雄在場且裝備較低，可即時執起先烈留落嚟嘅更強祖傳神裝！
+        for (const ally of S.heroes) equipHeirloomsForNewHero(S, ally);
+      }
+    }
+
     // 1) BB SIEGE COMBAT
     fillFrontlineFromReserve();
     bbSpawnTimer -= dt;
@@ -1764,45 +1838,43 @@
               h.stamina = isRestShop ? 100 : Math.min(100, (h.stamina ?? 50) + 80);
               if (isRestShop) spawnFloatText(fl.floorNum, "⚡ 體力回滿！", "gear");
 
-              // v1.7: 樓層星級對應裝備品質（1★白→2★綠→3★藍→4★紫→5★金），入店必升至該層星級（用神裝可再+1上限至5★金裝）！
-              const targetTier = Math.min(5, Math.max(fl.stars, usedCrafted ? Math.min(5, fl.stars + 1) : fl.stars));
+              // v1.8: 裝備可無限升級升階！1-5★ 必升至該層星級，達 5★ 滿星樓層或用打造神裝仲可以無限突破（金→紅→神話→神話+1→+2…）！
+              const canBreakthrough = (fl.stars >= 5 || usedCrafted);
               if (shop.effect === "heal") {
                 h.maxHp = heroMaxHp(h); h.hp = h.maxHp;
-                // 即使喺 2★+ 補給／酒店，亦有機會順手買到飾品／升級最弱裝備！
                 if (fl.stars >= 2) {
                   const minKey = h.gear.weapon <= h.gear.armor && h.gear.weapon <= h.gear.acc ? "weapon" : (h.gear.armor <= h.gear.acc ? "armor" : "acc");
-                  if (h.gear[minKey] < fl.stars && Math.random() < 0.45) {
+                  if ((h.gear[minKey] < fl.stars || (fl.stars >= 5 && Math.random() < 0.25)) && Math.random() < 0.5) {
                     h.gear[minKey]++;
-                    spawnFloatText(fl.floorNum, `✨ 順手換${GEAR_NAMES[h.gear[minKey]]}`, "gear");
+                    spawnFloatText(fl.floorNum, `✨ 升階${fmtGearName(h.gear[minKey])}`, "gear");
                   }
                 }
               } else if (shop.effect === "atk") {
                 h.gearAtk += boost;
-                if (h.gear.weapon < targetTier) {
+                if (h.gear.weapon < fl.stars || (canBreakthrough && Math.random() < (usedCrafted ? 0.85 : 0.45))) {
                   h.gear.weapon++;
-                  spawnFloatText(fl.floorNum, `⚔️ 換${GEAR_NAMES[h.gear.weapon]}！`, "gear");
+                  spawnFloatText(fl.floorNum, `⚔️ 升階${fmtGearName(h.gear.weapon)}！`, "gear");
                 }
                 h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.5));
               } else if (shop.effect === "def") {
                 h.gearDef += boost;
-                if (h.gear.armor < targetTier) {
+                if (h.gear.armor < fl.stars || (canBreakthrough && Math.random() < (usedCrafted ? 0.85 : 0.45))) {
                   h.gear.armor++;
-                  spawnFloatText(fl.floorNum, `🛡️ 換${GEAR_NAMES[h.gear.armor]}！`, "gear");
+                  spawnFloatText(fl.floorNum, `🛡️ 升階${fmtGearName(h.gear.armor)}！`, "gear");
                 }
                 h.maxHp = heroMaxHp(h); h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.55));
               } else if (shop.effect === "both") {
                 h.gearAtk += boost; h.gearDef += boost;
-                // 優先升身上最低品階嗰件裝備（武器／防具／飾品）
                 const minKey = h.gear.acc <= h.gear.weapon && h.gear.acc <= h.gear.armor ? "acc" : (h.gear.weapon <= h.gear.armor ? "weapon" : "armor");
-                if (h.gear[minKey] < targetTier) {
+                if (h.gear[minKey] < fl.stars || (canBreakthrough && Math.random() < (usedCrafted ? 0.90 : 0.50))) {
                   h.gear[minKey]++;
-                  spawnFloatText(fl.floorNum, `💎 換${GEAR_NAMES[h.gear[minKey]]}！`, "gear");
+                  spawnFloatText(fl.floorNum, `💎 升階${fmtGearName(h.gear[minKey])}！`, "gear");
                 }
                 h.maxHp = heroMaxHp(h); h.hp = h.maxHp;
               } else if (shop.effect === "sell") {
-                if (h.gear.acc < targetTier && Math.random() < 0.5) {
+                if ((h.gear.acc < fl.stars || canBreakthrough) && Math.random() < 0.45) {
                   h.gear.acc++;
-                  spawnFloatText(fl.floorNum, `💍 換${GEAR_NAMES[h.gear.acc]}！`, "gear");
+                  spawnFloatText(fl.floorNum, `💍 升階${fmtGearName(h.gear.acc)}！`, "gear");
                 }
                 h.hp = Math.min(heroMaxHp(h), h.hp + Math.round(heroMaxHp(h) * 0.5));
               }
@@ -2136,17 +2208,25 @@
         <div class="hero-stats-line">
           <span>⚔️ ${heroAtk(h)}</span><span>🛡️ ${heroDef(h)}</span>
           <span>💰 ${fmtMoney(h.gold)}</span><span>🎒 ${h.loot}</span>
-          <span style="color:#b45309;">${d.roleTag}</span>
+          <span style="color:${(h.age||20) >= (h.maxAge||80) - 8 ? "#dc2626" : "#b45309"};">🎂 ${Math.floor(h.age||20)}/${h.maxAge||80}歲</span>
         </div>
         <div class="gear-row">
-          <div class="gear-slot g-t${h.gear.weapon}">⚔️ ${GEAR_NAMES[h.gear.weapon]}</div>
-          <div class="gear-slot g-t${h.gear.armor}">🛡️ ${GEAR_NAMES[h.gear.armor]}</div>
-          <div class="gear-slot g-t${h.gear.acc}">💍 ${GEAR_NAMES[h.gear.acc]}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.weapon)}">⚔️ ${fmtGearName(h.gear.weapon)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.armor)}">🛡️ ${fmtGearName(h.gear.armor)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.acc)}">💍 ${fmtGearName(h.gear.acc)}</div>
         </div>
       </div>`;
     }).join("");
 
-    body.innerHTML = `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（<b>不限上陣數</b>！上陣會扣 ⚡體力，累咗自動返店休息補給！）</div>${cards}`;
+    const hv = S.heirlooms || { weapon: [], armor: [], acc: [] };
+    const topW = hv.weapon[0] ? fmtGearName(hv.weapon[0]) : "無";
+    const topA = hv.armor[0]  ? fmtGearName(hv.armor[0])  : "無";
+    const topC = hv.acc[0]    ? fmtGearName(hv.acc[0])    : "無";
+    const vaultBanner = `<div class="card" style="background:#fffbeb;border-color:#f59e0b;">
+      <div class="card-title" style="margin-bottom:3px;"><span>🏛️ 祖傳神裝庫（傳給下一代）</span><span class="muted">已榮休 ${S.retiredCount||0} 位</span></div>
+      <div class="muted">英雄每 1 分鐘長大 1 歲，60~100 歲光榮老去，無限升階裝備會存入神裝庫由新招募英雄繼承！<br/>庫存：⚔️ ${hv.weapon.length}件(${topW}) ｜ 🛡️ ${hv.armor.length}件(${topA}) ｜ 💍 ${hv.acc.length}件(${topC})</div>
+    </div>`;
+    body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英勇接班！）</div>${cards}`;
   }
 
   function renderStaffTab(body) {
