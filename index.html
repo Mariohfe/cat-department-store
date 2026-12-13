@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.19 — 200隻BB大軍 × 每職限5師傅 × 平衡分店倍率</title>
+<title>六貓百貨公司 v1.20 — 六大門派幫主 × 傳承絕學 × 變異BB大軍</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -426,6 +426,15 @@
     border: 1px solid #d8b4fe;
   }
 
+  .sect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .sect-box {
+    background: linear-gradient(180deg, #fffbeb, #fef3c7); border: 1.5px solid #f59e0b;
+    border-radius: 10px; padding: 6px 7px; font-size: 10.5px; line-height: 1.35;
+  }
+  .sect-box .s-top { font-weight: 900; color: #92400e; display: flex; justify-content: space-between; }
+  .sect-box .s-ult { color: #7c3aed; font-weight: 800; font-size: 10px; }
+  .leader-badge { background: linear-gradient(90deg, #f59e0b, #dc2626); color: #fff; font-size: 9.5px; font-weight: 900; padding: 0 5px; border-radius: 5px; }
+  .vice-badge { background: #0284c7; color: #fff; font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 4px; }
   .gear-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 5px; }
   .gear-slot { font-size: 10px; font-weight: 800; padding: 2px 4px; border-radius: 6px; border: 1.5px solid #cbd5e1; text-align: center; }
   .g-t1 { border-color: #94a3b8; color: #475569; background: #f8fafc; }
@@ -539,10 +548,10 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.19</span>
+          <span style="font-size:11px;color:#b45309;">v1.20</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
-        <div class="brand-sub">前10/各職前2/45歲收徒 × 平滑EXP × 20%衣缽</div>
+        <div class="brand-sub">攻擊力排名 × 六大門派幫主絕學 × 變異BB</div>
       </div>
     </div>
 
@@ -678,9 +687,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.19";
-  const SAVE_KEY = "cat_dept_store_v1_19";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.20";
+  const SAVE_KEY = "cat_dept_store_v1_20";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -826,18 +835,24 @@
 
   // 6 大職業定義（SR / SSR 高階英雄自帶 1 個專屬主動技！）
   const HERO_CLASSES = [
-    { id: "paladin",  name: "聖騎士", advName: "聖殿騎士", icon: "🛡️", roleTag: "前排主坦", baseX: 43, laneY: 36, canAdvance: true,  maxAdvanceX: 70, baseHp: 95, baseAtk: 9,  baseDef: 9, atkCd: 1.08, pref: ["armor","theater","spa","relic"],
-      skill: { name: "🌟 聖盾嘲諷", cd: 7.5, desc: "自回 25% HP 並對前線 BB 反震傷害" } },
-    { id: "warrior",  name: "劍士",   advName: "劍聖",     icon: "⚔️", roleTag: "前排副坦", baseX: 39, laneY: 8,  canAdvance: true,  maxAdvanceX: 66, baseHp: 74, baseAtk: 11, baseDef: 6, atkCd: 1.02, pref: ["weapon","armor","tavern","arena"],
-      skill: { name: "🌪️ 旋風斬",   cd: 6.5, desc: "對最多 3 隻 BB 造成 ×2.4 範圍斬擊" } },
-    { id: "assassin", name: "刺客",   advName: "暗影殺手", icon: "🗡️", roleTag: "中前突擊", baseX: 29, laneY: 8,  canAdvance: false, maxAdvanceX: 34, baseHp: 54, baseAtk: 15, baseDef: 4, atkCd: 0.72, pref: ["pawn","weapon","armory","guild"],
-      skill: { name: "⚡ 暗影連刺", cd: 6.0, desc: "單體 ×2.8 爆發必殺並額外奪取 1 戰利品" } },
-    { id: "archer",   name: "弓箭手", advName: "神射手",   icon: "🏹", roleTag: "中排遠射", baseX: 25, laneY: 38, canAdvance: false, maxAdvanceX: 25, baseHp: 55, baseAtk: 13, baseDef: 4, atkCd: 0.78, pref: ["armory","weapon","supply","workshop"],
-      skill: { name: "🌧️ 箭雨齊射", cd: 7.0, desc: "對全場所有 BB 降下 ×1.9 全體箭雨" } },
-    { id: "mage",     name: "法師",   advName: "大魔導師", icon: "🔮", roleTag: "後排法師", baseX: 12, laneY: 8,  canAdvance: false, maxAdvanceX: 12, baseHp: 48, baseAtk: 16, baseDef: 3, atkCd: 1.12, pref: ["magic","books","relic","alchemy"],
-      skill: { name: "☄️ 隕石爆裂", cd: 8.0, desc: "對全場 BB 造成 ×2.5 巨額魔法轟炸" } },
-    { id: "cleric",   name: "牧師",   advName: "大祭司",   icon: "✨", roleTag: "後排治療", baseX: 10, laneY: 38, canAdvance: false, maxAdvanceX: 10, baseHp: 64, baseAtk: 10, baseDef: 5, atkCd: 0.98, pref: ["supply","cafe","tavern","spa"],
-      skill: { name: "💫 聖光祈禱", cd: 7.5, desc: "全體前線英雄回復 30% HP＋城門 +3%" } }
+    { id: "paladin",  sectName: "聖殿堂",   leaderTitle: "聖盾總堂主", allyCat: "white",  name: "聖騎士", advName: "聖殿騎士", icon: "🛡️", roleTag: "前排主坦", baseX: 43, laneY: 36, canAdvance: true,  maxAdvanceX: 70, baseHp: 95, baseAtk: 9,  baseDef: 9, atkCd: 1.08, pref: ["armor","theater","spa","relic"],
+      skill: { name: "🌟 聖盾嘲諷", cd: 7.5, desc: "自回 25% HP 並對前線 BB 反震" },
+      ult:   { name: "天穹不朽壁", cd: 16,  desc: "全軍無敵4秒＋城門+15%並震退BB" } },
+    { id: "warrior",  sectName: "劍聖宗",   leaderTitle: "天下第一劍", allyCat: "iron",   name: "劍士",   advName: "劍聖",     icon: "⚔️", roleTag: "前排副坦", baseX: 39, laneY: 8,  canAdvance: true,  maxAdvanceX: 66, baseHp: 74, baseAtk: 11, baseDef: 6, atkCd: 1.02, pref: ["weapon","armor","tavern","arena"],
+      skill: { name: "🌪️ 旋風斬",   cd: 6.5, desc: "最多 3 隻 BB ×2.4 範圍斬擊" },
+      ult:   { name: "萬劍歸宗",   cd: 14,  desc: "劍雨斬殺最多30隻BB（×5.0巨傷）" } },
+    { id: "assassin", sectName: "暗影閣",   leaderTitle: "影閣之主",   allyCat: "mech",   name: "刺客",   advName: "暗影殺手", icon: "🗡️", roleTag: "中前突擊", baseX: 29, laneY: 8,  canAdvance: false, maxAdvanceX: 34, baseHp: 54, baseAtk: 15, baseDef: 4, atkCd: 0.72, pref: ["pawn","weapon","armory","guild"],
+      skill: { name: "⚡ 暗影連刺", cd: 6.0, desc: "單體 ×2.8 必殺並奪取 1 戰利品" },
+      ult:   { name: "九影絕殺陣", cd: 13,  desc: "對Boss/前排9連爆擊(×8.0)＋爆戰利品" } },
+    { id: "archer",   sectName: "蒼銀箭派", leaderTitle: "箭神幫主",   allyCat: "grey",   name: "弓箭手", advName: "神射手",   icon: "🏹", roleTag: "中排遠射", baseX: 25, laneY: 38, canAdvance: false, maxAdvanceX: 25, baseHp: 55, baseAtk: 13, baseDef: 4, atkCd: 0.78, pref: ["armory","weapon","supply","workshop"],
+      skill: { name: "🌧️ 箭雨齊射", cd: 7.0, desc: "全場 BB ×1.9 全體箭雨" },
+      ult:   { name: "貫星穿雲箭", cd: 15,  desc: "穿透全場所有BB（×4.2全體貫穿）" } },
+    { id: "mage",     sectName: "奧術星塔", leaderTitle: "大魔導塔主", allyCat: "black",  name: "法師",   advName: "大魔導師", icon: "🔮", roleTag: "後排法師", baseX: 12, laneY: 8,  canAdvance: false, maxAdvanceX: 12, baseHp: 48, baseAtk: 16, baseDef: 3, atkCd: 1.12, pref: ["magic","books","relic","alchemy"],
+      skill: { name: "☄️ 隕石爆裂", cd: 8.0, desc: "全場 BB ×2.5 魔法轟炸" },
+      ult:   { name: "末日星殞",   cd: 16,  desc: "巨型隕石轟炸全場喪屍潮（×5.5）" } },
+    { id: "cleric",   sectName: "聖光教廷", leaderTitle: "聖光教皇",   allyCat: "orange", name: "牧師",   advName: "大祭司",   icon: "✨", roleTag: "後排治療", baseX: 10, laneY: 38, canAdvance: false, maxAdvanceX: 10, baseHp: 64, baseAtk: 10, baseDef: 5, atkCd: 0.98, pref: ["supply","cafe","tavern","spa"],
+      skill: { name: "💫 聖光祈禱", cd: 7.5, desc: "全體前線回復 30% HP＋城門 +3%" },
+      ult:   { name: "神聖復甦頌", cd: 16,  desc: "全軍滿血＋體力回復50%" } }
   ];
 
   const RARITY_RANK = { N: 1, R: 2, SR: 3, SSR: 4 };
@@ -898,7 +913,7 @@
       gold: 40, loot: 1,
       status: "battle", shopFloor: null, bx: d.baseX, stamina: 100,
       atkTimer: 0.25 + Math.random() * 0.4,
-      skillTimer: hasSkill ? (2 + Math.random() * 3) : 99,
+      skillTimer: hasSkill ? (2 + Math.random() * 3) : 99, ultTimer: 5,
       spentTotal: 0, kills: 0
     };
   }
@@ -1027,6 +1042,121 @@
     return !!(partner && partner.status === "battle");
   }
 
+  // =========================================================
+  // v1.20 六大門派幫主系統：攻擊力排名、強制最強神裝、傳承絕學
+  // =========================================================
+  function isSectLeader(h) { return !!(S.sects && S.sects[h.classId]?.leaderUid === h.uid); }
+  function isSectVice(h)   { return !!(S.sects && S.sects[h.classId]?.viceUid === h.uid); }
+  function isLastStand(h)  { return ((h.maxAge || 80) - (h.age || 20)) <= 3; } // #19 最後3歲老驥伏櫪！
+  function allSixLeadersFighting() {
+    if (!S.sects) return false;
+    return HERO_CLASSES.every(c => {
+      const luid = S.sects[c.id]?.leaderUid;
+      const lh = luid && S.heroes.find(h => h.uid === luid);
+      return !!(lh && lh.status === "battle");
+    });
+  }
+
+  // 強制令每個門派嘅幫主永遠穿戴該門派最高階嘅武器／防具／飾品（含神裝庫）！
+  function enforceLeaderBestGear(classId, leader) {
+    if (!leader) return;
+    const members = S.heroes.filter(h => h.classId === classId && h.uid !== leader.uid);
+    ["weapon", "armor", "acc"].forEach(slot => {
+      // 1) 先同祖傳神裝庫比較
+      if (S.heirlooms && S.heirlooms[slot] && S.heirlooms[slot].length > 0 && S.heirlooms[slot][0] > leader.gear[slot]) {
+        const oldLv = leader.gear[slot];
+        leader.gear[slot] = S.heirlooms[slot].shift();
+        if (oldLv >= 2) { S.heirlooms[slot].push(oldLv); S.heirlooms[slot].sort((a, b) => b - a); }
+      }
+      // 2) 再同同門派其他弟子比較：有人高過幫主就直接交換俾幫主！
+      let bestMember = null;
+      for (const m of members) {
+        if ((m.gear?.[slot] || 1) > leader.gear[slot]) {
+          if (!bestMember || m.gear[slot] > bestMember.gear[slot]) bestMember = m;
+        }
+      }
+      if (bestMember) {
+        const tmp = leader.gear[slot];
+        leader.gear[slot] = bestMember.gear[slot];
+        bestMember.gear[slot] = tmp;
+      }
+    });
+  }
+
+  function syncSectLeadership() {
+    if (!S.sects) return;
+    for (const c of HERO_CLASSES) {
+      const sect = S.sects[c.id];
+      const members = S.heroes.filter(h => h.classId === c.id);
+      if (members.length === 0) { sect.leaderUid = null; sect.viceUid = null; continue; }
+
+      // 按攻擊力由高至低排名 (#1)
+      members.sort((a, b) => heroAtk(b) - heroAtk(a) || b.lv - a.lv);
+      const top = members[0];
+      const second = members[1] || null;
+
+      if (sect.leaderUid !== top.uid) {
+        const hadPrev = !!sect.leaderUid && S.heroes.some(h => h.uid === sect.leaderUid);
+        sect.leaderUid = top.uid;
+        if (hadPrev) {
+          // #3 實力上位奪得幫主！
+          showToast(`👑 【${c.sectName}】${c.name} Lv.${top.lv} 實力反超，接任新任${c.leaderTitle}！`);
+        }
+      }
+      sect.viceUid = second ? second.uid : null;
+      enforceLeaderBestGear(c.id, top);
+
+      const curAtk = heroAtk(top);
+      if (curAtk > (sect.peakAtk || 0)) sect.peakAtk = curAtk;
+    }
+  }
+
+  let ultBannerMsg = "", ultBannerLeft = 0;
+
+  function castSectUltimate(h, activeHeroes) {
+    const d = getClassDef(h.classId);
+    const sect = S.sects[h.classId];
+    if (!sect) return;
+    sect.ultCasts = (sect.ultCasts || 0) + 1;
+    if (sect.ultCasts % 5 === 0) sect.ultTier = (sect.ultTier || 1) + 1;
+
+    // #5 歷代幫主 +8%/任, #7 絕學重數 +12%/重, #18 結盟主角貓等級 +5%/Lv
+    const genMult = 1 + Math.min(50, (sect.leaderGen || 1) - 1) * 0.08;
+    const tierMult = 1 + Math.min(80, (sect.ultTier || 1) - 1) * 0.12;
+    const catMult = 1 + ((S.staff[d.allyCat]?.lv || 1) - 1) * 0.05;
+    const power = heroAtk(h) * genMult * tierMult * catMult;
+
+    ultBannerMsg = `👑 ${d.sectName}幫主施展【${d.ult.name}・第${sect.ultTier}重】！`;
+    ultBannerLeft = 3.5;
+    spawnBattleFloat(h.bx || d.baseX, `👑【${d.ult.name}】`, "skill");
+
+    if (h.classId === "paladin") {
+      S.shieldLeft = Math.max(S.shieldLeft || 0, 4);
+      S.gateHp = Math.min(getMaxGateHp(), S.gateHp + Math.round(getMaxGateHp() * 0.15));
+      bbs.forEach(b => { b.x = Math.min(94, b.x + 16); });
+    } else if (h.classId === "warrior") {
+      const dmg = Math.round(power * 5.0);
+      bbs.slice(0, 30).forEach(b => { b.hp -= dmg; if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
+    } else if (h.classId === "assassin") {
+      const target = bbs.find(b => b.boss) || bbs[0];
+      if (target) {
+        const dmg = Math.round(power * 8.0);
+        target.hp -= dmg; h.loot += 3;
+        spawnBattleFloat(target.x, `👑-${fmtNum(dmg)}`, "skill");
+        if (target.hp <= 0) handleBBDeath(target, h, activeHeroes);
+      }
+    } else if (h.classId === "archer" || h.classId === "mage") {
+      const mult = h.classId === "mage" ? 5.5 : 4.2;
+      const dmg = Math.round(power * mult);
+      [...bbs].forEach(b => { b.hp -= dmg; if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
+    } else if (h.classId === "cleric") {
+      S.heroes.forEach(ally => {
+        ally.hp = heroMaxHp(ally);
+        ally.stamina = Math.min(100, (ally.stamina ?? 100) + 50);
+      });
+    }
+  }
+
   function heroQualityScore(h) {
     return (RARITY_RANK[h.rarity] || 1) * 10000 + (h.hasSkill ? 500 : 0) + (h.promoted ? 300 : 0) + h.lv * 10 + h.gear.weapon + h.gear.armor + h.gear.acc;
   }
@@ -1109,6 +1239,8 @@
       money: 100, totalEarned: 100, totalServed: 0,
       materials: 4, craftedStock: 2, tickets: 2,
       bbWave: 1, maxWave: 1, bbKills: 0, waveKills: 0, waveSpawned: 0, gateHp: 100, retiredCount: 0, heirlooms: { weapon: [], armor: [], acc: [] }, sectGen: { paladin: 1, warrior: 1, assassin: 1, archer: 1, mage: 1, cleric: 1 },
+      sects: Object.fromEntries(HERO_CLASSES.map(c => [c.id, { leaderUid: null, viceUid: null, leaderGen: 1, ultTier: 1, ultCasts: 0, peakAtk: 0 }])),
+      gateLv: 1,
       floors: [
         { floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }
       ],
@@ -1190,6 +1322,11 @@
       };
       m.retiredCount = Number.isFinite(p.retiredCount) ? p.retiredCount : 0;
       m.sectGen = Object.assign({ paladin: 1, warrior: 1, assassin: 1, archer: 1, mage: 1, cleric: 1 }, p.sectGen || {});
+      m.sects = {};
+      for (const c of HERO_CLASSES) {
+        m.sects[c.id] = Object.assign({ leaderUid: null, viceUid: null, leaderGen: 1, ultTier: 1, ultCasts: 0, peakAtk: 0 }, (p.sects && p.sects[c.id]) || {});
+      }
+      m.gateLv = Number.isFinite(p.gateLv) ? Math.max(1, p.gateLv) : 1;
       m.staff = Object.assign(d.staff, p.staff || {});
       if (p.cats) MAIN_CATS.forEach(c => { if (p.cats[c.id]) m.staff[c.id] = { lv: Math.max(1, p.cats[c.id].lv || 1), owned: true }; });
       MAIN_CATS.forEach(c => { if (!m.staff[c.id]) m.staff[c.id] = { lv: 1, owned: true }; else m.staff[c.id].owned = true; });
@@ -1232,7 +1369,7 @@
       m.branchMult = calcBranchMult(m.branchIdx || 0); // 讀檔即刻套用平衡後嘅分店倍率
       m.waveSpawned = Math.min(BB_PER_WAVE, Number.isFinite(p.waveSpawned) ? p.waveSpawned : (m.waveKills || 0));
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.19：分店改每間 +25%、每職業限最多 5 位師傅、每 Wave 200 隻 BB（每秒 20 隻）！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.20：攻擊力排名、六大門派幫主強制穿最強神裝＋傳承絕學、變異強敵 BB 來襲！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1325,6 +1462,8 @@
   const getRelicForgeCost = fl => Math.round(getShopDef(fl.typeId).basePrice * 30 * Math.pow(1.22, fl.floorNum - 1));
   const getStaffTrainCost = id => Math.round(120 * Math.pow(1.75, (S.staff[id]?.lv || 1) - 1));
   const getElevatorCost = () => Math.round(220 * Math.pow(2.05, S.elevatorLv - 1));
+  const getGateCost = () => Math.round(260 * Math.pow(2.0, (S.gateLv || 1) - 1));
+  const getMaxGateHp = () => 100 + ((S.gateLv || 1) - 1) * 35;
   const getAdCost = () => Math.round(180 * Math.pow(1.95, S.adLv - 1));
   const getHotelExtCost = () => Math.round(350 * Math.pow(2.1, (S.hotelExtLv || 1) - 1));
   const getGoldRecruitCost = () => Math.round(160 * Math.pow(1.16, Math.max(0, S.heroes.length + Object.keys(S.staff).length - 12)));
@@ -1343,7 +1482,12 @@
     const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
     const gb = (h.gear.weapon - 1) * 10 + Math.max(0, h.gear.weapon - 5) * 12 + (h.gear.acc - 1) * 5 + Math.max(0, h.gear.acc - 5) * 6;
     const pairMult = (h.mentorUid && isPairFightingTogether(h)) ? 1.25 : 1.0;
-    let v = (d.baseAtk * rm + (h.lv - 1) * 3 + h.gearAtk + gb) * heroGearAtkMult(h) * getSectMult(h.classId) * pairMult * (h.promoted ? 1.5 : 1);
+    const luid = S.sects && S.sects[h.classId]?.leaderUid;
+    const leaderOnField = luid && S.heroes.some(x => x.uid === luid && x.status === "battle");
+    const auraMult = (leaderOnField && !isSectLeader(h)) ? 1.20 : 1.0;
+    const sixMult = allSixLeadersFighting() ? 1.30 : 1.0;
+    const standMult = (isSectLeader(h) && isLastStand(h)) ? 1.50 : 1.0;
+    let v = (d.baseAtk * rm + (h.lv - 1) * 3 + h.gearAtk + gb) * heroGearAtkMult(h) * getSectMult(h.classId) * pairMult * auraMult * sixMult * standMult * (h.promoted ? 1.5 : 1);
     if (S.feverLeft > 0) v *= 2;
     return Math.round(v);
   }
@@ -1351,7 +1495,10 @@
     const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
     const gb = (h.gear.armor - 1) * 8 + Math.max(0, h.gear.armor - 5) * 9 + (h.gear.acc - 1) * 4 + Math.max(0, h.gear.acc - 5) * 4;
     const pairMult = (h.mentorUid && isPairFightingTogether(h)) ? 1.25 : 1.0;
-    return Math.round((d.baseDef * rm + (h.lv - 1) * 2 + h.gearDef + gb) * heroGearDefMult(h) * getSectMult(h.classId) * pairMult * (h.promoted ? 1.5 : 1));
+    const luid = S.sects && S.sects[h.classId]?.leaderUid;
+    const leaderOnField = luid && S.heroes.some(x => x.uid === luid && x.status === "battle");
+    const auraMult = (leaderOnField && !isSectLeader(h)) ? 1.20 : 1.0;
+    return Math.round((d.baseDef * rm + (h.lv - 1) * 2 + h.gearDef + gb) * heroGearDefMult(h) * getSectMult(h.classId) * pairMult * auraMult * (h.promoted ? 1.5 : 1));
   }
   function heroMaxHp(h) {
     const d = getClassDef(h.classId), rm = RARITY_MULT[h.rarity] || 1;
@@ -1444,11 +1591,29 @@
     const isMiniBoss = (isLastOfWave && !isRaidBoss);
     const isBoss = isRaidBoss || isMiniBoss;
     const w = S.bbWave;
-    const hp = Math.round(28 * Math.pow(1.24, w - 1) * (isRaidBoss ? 8.0 : isMiniBoss ? 4.0 : 1));
-    const atk = Math.round((4 + w * 1.9) * (isRaidBoss ? 1.8 : isMiniBoss ? 1.4 : 1));
+
+    // #12 200 隻大軍混入 4 種變異菁英 BB（Wave 2+）
+    let variant = "norm";
+    if (!isBoss && w >= 2) {
+      const r = Math.random();
+      if (r < 0.08) variant = "armor";
+      else if (r < 0.16) variant = "runner";
+      else if (r < 0.22) variant = "bomber";
+      else if (r < 0.27) variant = "shaman";
+    }
+    const varHpMult = variant === "armor" ? 2.8 : variant === "shaman" ? 1.6 : variant === "bomber" ? 1.3 : 1.0;
+    const varAtkMult = variant === "bomber" ? 1.6 : variant === "runner" ? 1.25 : 1.0;
+
+    // #5/#11 BB 全面變強（更高基礎血量與 1.32^Wave 成長！）
+    const hp = Math.round(45 * Math.pow(1.32, w - 1) * (isRaidBoss ? 10.0 : isMiniBoss ? 5.0 : varHpMult));
+    const atk = Math.round((7 + w * 2.8) * (isRaidBoss ? 2.0 : isMiniBoss ? 1.5 : varAtkMult));
     const laneY = isBoss ? 22 : (6 + (S.waveSpawned * 13) % 42);
     if (isRaidBoss) { bossRaidTimer = 45; showToast(`👹 第 ${w} 波巨型 BB 領主壓軸登場！`); }
-    bbs.push({ id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, atk, atkTimer: 0.9, boss: isBoss, raidBoss: isRaidBoss });
+    bbs.push({
+      id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, atk,
+      atkTimer: 0.85, roarTimer: 8, healTimer: 3,
+      boss: isBoss, raidBoss: isRaidBoss, variant
+    });
   }
 
   function spawnBattleFloat(xPct, text, cls) {
@@ -1701,6 +1866,7 @@
     if (S.auto.upgradeOps) {
       const ec = getElevatorCost(); if (spendable >= ec) cands.push({ cost: ec, run: () => upgradeElevator(true) });
       const ac = getAdCost(); if (spendable >= ac) cands.push({ cost: ac, run: () => upgradeAd(true) });
+      const gc = getGateCost(); if (spendable >= gc) cands.push({ cost: gc, run: () => upgradeGate(true) });
 
     }
     if (cands.length > 0) {
@@ -1714,10 +1880,15 @@
      ========================================================= */
   function handleBBDeath(target, killer, activeHeroes) {
     const w = S.bbWave;
-    const goldGain = Math.round((6 + w * 3.5) * (target.raidBoss ? 12 : target.boss ? 6 : 1));
+    // #12 自爆 BB 臨死炸傷前排
+    if (target.variant === "bomber" && S.shieldLeft <= 0) {
+      activeHeroes.slice(0, 3).forEach(fh => { fh.hp = Math.max(1, fh.hp - Math.round(target.atk * 1.4)); });
+    }
+    const isMutant = target.variant && target.variant !== "norm";
+    const goldGain = Math.round((6 + w * 3.8) * (target.raidBoss ? 14 : target.boss ? 7 : isMutant ? 2.2 : 1));
     const arenaMult = S.floors.some(f => f.typeId === "arena") ? 1.4 : 1.0;
-    const expGain = Math.round((5 + w * 2.5 + w * w * 0.14) * (target.boss ? 6 : 1) * arenaMult);
-    const lootBase = target.raidBoss ? 8 : target.boss ? 4 : (killer.classId === "assassin" ? (Math.random() < 0.25 ? 1 : 0) : (Math.random() < 0.12 ? 1 : 0));
+    const expGain = Math.round((5 + w * 2.5 + w * w * 0.14) * (target.boss ? 6 : isMutant ? 2.0 : 1) * arenaMult);
+    const lootBase = target.raidBoss ? 10 : target.boss ? 5 : isMutant ? (Math.random() < 0.5 ? 2 : 1) : (killer.classId === "assassin" ? (Math.random() < 0.25 ? 1 : 0) : (Math.random() < 0.12 ? 1 : 0));
     const lootDrop = (activeEvent && activeEvent.id === "surge") ? lootBase * 2 : lootBase;
 
     killer.gold += goldGain;
@@ -1750,7 +1921,7 @@
       if (ally.apprenticeUid) {
         const ap = S.heroes.find(x => x.uid === ally.apprenticeUid);
         const sharePct = S.floors.some(f => f.typeId === "dojo") ? 0.35 : 0.20;
-        if (ap) grantExpToHero(ap, Math.max(1, Math.round(gained * sharePct)));
+        if (ap) grantExpToHero(ap, Math.max(1, Math.round(gained * sharePct * (isSectVice(ap) ? 2 : 1))));
       }
     });
 
@@ -1886,7 +2057,9 @@
     autoTimer += rawDt;
     if (autoTimer >= 0.7) { autoTimer = 0; runFullAutoTick(); }
 
-    // 0a) 先同步師徒配對，確保臨老前已完成收徒與傳技
+    // 0a) 先同步六大門派幫主（強制最強裝備）與師徒配對
+    if (ultBannerLeft > 0) ultBannerLeft = Math.max(0, ultBannerLeft - dt);
+    syncSectLeadership();
     syncMentorPairs();
 
     // 0) v1.8 英雄自然老化（1 分鐘 = +1 歲；到達 60~100 歲老死並將裝備存入祖傳神裝庫傳給下一代！）
@@ -1929,7 +2102,24 @@
           showToast(`🕊️ [${h.rarity}] ${h.promoted ? d.advName : d.name} 享年 ${Math.floor(h.age)} 歲光榮老去，將 ${fmtGearName(h.gear.weapon)}/${fmtGearName(h.gear.armor)} 留畀下一代！`);
         }
                 shoppers = shoppers.filter(p => p.heroUid !== h.uid);
+        const wasLeader = isSectLeader(h);
         S.heroes.splice(i, 1);
+        if (wasLeader && S.sects && S.sects[h.classId]) {
+          // #3/#4 幫主老死：強制把最強裝備、門派絕學直交下一任幫主，絕學重數+1、歷代幫主+1！
+          const sect = S.sects[h.classId];
+          sect.leaderGen = (sect.leaderGen || 1) + 1;
+          sect.ultTier = (sect.ultTier || 1) + 1;
+          sect.leaderUid = null;
+          const nextCandidates = S.heroes.filter(x => x.classId === h.classId).sort((a, b) => heroAtk(b) - heroAtk(a));
+          if (nextCandidates.length > 0) {
+            const nextL = nextCandidates[0];
+            ["weapon", "armor", "acc"].forEach(slot => {
+              if ((h.gear?.[slot] || 1) > (nextL.gear?.[slot] || 1)) nextL.gear[slot] = h.gear[slot];
+            });
+            sect.leaderUid = nextL.uid;
+            showToast(`👑 【${d.sectName}】第 ${sect.leaderGen} 任幫主繼位！繼承鎮派神裝與【${d.ult.name}・第${sect.ultTier}重】！`);
+          }
+        }
         for (const ally of S.heroes) equipHeirloomsForNewHero(S, ally);
       }
     }
@@ -1970,21 +2160,42 @@
 
     for (let i = bbs.length - 1; i >= 0; i--) {
       const b = bbs[i];
+      // #12 屍王薩滿每 3 秒幫周圍 BB 回血 8%
+      if (b.variant === "shaman") {
+        b.healTimer -= dt;
+        if (b.healTimer <= 0) {
+          b.healTimer = 3.2;
+          bbs.slice(0, 12).forEach(o => { o.hp = Math.min(o.maxHp, o.hp + Math.round(o.maxHp * 0.08)); });
+        }
+      }
+      // #13 領主每 8 秒咆哮：加速全場 BB 兼震傷城門
+      if (b.raidBoss) {
+        b.roarTimer -= dt;
+        if (b.roarTimer <= 0) {
+          b.roarTimer = 8;
+          bbs.forEach(o => { o.x = Math.max(stopLine, o.x - 10); });
+          if (S.shieldLeft <= 0) S.gateHp = Math.max(1, S.gateHp - Math.max(2, Math.round(10 / (1 + (S.gateLv - 1) * 0.15))));
+          spawnBattleFloat(b.x, "👹 喪屍咆哮！", "skill");
+        }
+      }
+
       const myStop = stopLine + (i % 3) * 3.5;
-      if (b.x > myStop) { b.x -= (10 + Math.min(8, S.bbWave * 0.3)) * dt; if (b.x < myStop) b.x = myStop; }
+      const spdMult = b.variant === "runner" ? 2.1 : 1.0;
+      if (b.x > myStop) { b.x -= (10 + Math.min(8, S.bbWave * 0.3)) * spdMult * dt; if (b.x < myStop) b.x = myStop; }
       else {
         b.atkTimer -= dt;
         if (b.atkTimer <= 0) {
-          b.atkTimer = 1.25;
+          b.atkTimer = 1.2;
           if (S.shieldLeft <= 0) {
             if (frontHero) {
               const cands = activeHeroes.filter(h => (frontHero.bx - (h.bx || 0)) <= 6);
               const th = cands[Math.floor(Math.random() * cands.length)] || frontHero;
-              th.hp = Math.max(1, th.hp - Math.max(2, b.atk - Math.floor(heroDef(th) * 0.6)));
+              th.hp = Math.max(1, th.hp - Math.max(2, b.atk - Math.floor(heroDef(th) * 0.55)));
               if (th.hp <= heroMaxHp(th) * 0.32) sendHeroToStore(th);
             } else {
-              S.gateHp = Math.max(0, S.gateHp - (b.boss ? 12 : 5));
-              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = 100; bbs = []; break; }
+              const gateDmg = Math.max(1, Math.round((b.boss ? 14 : 6) / (1 + ((S.gateLv || 1) - 1) * 0.15)));
+              S.gateHp = Math.max(0, S.gateHp - gateDmg);
+              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp(); bbs = []; break; }
             }
           }
         }
@@ -2003,6 +2214,14 @@
         continue;
       }
 
+      // #4 門派幫主專屬傳承絕學（只有第 1 名幫主可用！最後3歲老驥伏櫪 CD 減半！）
+      if (isSectLeader(h) && (bbs.length > 0 || h.classId === "cleric")) {
+        h.ultTimer = (h.ultTimer ?? d.ult.cd) - dt * (isLastStand(h) ? 2 : 1);
+        if (h.ultTimer <= 0) {
+          h.ultTimer = d.ult.cd;
+          castSectUltimate(h, activeHeroes);
+        }
+      }
       // High-tier hero active skill!
       if (h.hasSkill && bbs.length > 0) {
         h.skillTimer = (h.skillTimer || d.skill.cd) - dt;
@@ -2096,7 +2315,8 @@
                   spawnFloatText(fl.floorNum, `收購BB戰利品 -${fmtMoney(actualPay)} (+${matGain}🦴)`, "buy");
                 }
               }
-              if (h.rarity === "SSR") sale = Math.round(sale * 1.6);
+              if (isSectLeader(h)) { sale = Math.round(sale * 5.0); cls = "vip"; prefix = "👑幫主×5 +"; }
+              else if (h.rarity === "SSR") sale = Math.round(sale * 1.6);
               h.gold = Math.max(0, h.gold - Math.min(h.gold, Math.round(sale * 0.6)));
               h.spentTotal += sale;
               // #4 師傅請客：師傅返店消費會幫徒弟出錢補給，百貨收益額外 +30%！
@@ -2291,13 +2511,13 @@
         const left = Math.max(4, Math.min(76, (Number.isFinite(h.bx) ? h.bx : d.baseX) + jitterX)).toFixed(1);
         const bottom = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
         const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
-        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${h.hasSkill ? "✦" : ""}${d.name}${h.lv}</div></div>`;
+        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
       });
       const bossBbs = bbs.filter(b => b.boss);
       const normBbs = bbs.filter(b => !b.boss).slice(0, 34);
       [...normBbs, ...bossBbs].forEach((b, idx) => {
         const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), bottom = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13);
-        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : "🧟"}</div><div class="unit-name">${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
+        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : "🧟"}</div><div class="unit-name">${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
       });
       if (bbs.length > 34) {
         bHtml += `<div style="position:absolute;right:8px;top:6px;background:rgba(220,38,38,0.88);color:#fff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;z-index:99;">🧟 場上喪屍潮 ×${bbs.length}</div>`;
@@ -2315,8 +2535,10 @@
     $("#hudFloors").textContent = `${S.floors.length}/${MAX_FLOORS}F`;
     $("#hudWave").textContent = "Wave " + S.bbWave;
     $("#siegeWavePill").textContent = `Wave ${S.bbWave} (${S.waveKills}/${BB_PER_WAVE})` + (bossRaidTimer > 0 ? ` ${Math.ceil(bossRaidTimer)}s` : "");
-    $("#gateHpFill").style.width = S.gateHp + "%";
-    $("#gateHpTxt").textContent = Math.round(S.gateHp) + "%";
+    const maxG = getMaxGateHp();
+    const gPct = Math.max(0, Math.min(100, Math.round(S.gateHp / maxG * 100)));
+    $("#gateHpFill").style.width = gPct + "%";
+    $("#gateHpTxt").textContent = `${fmtNum(S.gateHp)}/${fmtNum(maxG)}`;
 
     const fCnt = S.heroes.filter(h => h.status === "battle").length, sCnt = S.heroes.filter(h => h.status === "shopping").length;
     $("#siegeMeta").textContent = `擊退:${fmtNum(S.bbKills)} ｜ 上陣:${fCnt}（不限） ｜ 返店休息:${sCnt}`;
@@ -2328,7 +2550,7 @@
     aucBtn.textContent = S.craftedStock >= 3 ? `🔨 神裝拍賣(${S.craftedStock})` : "🔨 神裝拍賣(需3)";
     $("#btnCoffee").textContent = S.coffeeLeft > 0 ? `☕ 幹勁 ${Math.ceil(S.coffeeLeft)}s` : "☕ 全棟派咖啡";
 
-    $("#eventBanner").textContent = activeEvent ? `${activeEvent.name} (${Math.ceil(activeEvent.left)}s)`
+    $("#eventBanner").textContent = ultBannerLeft > 0 ? ultBannerMsg : activeEvent ? `${activeEvent.name} (${Math.ceil(activeEvent.left)}s)`
       : S.shieldLeft > 0 ? `🛡️ 白貓聖盾保護中 (${Math.ceil(S.shieldLeft)}s)`
       : S.auto.enabled ? "🤖 全自動營運＋自動招募啟動中" : "🌟 百貨正常營業中";
 
@@ -2473,7 +2695,7 @@
   }
 
   function renderHeroesTab(body) {
-    const sorted = [...S.heroes].sort((a, b) => heroQualityScore(b) - heroQualityScore(a));
+    const sorted = [...S.heroes].sort((a, b) => heroAtk(b) - heroAtk(a) || heroQualityScore(b) - heroQualityScore(a));
     const cards = sorted.map(h => {
       const d = getClassDef(h.classId), maxHp = heroMaxHp(h), hpPct = Math.round(Math.min(100, h.hp / maxHp * 100));
       const expNeed = heroExpNeed(h.lv), expPct = Math.round(Math.min(100, h.exp / expNeed * 100));
@@ -2483,7 +2705,7 @@
 
       return `<div class="hero-card">
         <div class="cat-info-top">
-          <span class="cat-name"><span class="rar rar-${h.rarity}">${h.rarity}</span>${d.icon} ${h.promoted ? d.advName : d.name} <span style="font-size:10.5px;color:#0284c7;">Lv.${h.lv}</span>${h.apprenticeUid ? `<span style="font-size:9.5px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:4px;">🎓師傅</span>` : h.mentorUid ? `<span style="font-size:9.5px;background:#dcfce7;color:#15803d;padding:0 4px;border-radius:4px;">🌱徒弟</span>` : ""}${(h.lineageGen||1) > 1 ? `<span style="font-size:9.5px;color:#7c3aed;">第${h.lineageGen}代</span>` : ""}</span>
+          <span class="cat-name"><span class="rar rar-${h.rarity}">${h.rarity}</span>${d.icon} ${h.promoted ? d.advName : d.name} <span style="font-size:10.5px;color:#0284c7;">Lv.${h.lv}</span>${isSectLeader(h) ? `<span class="leader-badge">👑幫主</span>` : isSectVice(h) ? `<span class="vice-badge">副幫主</span>` : ""}${h.apprenticeUid ? `<span style="font-size:9.5px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:4px;">🎓師傅</span>` : h.mentorUid ? `<span style="font-size:9.5px;background:#dcfce7;color:#15803d;padding:0 4px;border-radius:4px;">🌱徒弟</span>` : ""}${(h.lineageGen||1) > 1 ? `<span style="font-size:9.5px;color:#7c3aed;">第${h.lineageGen}代</span>` : ""}</span>
           ${stBadge}
         </div>
         ${h.hasSkill ? `<div class="skill-chip">✨ 技能：${d.skill.name}${h.masterySkill ? " 【師門奧義+25%】" : ""}（${d.skill.desc}）</div>` : ""}
@@ -2516,7 +2738,16 @@
       <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">活躍師徒：${activePairs} 對</span></div>
       <div class="muted">每職業最多 5 位師傅（Lv.15+ 按等級排序自動收徒）（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
     </div>`;
-    body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英雄接班！）</div>${cards}`;
+    const sectBoard = `<div class="sect-grid">` + HERO_CLASSES.map(c => {
+      const sc = S.sects[c.id] || { leaderGen: 1, ultTier: 1, peakAtk: 0 };
+      const lh = sc.leaderUid ? S.heroes.find(h => h.uid === sc.leaderUid) : null;
+      return `<div class="sect-box">
+        <div class="s-top"><span>${c.icon} ${c.sectName}</span><span>第${sc.leaderGen}任</span></div>
+        <div>👑 ${lh ? `攻 ${fmtNum(heroAtk(lh))} · ${fmtGearName(lh.gear.weapon)} · ${Math.floor(lh.age||20)}歲` : "待立幫主"}</div>
+        <div class="s-ult">絕學：${c.ult.name}·第${sc.ultTier}重 (峰${fmtNum(sc.peakAtk)})</div>
+      </div>`;
+    }).join("") + `</div>`;
+    body.innerHTML = sectBoard + vaultBanner + `<div class="muted">目前軍團（按攻擊力排名）：<b>${S.heroes.length}/${getHeroCap()}</b> 人${allSixLeadersFighting() ? " ｜ <b style='color:#dc2626;'>🔥 六大派齊聚 +30% 攻！</b>" : ""}</div>${cards}`;
   }
 
   function renderStaffTab(body) {
@@ -2569,9 +2800,10 @@
 
       <div class="card">
         <div class="card-title"><span>🛗 百貨設施升級</span><span class="muted">英雄上限固定 100</span></div>
-        <div style="display:flex;gap:6px;">
-          <button class="mini-btn assign" id="btnUpgElev" ${S.money >= ec ? "" : "disabled"}>🛗 電梯 Lv.${S.elevatorLv} (${fmtMoney(ec)})</button>
-          <button class="mini-btn assign" id="btnUpgAd" ${S.money >= ac ? "" : "disabled"}>📢 廣播 Lv.${S.adLv} (${fmtMoney(ac)})</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;">
+          <button class="mini-btn assign" id="btnUpgElev" ${S.money >= ec ? "" : "disabled"}>🛗 電梯${S.elevatorLv} (${fmtMoney(ec)})</button>
+          <button class="mini-btn assign" id="btnUpgAd" ${S.money >= ac ? "" : "disabled"}>📢 廣播${S.adLv} (${fmtMoney(ac)})</button>
+          <button class="mini-btn assign" id="btnUpgGate" ${S.money >= getGateCost() ? "" : "disabled"}>🧱 城門${S.gateLv||1} (${fmtMoney(getGateCost())})</button>
         </div>
       </div>
 
@@ -2613,6 +2845,7 @@
     body.querySelectorAll("[data-auto-key]").forEach(b => b.onclick = () => { S.auto[b.dataset.autoKey] = !S.auto[b.dataset.autoKey]; renderSidebar(); saveState(); });
     $("#btnUpgElev").onclick = () => upgradeElevator(false);
     $("#btnUpgAd").onclick = () => upgradeAd(false);
+    $("#btnUpgGate").onclick = () => upgradeGate(false);
     $("#btnFever").onclick = () => triggerFever(false);
     $("#btnNewBranch").onclick = () => openNextBranch(false);
     $("#btnManualSave").onclick = () => { saveState(); renderSidebar(); showToast("💾 已儲存進度！"); };
@@ -2867,6 +3100,7 @@
   }
   function upgradeElevator(isAuto = false) { const c = getElevatorCost(); if (S.money < c) return; S.money -= c; S.elevatorLv++; if (!isAuto) sfxCoin(); renderSidebar(); saveState(); }
   function upgradeAd(isAuto = false) { const c = getAdCost(); if (S.money < c) return; S.money -= c; S.adLv++; if (!isAuto) sfxCoin(); renderSidebar(); saveState(); }
+  function upgradeGate(isAuto = false) { const c = getGateCost(); if (S.money < c) return; S.money -= c; S.gateLv = (S.gateLv || 1) + 1; S.gateHp = getMaxGateHp(); if (!isAuto) { sfxCoin(); showToast(`🧱 城門強化至 Lv.${S.gateLv}（最大耐久 ${getMaxGateHp()}）！`); } renderSidebar(); updateHudDom(); saveState(); }
   function upgradeHotelExt(isAuto = false) {
     const c = getHotelExtCost(); if (S.money < c) return;
     S.money -= c; S.hotelExtLv = (S.hotelExtLv || 1) + 1;
