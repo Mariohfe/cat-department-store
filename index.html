@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.20 — 六大門派幫主 × 傳承絕學 × 變異BB大軍</title>
+<title>六貓百貨公司 v1.21 — 法師魔蝕扣最大血 × BB王喪屍病毒</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -548,7 +548,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.20</span>
+          <span style="font-size:11px;color:#b45309;">v1.21</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">攻擊力排名 × 六大門派幫主絕學 × 變異BB</div>
@@ -687,9 +687,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.20";
-  const SAVE_KEY = "cat_dept_store_v1_20";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.21";
+  const SAVE_KEY = "cat_dept_store_v1_21";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -775,7 +775,7 @@
     { id: "pawn",     slot: "pool", name: "戰利品收購行",   icon: "♻️", bg: "linear-gradient(180deg,#dcfce7,#bbf7d0)", props: ["📦","🦴","⚖️"], basePrice: 92,  serviceSec: 1.9, bestCat: "mech",   effect: "sell", relicName: "黃金天平",     effectLabel: "雙倍收購 BB 材料", desc: "只收購打 BB 跌落嘅喪屍材料變雙倍 BB 骨材（絕不收購英雄神裝！）" },
     { id: "magic",    slot: "pool", name: "奧術魔法屋",     icon: "🔮", bg: "linear-gradient(180deg,#f3e8ff,#e9d5ff)", props: ["🔮","📜","🪄"], basePrice: 135, serviceSec: 2.2, bestCat: "black",  effect: "atk",  relicName: "暗月星辰杖",   effectLabel: "魔導神裝＋魔傷",   desc: "高階法杖與元素卷軸，法師牧師最愛掃貨！" },
     { id: "armory",   slot: "pool", name: "城牆軍械庫",     icon: "🏹", bg: "linear-gradient(180deg,#ecfccb,#d9f99d)", props: ["🏹","🎯","💣"], basePrice: 160, serviceSec: 1.9, bestCat: "grey",   effect: "atk",  relicName: "連弩砲台圖",   effectLabel: "每4秒箭雨支援城門", desc: "每 4 秒自動向城門 BB 齊射箭雨協助清怪，並升級英雄武器！" },
-    { id: "alchemy",  slot: "pool", name: "鍊金藥劑實驗室", icon: "⚗️", bg: "linear-gradient(180deg,#ccfbf1,#99f6e4)", props: ["⚗️","🧪","💎"], basePrice: 185, serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "賢者之石",     effectLabel: "高價靈藥＋煉材料", desc: "高價靈藥回血，仲會定期煉成額外 BB 材料！" },
+    { id: "alchemy",  slot: "pool", name: "鍊金藥劑實驗室", icon: "⚗️", bg: "linear-gradient(180deg,#ccfbf1,#99f6e4)", props: ["⚗️","🧪","💎"], basePrice: 185, serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "賢者之石",     effectLabel: "高價靈藥＋煉材料", desc: "高價靈藥＋抗毒疫苗（每星降病毒傷害與時間 10%）並定期煉 BB 材料！" },
     { id: "workshop", slot: "pool", name: "魔導機甲工坊",   icon: "⚙️", bg: "linear-gradient(180deg,#e0f2fe,#bae6fd)", props: ["⚙️","🔧","🤖"], basePrice: 230, serviceSec: 2.1, bestCat: "mech",   effect: "both", relicName: "反應爐核心",   effectLabel: "全套改裝＋自動打造", desc: "改裝武器防具飾品，並自動將材料打造為神裝！" },
     { id: "dojo",     slot: "pool", name: "宗師武道館",     icon: "🎓", bg: "linear-gradient(180deg,#fce7f3,#fbcfe8)", props: ["🎓","🥋","⚔️"], basePrice: 275, serviceSec: 2.1, bestCat: "black",  effect: "both", relicName: "宗師傳承印",   effectLabel: "師徒額外EXP升至35%", desc: "師徒傳承聖地！師傅分俾徒弟嘅額外 EXP 由 20% 提升至 35%！" },
     { id: "spa",      slot: "pool", name: "英雄恢復溫泉",   icon: "♨️", bg: "linear-gradient(180deg,#ffe4e6,#fecdd3)", props: ["♨️","🧴","🌸"], basePrice: 320, serviceSec: 2.3, bestCat: "orange", effect: "heal", relicName: "聖光湧泉石",   effectLabel: "極速滿血＋豪客愛", desc: "打完 BB 浸溫泉，VIP 豪客最捨得消費嘅樓層！" },
@@ -913,7 +913,7 @@
       gold: 40, loot: 1,
       status: "battle", shopFloor: null, bx: d.baseX, stamina: 100,
       atkTimer: 0.25 + Math.random() * 0.4,
-      skillTimer: hasSkill ? (2 + Math.random() * 3) : 99, ultTimer: 5,
+      skillTimer: hasSkill ? (2 + Math.random() * 3) : 99, ultTimer: 5, virus: 0, virusTimer: 0, virusImmune: 0,
       spentTotal: 0, kills: 0
     };
   }
@@ -1148,11 +1148,16 @@
     } else if (h.classId === "archer" || h.classId === "mage") {
       const mult = h.classId === "mage" ? 5.5 : 4.2;
       const dmg = Math.round(power * mult);
-      [...bbs].forEach(b => { b.hp -= dmg; if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
+      [...bbs].forEach(b => {
+        b.hp -= dmg;
+        if (h.classId === "mage") { b.corrode = 5; b.corrodeTimer = 10; } // #2 奧術幫主疊滿 5 層魔蝕！
+        if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
+      });
     } else if (h.classId === "cleric") {
       S.heroes.forEach(ally => {
         ally.hp = heroMaxHp(ally);
         ally.stamina = Math.min(100, (ally.stamina ?? 100) + 50);
+        ally.virus = 0; ally.virusTimer = 0; ally.virusImmune = 6; // #5 聖光幫主全軍淨化＋6秒抗毒！
       });
     }
   }
@@ -1369,7 +1374,7 @@
       m.branchMult = calcBranchMult(m.branchIdx || 0); // 讀檔即刻套用平衡後嘅分店倍率
       m.waveSpawned = Math.min(BB_PER_WAVE, Number.isFinite(p.waveSpawned) ? p.waveSpawned : (m.waveKills || 0));
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.20：攻擊力排名、六大門派幫主強制穿最強神裝＋傳承絕學、變異強敵 BB 來襲！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.21：法師每秒扣 BB 最大血(魔蝕) × BB王病毒每秒扣前排最大血 × 牧師淨化與百貨解毒×2！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1575,7 +1580,7 @@
   const sfxFever = () => [523,659,784,1046].forEach((f,i) => setTimeout(() => playTone(f, 0.11, "sine", 0.035), i*60));
 
   let bbs = [], shoppers = [], nextId = 1;
-  let bbSpawnTimer = 0.5, guestSpawnTimer = 0.9, mechTimer = 0, bankTimer = 0, autoTimer = 0, bossRaidTimer = 0;
+  let bbSpawnTimer = 0.5, guestSpawnTimer = 0.9, mechTimer = 0, bankTimer = 0, dotTimer = 0, autoTimer = 0, bossRaidTimer = 0;
   let elevFloor = 1, elevTarget = 1, elevTimer = 0;
   const earnBuckets = new Array(25).fill(0);
   let bucketIdx = 0, bucketTimer = 0;
@@ -1612,6 +1617,7 @@
     bbs.push({
       id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, atk,
       atkTimer: 0.85, roarTimer: 8, healTimer: 3,
+      corrode: 0, corrodeTimer: 0,
       boss: isBoss, raidBoss: isRaidBoss, variant
     });
   }
@@ -1648,6 +1654,11 @@
 
   function pickFloorForHero(h) {
     const d = getClassDef(h.classId);
+    // #6 中咗病毒優先去鍊金實驗室／補給小舖／溫泉解毒！
+    if ((h.virus || 0) > 0) {
+      const cureFloors = S.floors.filter(f => ["alchemy", "supply", "spa", "theater"].includes(f.typeId));
+      if (cureFloors.length > 0) return cureFloors[Math.floor(Math.random() * cureFloors.length)].floorNum;
+    }
     // 1) 檢查有冇邊層裝備店星級高過英雄目前裝備（可以即刻換更靚裝！）
     const gearNeedFloors = S.floors.filter(f => {
       const eff = getShopDef(f.typeId).effect;
@@ -2026,6 +2037,49 @@
       }
     }
 
+    // v1.21: 每秒結算【法師魔蝕 (🟣扣BB最大血)】與【BB王喪屍病毒 (☣️扣英雄最大血)】！
+    S.heroes.forEach(h => { if ((h.virusImmune || 0) > 0) h.virusImmune = Math.max(0, h.virusImmune - dt); });
+    dotTimer += dt;
+    if (dotTimer >= 1.0) {
+      dotTimer -= 1.0;
+      const activeForDot = S.heroes.filter(h => h.status === "battle");
+      const mageCredit = activeForDot.find(h => h.classId === "mage") || activeForDot[0] || S.heroes[0];
+      // #10 黑貓雙蝕共鳴：每層魔蝕 1.0% -> 最高 1.5%/秒
+      const blackLv = S.staff.black?.lv || 1;
+      const corrodePerStack = Math.min(0.015, 0.01 + (blackLv - 1) * 0.0005);
+      for (let i = bbs.length - 1; i >= 0; i--) {
+        const b = bbs[i];
+        if ((b.corrode || 0) > 0) {
+          b.corrodeTimer = Math.max(0, (b.corrodeTimer || 0) - 1);
+          const rawPct = b.corrode * corrodePerStack;
+          const effPct = b.boss ? Math.min(0.025, rawPct) : rawPct;
+          const dotDmg = Math.max(1, Math.round(b.maxHp * effPct));
+          b.hp -= dotDmg;
+          if (i < 4 || b.boss) spawnBattleFloat(b.x, `🟣-${(effPct * 100).toFixed(1)}%`, "skill");
+          if (b.hp <= 0) {
+            if (mageCredit) handleBBDeath(b, mageCredit, activeForDot);
+            else bbs.splice(i, 1);
+            continue;
+          }
+          if (b.corrodeTimer <= 0) b.corrode = 0;
+        }
+      }
+      // #3/#4/#9 BB 王病毒每秒扣前排英雄 1%/層 最大血量（鍊金實驗室每星減傷 10%）
+      const alchFl = S.floors.find(f => f.typeId === "alchemy");
+      const virusDmgMult = alchFl ? (1 - alchFl.stars * 0.10) : 1.0;
+      for (const h of activeForDot) {
+        if ((h.virus || 0) > 0) {
+          h.virusTimer = Math.max(0, (h.virusTimer || 0) - 1);
+          const vPct = h.virus * 0.01 * virusDmgMult;
+          const vDmg = Math.max(1, Math.round(heroMaxHp(h) * vPct));
+          h.hp = Math.max(1, h.hp - vDmg);
+          spawnBattleFloat(h.bx || 40, `☣️-${(vPct * 100).toFixed(1)}%`, "dmg");
+          if (h.virusTimer <= 0) h.virus = 0;
+          if (h.hp <= heroMaxHp(h) * 0.35) sendHeroToStore(h);
+        }
+      }
+    }
+
     // Bank / Fort / Alchemy periodic floor perks every 5s
     bankTimer += dt;
     if (bankTimer >= 5.0) {
@@ -2191,7 +2245,15 @@
               const cands = activeHeroes.filter(h => (frontHero.bx - (h.bx || 0)) <= 6);
               const th = cands[Math.floor(Math.random() * cands.length)] || frontHero;
               th.hp = Math.max(1, th.hp - Math.max(2, b.atk - Math.floor(heroDef(th) * 0.55)));
-              if (th.hp <= heroMaxHp(th) * 0.32) sendHeroToStore(th);
+              // #3/#4 BB 王／領主傳染喪屍病毒（每秒扣最大血 1%/層，最高 5 層；護盾與免疫可擋！）
+              if (b.boss && (th.virusImmune || 0) <= 0) {
+                const alchFl = S.floors.find(f => f.typeId === "alchemy");
+                const durMult = alchFl ? (1 - alchFl.stars * 0.10) : 1.0;
+                th.virus = Math.min(5, (th.virus || 0) + 1);
+                th.virusTimer = Math.max(4, 12 * durMult);
+                spawnBattleFloat(th.bx || 40, `☣️病毒×${th.virus}`, "skill");
+              }
+              if (th.hp <= heroMaxHp(th) * 0.35 || (th.virus || 0) >= 4) sendHeroToStore(th);
             } else {
               const gateDmg = Math.max(1, Math.round((b.boss ? 14 : 6) / (1 + ((S.gateLv || 1) - 1) * 0.15)));
               S.gateHp = Math.max(0, S.gateHp - gateDmg);
@@ -2237,13 +2299,24 @@
         h.atkTimer = d.atkCd / spdBonus;
         h.stamina = Math.max(0, h.stamina - 1.6);
         if (h.classId === "cleric") {
-          const hurt = activeHeroes.reduce((a, b) => (a.hp / heroMaxHp(a) < b.hp / heroMaxHp(b) ? a : b));
-          if (hurt && hurt.hp < heroMaxHp(hurt)) hurt.hp = Math.min(heroMaxHp(hurt), hurt.hp + Math.round(heroAtk(h) * 0.95));
+          // #5 牧師治療並優先淨化中毒隊友 1 層病毒！
+          const infected = activeHeroes.find(a => (a.virus || 0) > 0);
+          const hurt = infected || activeHeroes.reduce((a, b) => (a.hp / heroMaxHp(a) < b.hp / heroMaxHp(b) ? a : b));
+          if (hurt) {
+            if (hurt.hp < heroMaxHp(hurt)) hurt.hp = Math.min(heroMaxHp(hurt), hurt.hp + Math.round(heroAtk(h) * 0.95));
+            if ((hurt.virus || 0) > 0) hurt.virus--;
+          }
         }
         if (bbs.length > 0) {
           const target = bbs.reduce((a, b) => (a.x < b.x ? a : b));
           const dmg = Math.max(1, heroAtk(h));
           target.hp -= dmg;
+          // #1/#2 法師普攻掛上「魔蝕」（普通法師最高 3 層，每秒扣 BB 1% 最大血！）
+          if (h.classId === "mage") {
+            const cap = isSectLeader(h) ? 5 : 3;
+            target.corrode = Math.min(cap, Math.max(target.corrode || 0, (target.corrode || 0) + 1));
+            target.corrodeTimer = 8;
+          }
           spawnBattleFloat(target.x, "-" + fmtNum(dmg), "dmg");
           if (target.hp <= 0) handleBBDeath(target, h, activeHeroes);
         }
@@ -2314,6 +2387,12 @@
                   S.materials += matGain; h.loot = 0;
                   spawnFloatText(fl.floorNum, `收購BB戰利品 -${fmtMoney(actualPay)} (+${matGain}🦴)`, "buy");
                 }
+              }
+              if ((h.virus || 0) > 0) {
+                h.virus = 0; h.virusTimer = 0;
+                sale = Math.round(sale * 2.0);
+                cls = "vip"; prefix = "💊解毒×2 +";
+                spawnFloatText(fl.floorNum, "💊 注射解毒血清！", "gear");
               }
               if (isSectLeader(h)) { sale = Math.round(sale * 5.0); cls = "vip"; prefix = "👑幫主×5 +"; }
               else if (h.rarity === "SSR") sale = Math.round(sale * 1.6);
@@ -2511,13 +2590,13 @@
         const left = Math.max(4, Math.min(76, (Number.isFinite(h.bx) ? h.bx : d.baseX) + jitterX)).toFixed(1);
         const bottom = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
         const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
-        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
+        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${(h.virus||0) > 0 ? "☣️" : ""}${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
       });
       const bossBbs = bbs.filter(b => b.boss);
       const normBbs = bbs.filter(b => !b.boss).slice(0, 34);
       [...normBbs, ...bossBbs].forEach((b, idx) => {
         const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), bottom = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13);
-        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : "🧟"}</div><div class="unit-name">${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
+        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : "🧟"}</div><div class="unit-name">${(b.corrode||0) > 0 ? "🟣" : ""}${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
       });
       if (bbs.length > 34) {
         bHtml += `<div style="position:absolute;right:8px;top:6px;background:rgba(220,38,38,0.88);color:#fff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;z-index:99;">🧟 場上喪屍潮 ×${bbs.length}</div>`;
@@ -2708,7 +2787,7 @@
           <span class="cat-name"><span class="rar rar-${h.rarity}">${h.rarity}</span>${d.icon} ${h.promoted ? d.advName : d.name} <span style="font-size:10.5px;color:#0284c7;">Lv.${h.lv}</span>${isSectLeader(h) ? `<span class="leader-badge">👑幫主</span>` : isSectVice(h) ? `<span class="vice-badge">副幫主</span>` : ""}${h.apprenticeUid ? `<span style="font-size:9.5px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:4px;">🎓師傅</span>` : h.mentorUid ? `<span style="font-size:9.5px;background:#dcfce7;color:#15803d;padding:0 4px;border-radius:4px;">🌱徒弟</span>` : ""}${(h.lineageGen||1) > 1 ? `<span style="font-size:9.5px;color:#7c3aed;">第${h.lineageGen}代</span>` : ""}</span>
           ${stBadge}
         </div>
-        ${h.hasSkill ? `<div class="skill-chip">✨ 技能：${d.skill.name}${h.masterySkill ? " 【師門奧義+25%】" : ""}（${d.skill.desc}）</div>` : ""}
+        ${(h.virus||0) > 0 ? `<div class="skill-chip" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">☣️ 喪屍病毒 ×${h.virus}層（每秒扣最大血，返店解毒！）</div>` : ""}${h.hasSkill ? `<div class="skill-chip">✨ 技能：${d.skill.name}${h.masterySkill ? " 【師門奧義+25%】" : ""}（${d.skill.desc}）</div>` : ""}
         <div class="hero-bars" style="grid-template-columns:repeat(3,1fr);">
           <div class="bar-mini">HP ${fmtNum(h.hp)}/${fmtNum(maxHp)}<div class="bar-track"><i style="width:${hpPct}%;background:#22c55e;"></i></div></div>
           <div class="bar-mini">⚡體力 ${Math.round(h.stamina ?? 100)}%<div class="bar-track"><i style="width:${Math.round(h.stamina ?? 100)}%;background:#f59e0b;"></i></div></div>
@@ -2954,7 +3033,7 @@
       S.skillCds.black = Math.max(8, 25 - cdRed);
       const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2) * awakenMult);
       const beforeN = bbs.length;
-      bbs.forEach(b => { b.hp -= dmg; spawnBattleFloat(b.x, `🔥-${fmtNum(dmg)}`, "skill"); });
+      bbs.forEach(b => { b.hp -= dmg; b.corrode = Math.max(b.corrode || 0, 3); b.corrodeTimer = 8; spawnBattleFloat(b.x, `🔥-${fmtNum(dmg)}`, "skill"); });
       bbs = bbs.filter(b => b.hp > 0);
       const killedN = beforeN - bbs.length;
       if (killedN > 0) {
