@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.18 — 滿員替換100%繼承裝備與LV/EXP</title>
+<title>六貓百貨公司 v1.19 — 200隻BB大軍 × 每職限5師傅 × 平衡分店倍率</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -539,7 +539,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.18</span>
+          <span style="font-size:11px;color:#b45309;">v1.19</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">前10/各職前2/45歲收徒 × 平滑EXP × 20%衣缽</div>
@@ -678,13 +678,17 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.18";
-  const SAVE_KEY = "cat_dept_store_v1_18";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.19";
+  const SAVE_KEY = "cat_dept_store_v1_19";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
-  const BASE_HERO_CAP = 100;  // v1.17 固定上限 100 英雄
+  const BASE_HERO_CAP = 100;
+  const BB_PER_WAVE = 200;        // v1.19: 每 Wave 200 隻 BB
+  const BB_SPAWN_PER_SEC = 20;    // v1.19: 每秒出現 20 隻 BB
+  const MAX_MASTERS_PER_CLASS = 5;// v1.19: 每個職業最多 5 位師傅
+  const calcBranchMult = idx => +(1 + (idx || 0) * 0.25).toFixed(2); // v1.19: 每多開 1 分店 +25% 收益（唔再指數×2）
   // v1.6: 不限上陣英雄數（所有非購物中嘅英雄全部可同時上陣！）
   const STAR_MULT = [0, 1.0, 1.6, 2.5, 4.0, 6.5];
 
@@ -943,22 +947,29 @@
   }
 
   function getEligibleMasterSet() {
-    const set = new Set();
+    const rawSet = new Set();
     const eligible = S.heroes.filter(h => h.lv >= MENTOR_FLOOR_LV);
-    // #1 全軍團等級最高前 10 名
+    // 候選資格：全隊前 10 / 各職前 2 / Lv.50+ / 45 歲以上老將
     [...eligible].sort((a, b) => b.lv - a.lv || heroQualityScore(b) - heroQualityScore(a))
-      .slice(0, 10).forEach(h => set.add(h.uid));
-    // #2 6 大職業每職業各自前 2 名（保證每個門派都有師傅）
+      .slice(0, 10).forEach(h => rawSet.add(h.uid));
     for (const c of HERO_CLASSES) {
       eligible.filter(h => h.classId === c.id)
         .sort((a, b) => b.lv - a.lv || heroQualityScore(b) - heroQualityScore(a))
-        .slice(0, 2).forEach(h => set.add(h.uid));
+        .slice(0, 2).forEach(h => rawSet.add(h.uid));
     }
-    // #4 等級 >= Lv.50 OR 年齡 >= 45 歲老將
     eligible.forEach(h => {
-      if (h.lv >= MENTOR_MIN_LV || (h.age || 20) >= MENTOR_MIN_AGE) set.add(h.uid);
+      if (h.lv >= MENTOR_MIN_LV || (h.age || 20) >= MENTOR_MIN_AGE) rawSet.add(h.uid);
     });
-    return set;
+    // v1.19: 嚴格限制每個職業最高只有 5 位師傅（取該職業等級最高嘅前 5 名）
+    const cappedSet = new Set();
+    for (const c of HERO_CLASSES) {
+      eligible
+        .filter(h => h.classId === c.id && rawSet.has(h.uid))
+        .sort((a, b) => b.lv - a.lv || heroQualityScore(b) - heroQualityScore(a))
+        .slice(0, MAX_MASTERS_PER_CLASS)
+        .forEach(h => cappedSet.add(h.uid));
+    }
+    return cappedSet;
   }
 
   function syncMentorPairs() {
@@ -1097,7 +1108,7 @@
       branchIdx: 0, branchMult: 1,
       money: 100, totalEarned: 100, totalServed: 0,
       materials: 4, craftedStock: 2, tickets: 2,
-      bbWave: 1, maxWave: 1, bbKills: 0, waveKills: 0, gateHp: 100, retiredCount: 0, heirlooms: { weapon: [], armor: [], acc: [] }, sectGen: { paladin: 1, warrior: 1, assassin: 1, archer: 1, mage: 1, cleric: 1 },
+      bbWave: 1, maxWave: 1, bbKills: 0, waveKills: 0, waveSpawned: 0, gateHp: 100, retiredCount: 0, heirlooms: { weapon: [], armor: [], acc: [] }, sectGen: { paladin: 1, warrior: 1, assassin: 1, archer: 1, mage: 1, cleric: 1 },
       floors: [
         { floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }
       ],
@@ -1218,8 +1229,10 @@
       }
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
+      m.branchMult = calcBranchMult(m.branchIdx || 0); // 讀檔即刻套用平衡後嘅分店倍率
+      m.waveSpawned = Math.min(BB_PER_WAVE, Number.isFinite(p.waveSpawned) ? p.waveSpawned : (m.waveKills || 0));
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.18：滿 100 人自動替換低品質時，100% 完整保留裝備、LV、EXP、金幣與鍛造屬性！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.19：分店改每間 +25%、每職業限最多 5 位師傅、每 Wave 200 隻 BB（每秒 20 隻）！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1424,21 +1437,23 @@
   const getCurrentRatePerSec = () => earnBuckets.reduce((a, b) => a + b, 0) / 5;
 
   function spawnBB() {
-    if (bbs.length >= 5) return;
-    const isRaidBoss = (S.bbWave % 10 === 0 && !bbs.some(b => b.boss));
-    const isMiniBoss = (!isRaidBoss && S.waveKills >= 4 && !bbs.some(b => b.boss));
+    if (S.waveSpawned >= BB_PER_WAVE) return;
+    S.waveSpawned++;
+    const isLastOfWave = (S.waveSpawned === BB_PER_WAVE);
+    const isRaidBoss = (isLastOfWave && S.bbWave % 10 === 0);
+    const isMiniBoss = (isLastOfWave && !isRaidBoss);
     const isBoss = isRaidBoss || isMiniBoss;
     const w = S.bbWave;
-    const hp = Math.round(32 * Math.pow(1.26, w - 1) * (isRaidBoss ? 5.5 : isMiniBoss ? 3.0 : 1));
-    const atk = Math.round((5 + w * 2.1) * (isRaidBoss ? 1.8 : isMiniBoss ? 1.4 : 1));
-    const laneY = isBoss ? 22 : [8, 34, 20][bbs.length % 3];
-    if (isRaidBoss) { bossRaidTimer = 35; showToast(`👹 第 ${w} 波巨型 BB 領主攻城！`); }
-    bbs.push({ id: nextId++, x: 94, laneY, hp, maxHp: hp, atk, atkTimer: 0.9, boss: isBoss, raidBoss: isRaidBoss });
+    const hp = Math.round(28 * Math.pow(1.24, w - 1) * (isRaidBoss ? 8.0 : isMiniBoss ? 4.0 : 1));
+    const atk = Math.round((4 + w * 1.9) * (isRaidBoss ? 1.8 : isMiniBoss ? 1.4 : 1));
+    const laneY = isBoss ? 22 : (6 + (S.waveSpawned * 13) % 42);
+    if (isRaidBoss) { bossRaidTimer = 45; showToast(`👹 第 ${w} 波巨型 BB 領主壓軸登場！`); }
+    bbs.push({ id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, atk, atkTimer: 0.9, boss: isBoss, raidBoss: isRaidBoss });
   }
 
   function spawnBattleFloat(xPct, text, cls) {
     const layer = $("#battleFloats");
-    if (!layer) return;
+    if (!layer || layer.childElementCount >= 18) return;
     const el = document.createElement("div");
     el.className = "b-float " + cls; el.textContent = text;
     el.style.left = xPct + "%"; el.style.bottom = (36 + Math.random() * 26) + "px";
@@ -1699,10 +1714,10 @@
      ========================================================= */
   function handleBBDeath(target, killer, activeHeroes) {
     const w = S.bbWave;
-    const goldGain = Math.round((16 + w * 9) * (target.raidBoss ? 8 : target.boss ? 4 : 1));
+    const goldGain = Math.round((6 + w * 3.5) * (target.raidBoss ? 12 : target.boss ? 6 : 1));
     const arenaMult = S.floors.some(f => f.typeId === "arena") ? 1.4 : 1.0;
-    const expGain = Math.round((16 + w * 8 + w * w * 0.45) * (target.boss ? 3 : 1) * arenaMult);
-    const lootBase = target.raidBoss ? 5 : target.boss ? 3 : (killer.classId === "assassin" || killer.rarity === "SSR" || Math.random() < 0.6 ? 1 : 0);
+    const expGain = Math.round((5 + w * 2.5 + w * w * 0.14) * (target.boss ? 6 : 1) * arenaMult);
+    const lootBase = target.raidBoss ? 8 : target.boss ? 4 : (killer.classId === "assassin" ? (Math.random() < 0.25 ? 1 : 0) : (Math.random() < 0.12 ? 1 : 0));
     const lootDrop = (activeEvent && activeEvent.id === "surge") ? lootBase * 2 : lootBase;
 
     killer.gold += goldGain;
@@ -1754,9 +1769,11 @@
     const idx = bbs.indexOf(target);
     if (idx >= 0) bbs.splice(idx, 1);
 
-    if (target.boss || S.waveKills >= 6) {
+    // v1.19: 清晒該 Wave 全部 200 隻 BB 先過下一波！
+    if (S.waveKills >= BB_PER_WAVE && bbs.length === 0) {
       S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave);
-      S.waveKills = 0; S.gateHp = Math.min(100, S.gateHp + 10);
+      S.waveKills = 0; S.waveSpawned = 0;
+      S.gateHp = Math.min(100, S.gateHp + 15);
     }
     const spendThreshold = 35 + S.bbWave * 16;
     if ((killer.gold >= spendThreshold || killer.loot >= 2) && activeHeroes.length > 2) {
@@ -1854,8 +1871,14 @@
       if (armoryFl && bbs.length > 0) {
         const avgAtk = S.heroes.length > 0 ? S.heroes.reduce((a, h) => a + heroAtk(h), 0) / S.heroes.length : 20;
         const volleyDmg = Math.max(10, Math.round(avgAtk * (0.8 + armoryFl.stars * 0.35)));
+        const beforeA = bbs.length;
         bbs.forEach(b => { b.hp -= volleyDmg; spawnBattleFloat(b.x, `🏹-${fmtNum(volleyDmg)}`, "skill"); });
         bbs = bbs.filter(b => b.hp > 0);
+        const killedA = beforeA - bbs.length;
+        if (killedA > 0) {
+          S.bbKills += killedA; S.waveKills += killedA;
+          if (S.waveKills >= BB_PER_WAVE && bbs.length === 0) { S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave); S.waveKills = 0; S.waveSpawned = 0; }
+        }
       }
     }
 
@@ -1913,8 +1936,13 @@
 
     // 1) BB SIEGE COMBAT
     fillFrontlineFromReserve();
-    bbSpawnTimer -= dt;
-    if (bbSpawnTimer <= 0) { spawnBB(); bbSpawnTimer = Math.max(1.1, 2.5 - S.bbWave * 0.04); }
+    // v1.19: 每秒出現 20 隻 BB，每 Wave 共 200 隻！
+    bbSpawnTimer += dt * BB_SPAWN_PER_SEC;
+    while (bbSpawnTimer >= 1 && S.waveSpawned < BB_PER_WAVE) {
+      bbSpawnTimer -= 1;
+      spawnBB();
+    }
+    if (S.waveSpawned >= BB_PER_WAVE) bbSpawnTimer = 0;
 
     const activeHeroes = S.heroes.filter(h => h.status === "battle");
     const nearestBB = bbs.length > 0 ? bbs.reduce((a, b) => (a.x < b.x ? a : b)) : null;
@@ -1935,7 +1963,7 @@
     if (bossRaidTimer > 0 && bbs.some(b => b.raidBoss)) {
       bossRaidTimer -= dt;
       if (bossRaidTimer <= 0) {
-        bbs = bbs.filter(b => !b.raidBoss); S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.gateHp = 100;
+        bbs = bbs.filter(b => !b.raidBoss); S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = 100;
         showToast("🛡️ BB 領主太強，暫退 1 波整頓裝備！");
       }
     }
@@ -1956,7 +1984,7 @@
               if (th.hp <= heroMaxHp(th) * 0.32) sendHeroToStore(th);
             } else {
               S.gateHp = Math.max(0, S.gateHp - (b.boss ? 12 : 5));
-              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.gateHp = 100; bbs = []; break; }
+              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = 100; bbs = []; break; }
             }
           }
         }
@@ -2218,7 +2246,7 @@
       $("#addFloorIcon").textContent = "🏆";
       $("#addFloorTitle").textContent = "已建成全部 20 層（含 20F 壓軸旗艦）！";
       $("#addFloorSub").textContent = canOpenNextBranch()
-        ? "🎉 已達 Wave 門檻！可立即開下一間主題分店（收益×2）！"
+        ? "🎉 已達 Wave 門檻！可立即開下一間主題分店（每間+25%）！"
         : `全棟 20F 收益 ×1.5！推至 Wave ${getNextBranchReqWave()}（現最高 ${S.maxWave}）解鎖第 ${S.branchIdx + 2} 分店！`;
       $("#addFloorCostBtn").textContent = "20/20F MAX";
       return;
@@ -2265,10 +2293,15 @@
         const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
         bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${h.hasSkill ? "✦" : ""}${d.name}${h.lv}</div></div>`;
       });
-      bbs.forEach((b, idx) => {
+      const bossBbs = bbs.filter(b => b.boss);
+      const normBbs = bbs.filter(b => !b.boss).slice(0, 34);
+      [...normBbs, ...bossBbs].forEach((b, idx) => {
         const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), bottom = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13);
-        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${50-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : "🧟"}</div><div class="unit-name">${b.raidBoss ? "BB領主" : b.boss ? "BB王" : "BB喪屍"}</div></div>`;
+        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : "🧟"}</div><div class="unit-name">${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
       });
+      if (bbs.length > 34) {
+        bHtml += `<div style="position:absolute;right:8px;top:6px;background:rgba(220,38,38,0.88);color:#fff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;z-index:99;">🧟 場上喪屍潮 ×${bbs.length}</div>`;
+      }
       battleEl.innerHTML = bHtml;
     }
   }
@@ -2281,7 +2314,7 @@
     $("#hudCraft").textContent = fmtNum(S.craftedStock);
     $("#hudFloors").textContent = `${S.floors.length}/${MAX_FLOORS}F`;
     $("#hudWave").textContent = "Wave " + S.bbWave;
-    $("#siegeWavePill").textContent = "Wave " + S.bbWave + (bossRaidTimer > 0 ? ` (${Math.ceil(bossRaidTimer)}s)` : "");
+    $("#siegeWavePill").textContent = `Wave ${S.bbWave} (${S.waveKills}/${BB_PER_WAVE})` + (bossRaidTimer > 0 ? ` ${Math.ceil(bossRaidTimer)}s` : "");
     $("#gateHpFill").style.width = S.gateHp + "%";
     $("#gateHpTxt").textContent = Math.round(S.gateHp) + "%";
 
@@ -2481,7 +2514,7 @@
     const sectLine = HERO_CLASSES.map(c => `${c.icon}第${(S.sectGen&&S.sectGen[c.id])||1}代`).join(" ");
     const vaultBanner = `<div class="card" style="background:#fffbeb;border-color:#f59e0b;">
       <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">活躍師徒：${activePairs} 對</span></div>
-      <div class="muted">前10最強／每職前2／Lv.50／45歲老將 自動收徒（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
+      <div class="muted">每職業最多 5 位師傅（Lv.15+ 按等級排序自動收徒）（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
     </div>`;
     body.innerHTML = vaultBanner + `<div class="muted">目前軍團：<b>${S.heroes.length}/${getHeroCap()}</b> 人（不限上陣數；記得持續招募新世代英雄接班！）</div>${cards}`;
   }
@@ -2525,7 +2558,7 @@
         ${mkT("autoRecruit", "🎰 自動招募店長 / 小精靈 / 英雄")}
         ${mkT("autoAssign",  "📍 自動指派店長與小精靈")}
         ${mkT("buildFloors", "🏗️ 自動加建樓層（想自己3選1可關）")}
-        ${mkT("autoBranch",  "🏙️ 滿 20 層自動開新分店（收益×2）")}
+        ${mkT("autoBranch",  "🏙️ 滿 20 層自動開新分店（每間+25%）")}
         ${mkT("upgradeStars","⭐ 自動升星 (1–5★) & 鎮店之寶")}
         ${mkT("autoCraft",   "⚒️ 自動打造神裝 & 自動拍賣")}
         ${mkT("autoSkills",  "🐾 自動放 6 貓天台支援大招")}
@@ -2558,7 +2591,7 @@
         </div>
         <button class="primary-btn green" id="btnNewBranch" ${canOpenNextBranch() ? "" : "disabled"}>
           ${canOpenNextBranch()
-            ? `🏙️ 開設「${BRANCHES[(S.branchIdx + 1) % BRANCHES.length].name}」(收益×${fmtNum(S.branchMult*2)} + 🎫×3)`
+            ? `🏙️ 開設「${BRANCHES[(S.branchIdx + 1) % BRANCHES.length].name}」(收益×${calcBranchMult(S.branchIdx+1)} + 🎫×3)`
             : !isMaxFloors()
             ? `🔒 需先建成 20 層 (${S.floors.length}/20F)`
             : `🔒 需推至 Wave ${getNextBranchReqWave()} 解鎖（現最高 Wave ${S.maxWave}）`}
@@ -2687,8 +2720,14 @@
     if (id === "black") {
       S.skillCds.black = Math.max(8, 25 - cdRed);
       const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2) * awakenMult);
+      const beforeN = bbs.length;
       bbs.forEach(b => { b.hp -= dmg; spawnBattleFloat(b.x, `🔥-${fmtNum(dmg)}`, "skill"); });
       bbs = bbs.filter(b => b.hp > 0);
+      const killedN = beforeN - bbs.length;
+      if (killedN > 0) {
+        S.bbKills += killedN; S.waveKills += killedN;
+        if (S.waveKills >= BB_PER_WAVE && bbs.length === 0) { S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave); S.waveKills = 0; S.waveSpawned = 0; }
+      }
     } else if (id === "orange") {
       S.skillCds.orange = Math.max(8, 25 - cdRed);
       S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40 + awaken * 15); });
@@ -2721,16 +2760,16 @@
       if (!isAuto) showToast(`🔒 需建成 20 層並推過 Wave ${getNextBranchReqWave()} 先可開下一間分店！`);
       return;
     }
-    S.branchIdx++; S.branchMult *= 2;
+    S.branchIdx++; S.branchMult = calcBranchMult(S.branchIdx);
     S.money = Math.round(500 * S.branchMult); // #9 快速起家禮包！
     S.tickets += 3;
     S.floors = [{ floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }];
     S.nextFloorChoices = rollNextFloorChoices(S);
-    S.selectedFloor = 1; S.gateHp = 100; bbs = []; shoppers = [];
+    S.selectedFloor = 1; S.gateHp = 100; S.waveKills = 0; S.waveSpawned = 0; bbs = []; shoppers = [];
     S.heroes.forEach(h => { h.status = "battle"; h.shopFloor = null; h.stamina = 100; h.hp = heroMaxHp(h); });
     if (!isAuto) sfxFever();
     renderTowerStructure(); renderSidebar(); updateHudDom(); saveState();
-    showToast(`${isAuto ? "🤖 滿20層自動開分店！" : "🏙️ "}第 ${S.branchIdx + 1} 間「${BRANCHES[S.branchIdx % BRANCHES.length].name}」開張（永久收益 ×${S.branchMult}）！`);
+    showToast(`${isAuto ? "🤖 滿20層自動開分店！" : "🏙️ "}第 ${S.branchIdx + 1} 間「${BRANCHES[S.branchIdx % BRANCHES.length].name}」開張（分店倍率 ×${S.branchMult}）！`);
   }
 
   function toggleAutoMaster() {
