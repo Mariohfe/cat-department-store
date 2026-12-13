@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.21 — 法師魔蝕扣最大血 × BB王喪屍病毒</title>
+<title>六貓百貨公司 v1.22 — 修復看不到BB卡死Bug</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -548,7 +548,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.21</span>
+          <span style="font-size:11px;color:#b45309;">v1.22</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">攻擊力排名 × 六大門派幫主絕學 × 變異BB</div>
@@ -687,9 +687,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.21";
-  const SAVE_KEY = "cat_dept_store_v1_21";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.22";
+  const SAVE_KEY = "cat_dept_store_v1_22";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -1372,9 +1372,11 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.branchMult = calcBranchMult(m.branchIdx || 0); // 讀檔即刻套用平衡後嘅分店倍率
-      m.waveSpawned = Math.min(BB_PER_WAVE, Number.isFinite(p.waveSpawned) ? p.waveSpawned : (m.waveKills || 0));
+      // v1.22 修復：讀檔時場上 bbs[] 為空，waveSpawned 必須同步為 waveKills（否則重整會卡死 200 唔再出怪！）
+      m.waveKills = Math.min(BB_PER_WAVE - 1, Math.max(0, Number.isFinite(p.waveKills) ? p.waveKills : 0));
+      m.waveSpawned = m.waveKills;
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.21：法師每秒扣 BB 最大血(魔蝕) × BB王病毒每秒扣前排最大血 × 牧師淨化與百貨解毒×2！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.22：修復重整／換波後看不到 BB 嘅卡死 Bug！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -2180,7 +2182,17 @@
 
     // 1) BB SIEGE COMBAT
     fillFrontlineFromReserve();
-    // v1.19: 每秒出現 20 隻 BB，每 Wave 共 200 隻！
+    // v1.22 防卡死自癒：場上冇 BB 時，夠 200 殺即進下一波，否則同步 waveSpawned 繼續出剩餘 BB！
+    if (bbs.length === 0 && S.waveSpawned >= BB_PER_WAVE) {
+      if (S.waveKills >= BB_PER_WAVE) {
+        S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave);
+        S.waveKills = 0; S.waveSpawned = 0;
+        S.gateHp = Math.min(getMaxGateHp(), S.gateHp + 15);
+      } else {
+        S.waveSpawned = Math.max(0, S.waveKills);
+      }
+    }
+    // 每秒出現 20 隻 BB，每 Wave 共 200 隻！
     bbSpawnTimer += dt * BB_SPAWN_PER_SEC;
     while (bbSpawnTimer >= 1 && S.waveSpawned < BB_PER_WAVE) {
       bbSpawnTimer -= 1;
@@ -3050,7 +3062,10 @@
     } else if (id === "iron") {
       S.skillCds.iron = Math.max(10, 30 - cdRed);
       const dmg = Math.round(145 * Math.pow(1.25, S.bbWave - 1) * awakenMult);
-      if (bbs[0]) { bbs[0].hp -= dmg; spawnBattleFloat(bbs[0].x, `🦾-${fmtNum(dmg)}`, "skill"); }
+      if (bbs[0]) {
+        bbs[0].hp -= dmg; spawnBattleFloat(bbs[0].x, `🦾-${fmtNum(dmg)}`, "skill");
+        if (bbs[0].hp <= 0) { bbs.shift(); S.bbKills++; S.waveKills++; }
+      }
       S.feverCharge = Math.min(100, S.feverCharge + 35 + awaken * 10);
     }
     if (!isAuto) updateHudDom();
