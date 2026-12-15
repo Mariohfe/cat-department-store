@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.22 — 修復看不到BB卡死Bug</title>
+<title>六貓百貨公司 v1.23 — Liquid Metal 液態金屬旗艦版</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -537,9 +537,331 @@
     .floor-row { height: 100px; }
     .brand-sub { display: none; }
   }
+
+  /* =========================================================
+     v1.23 LIQUID METAL THEME (ALL 10 UI/UX & BUILDING UPGRADES)
+     ========================================================= */
+  @keyframes liquidSheen {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes mercuryPulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255,255,255,0.55); }
+    50% { box-shadow: 0 0 22px rgba(147, 197, 253, 0.65), inset 0 1px 0 rgba(255,255,255,0.85); }
+  }
+  @keyframes ultFlash {
+    0% { box-shadow: inset 0 0 0 2px #fde047, 0 0 28px rgba(250, 204, 21, 0.75); }
+    100% { box-shadow: inset 0 0 0 0 transparent, 0 10px 26px rgba(0,0,0,0.45); }
+  }
+
+  body.theme-liquid {
+    background: #070b14;
+    color: #f1f5f9;
+  }
+
+  /* #1 Liquid Chrome Top HUD */
+  body.theme-liquid .hud {
+    background: linear-gradient(180deg, #171e2e 0%, #0c111d 100%);
+    border-bottom: 1.5px solid rgba(203, 213, 225, 0.28);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  body.theme-liquid .brand-badge {
+    background: linear-gradient(135deg, #f8fafc 0%, #94a3b8 45%, #e2e8f0 70%, #475569 100%);
+    box-shadow: 0 0 14px rgba(226, 232, 240, 0.35), inset 0 1px 1px #fff;
+  }
+  body.theme-liquid .brand-title { color: #f8fafc; text-shadow: 0 1px 8px rgba(148, 163, 184, 0.35); }
+  body.theme-liquid .brand-sub { color: #94a3b8; }
+  body.theme-liquid .rank-pill {
+    background: linear-gradient(135deg, #c084fc, #6366f1, #38bdf8);
+    box-shadow: 0 0 10px rgba(129, 140, 248, 0.45);
+  }
+  body.theme-liquid .stat-pill {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.95) 100%);
+    border: 1px solid rgba(226, 232, 240, 0.28);
+    color: #f1f5f9;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 3px 10px rgba(0,0,0,0.35);
+  }
+  body.theme-liquid .stat-pill .lbl { color: #94a3b8; }
+  body.theme-liquid .stat-pill.money {
+    background: linear-gradient(135deg, rgba(66, 46, 12, 0.92), rgba(28, 22, 14, 0.96));
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+  }
+  body.theme-liquid .stat-pill.mat {
+    background: linear-gradient(135deg, rgba(16, 48, 38, 0.92), rgba(11, 24, 22, 0.96));
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+  }
+  body.theme-liquid .stat-pill.wave {
+    background: linear-gradient(135deg, rgba(69, 18, 26, 0.92), rgba(28, 12, 18, 0.96));
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+  }
+
+  /* #2 Liquid Mercury Buttons & Specular Sheen */
+  body.theme-liquid .btn-chip {
+    background: linear-gradient(180deg, #273247 0%, #141b29 100%);
+    border: 1px solid rgba(226, 232, 240, 0.32);
+    color: #e2e8f0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 8px rgba(0,0,0,0.35);
+    transition: transform 0.12s, box-shadow 0.2s, filter 0.15s;
+  }
+  body.theme-liquid .btn-chip:hover { filter: brightness(1.16); }
+  body.theme-liquid .btn-chip:active { transform: scale(0.95); }
+  body.theme-liquid .btn-chip.active {
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+    border-color: #bae6fd; color: #fff;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  body.theme-liquid .btn-chip.auto-on {
+    background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+    border-color: #a7f3d0; color: #fff;
+    animation: mercuryPulse 2.4s ease-in-out infinite;
+  }
+
+  /* #9 Liquid Metal Branch Skylines */
+  body.theme-liquid .tower-viewport {
+    background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 50%, #070b14 100%);
+  }
+  body.theme-liquid .tower-viewport.branch-snow {
+    background: radial-gradient(circle at 50% 0%, #1e3a5f 0%, #0f2540 50%, #070d19 100%);
+  }
+  body.theme-liquid .tower-viewport.branch-desert {
+    background: radial-gradient(circle at 50% 0%, #5c2c0c 0%, #2b1508 55%, #0e0906 100%);
+  }
+  body.theme-liquid .tower-viewport.branch-star {
+    background: radial-gradient(circle at 50% 0%, #3b0764 0%, #1e1b4b 50%, #05030d 100%);
+  }
+  body.theme-liquid .tower-viewport.fever-bg {
+    background: radial-gradient(circle at 50% 0%, #7c2d12 0%, #4c0519 52%, #0f0714 100%) !important;
+  }
+
+  /* #6 Sculpted Liquid-Metal Skyscraper Facade */
+  body.theme-liquid .add-floor-card {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.94));
+    border: 2px dashed rgba(148, 163, 184, 0.55);
+    color: #f1f5f9;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  body.theme-liquid .add-floor-card.maxed {
+    border-style: solid; border-color: #fbbf24;
+    background: linear-gradient(135deg, rgba(66, 46, 12, 0.92), rgba(24, 18, 10, 0.95));
+  }
+  body.theme-liquid .add-floor-sub { color: #94a3b8; }
+  body.theme-liquid .add-floor-btn {
+    background: linear-gradient(180deg, #f8fafc 0%, #94a3b8 55%, #cbd5e1 100%);
+    color: #0f172a; box-shadow: 0 3px 0 #475569, 0 0 12px rgba(226, 232, 240, 0.35);
+  }
+  body.theme-liquid .building-roof {
+    background: linear-gradient(180deg, #475569 0%, #1e293b 48%, #0f172a 100%);
+    border: 2.5px solid #94a3b8; border-bottom: none;
+    color: #f8fafc;
+    box-shadow: 0 -6px 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  body.theme-liquid .building-shell {
+    background: #0f172a;
+    border-left: 3.5px solid #94a3b8; border-right: 3.5px solid #94a3b8;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 28px rgba(148, 163, 184, 0.16);
+  }
+
+  /* #7 Transparent Maglev Liquid-Mercury Elevator */
+  body.theme-liquid .elevator-shaft {
+    background: linear-gradient(90deg, rgba(15,23,42,0.95), rgba(51,65,85,0.55), rgba(15,23,42,0.95));
+    border-right: 2px solid rgba(148, 163, 184, 0.5);
+  }
+  body.theme-liquid .elevator-cable {
+    background: linear-gradient(180deg, rgba(56,189,248,0.15), rgba(56,189,248,0.7), rgba(56,189,248,0.15));
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  }
+  body.theme-liquid .elevator-car {
+    background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%);
+    border: 1.5px solid #e2e8f0; border-radius: 12px;
+    color: #0f172a;
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.55), inset 0 1px 2px #fff;
+  }
+
+  /* #8 1★ -> 5★ Metallic Floor Material Evolution */
+  body.theme-liquid .floor-row {
+    border-bottom: 3px solid #64748b;
+  }
+  body.theme-liquid .floor-row.selected {
+    box-shadow: inset 0 0 0 2.5px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.35);
+  }
+  body.theme-liquid .floor-bg { opacity: 0.24; }
+  body.theme-liquid .floor-row.star-1 { background: linear-gradient(180deg, #1e293b 0%, #151d2b 100%); }
+  body.theme-liquid .floor-row.star-2 { background: linear-gradient(135deg, #273449 0%, #1b2436 55%, #334155 100%); }
+  body.theme-liquid .floor-row.star-3 { background: linear-gradient(135deg, #172a45 0%, #1e3a5f 50%, #0f1f38 100%); border-bottom-color: #38bdf8; }
+  body.theme-liquid .floor-row.star-4 { background: linear-gradient(135deg, #2b1947 0%, #1e1b4b 50%, #3b1c63 100%); border-bottom-color: #c084fc; }
+  body.theme-liquid .floor-row.star-5 {
+    background: linear-gradient(115deg, #2d210b 0%, #5c3e0d 35%, #241907 65%, #4a3109 100%);
+    background-size: 220% 100%;
+    animation: liquidSheen 8s linear infinite;
+    border-bottom-color: #fbbf24;
+  }
+  body.theme-liquid .floor-header {
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.78));
+    border-bottom: 1px solid rgba(226, 232, 240, 0.16);
+    color: #f8fafc;
+  }
+  body.theme-liquid .floor-num {
+    background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #0f172a;
+  }
+  body.theme-liquid .floor-name { color: #f8fafc; }
+  body.theme-liquid .floor-meta { color: #cbd5e1; }
+  body.theme-liquid .floor-ground {
+    background: linear-gradient(180deg, rgba(148, 163, 184, 0.18), rgba(15, 23, 42, 0.65));
+    border-top: 1px solid rgba(226, 232, 240, 0.25);
+  }
+  body.theme-liquid .prop-base {
+    background: linear-gradient(180deg, #94a3b8, #334155);
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  body.theme-liquid .counter-desk {
+    background: linear-gradient(180deg, #cbd5e1 0%, #64748b 50%, #334155 100%);
+    border: 1px solid #f1f5f9; color: #0f172a; font-weight: 900;
+  }
+  body.theme-liquid .street-plaza {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border-color: #94a3b8; color: #e2e8f0;
+  }
+  body.theme-liquid #plazaInfo { color: #cbd5e1 !important; }
+  body.theme-liquid .event-strip {
+    background: linear-gradient(90deg, #0b1120, #172033, #0b1120);
+    border-color: #94a3b8;
+  }
+
+  /* #10 Liquid Titanium Energy City Gate & Ultimate Shockwave */
+  body.theme-liquid .siege-arena {
+    background: linear-gradient(180deg, #0b1120 0%, #162033 52%, #1a1f2c 52%, #0c1018 100%);
+    border: 3.5px solid #94a3b8;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  }
+  body.theme-liquid .siege-arena.ult-shock { animation: ultFlash 0.9s ease-out; }
+  body.theme-liquid .gate-arch {
+    background: linear-gradient(180deg, #e2e8f0 0%, #64748b 45%, #cbd5e1 75%, #334155 100%);
+    border-right: 3px solid #38bdf8;
+    box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.5), 4px 0 16px rgba(56, 189, 248, 0.35);
+  }
+  body.theme-liquid .gate-label { color: #0f172a; }
+
+  /* #3 Dark Frosted Liquid Glass Sidebar, Tabs, Cards & Electroplated Badges */
+  body.theme-liquid .sidebar {
+    background: linear-gradient(180deg, #0f1523 0%, #090d16 100%);
+    border-left: 1.5px solid rgba(148, 163, 184, 0.3);
+  }
+  body.theme-liquid .tabs {
+    background: #0b101b; border-bottom: 1.5px solid rgba(148, 163, 184, 0.22);
+  }
+  body.theme-liquid .tab-btn { color: #94a3b8; }
+  body.theme-liquid .tab-btn.active {
+    color: #f8fafc; background: rgba(30, 41, 59, 0.72); border-bottom-color: #38bdf8;
+  }
+  body.theme-liquid .card,
+  body.theme-liquid .hero-card,
+  body.theme-liquid .cat-card {
+    background: linear-gradient(160deg, rgba(24, 33, 52, 0.9) 0%, rgba(13, 19, 32, 0.94) 100%);
+    border: 1px solid rgba(203, 213, 225, 0.22);
+    color: #f1f5f9;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 14px rgba(0,0,0,0.32);
+  }
+  body.theme-liquid .muted { color: #94a3b8; }
+  body.theme-liquid .kv,
+  body.theme-liquid .hero-stats-line,
+  body.theme-liquid .cat-avatar {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    color: #e2e8f0;
+  }
+  body.theme-liquid .sect-box {
+    background: linear-gradient(135deg, rgba(45, 34, 14, 0.9), rgba(20, 24, 38, 0.94));
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #f8fafc;
+  }
+  body.theme-liquid .sect-box .s-top { color: #fde68a; }
+  body.theme-liquid .sect-box .s-ult { color: #c4b5fd; }
+  body.theme-liquid .cat-pick-btn {
+    background: rgba(15, 23, 42, 0.85); border-color: rgba(148, 163, 184, 0.25); color: #f1f5f9;
+  }
+  body.theme-liquid .cat-pick-btn.assigned-here {
+    background: rgba(30, 58, 138, 0.45); border-color: #38bdf8;
+  }
+  body.theme-liquid .mini-btn {
+    background: linear-gradient(180deg, #273247, #161e2e);
+    border-color: rgba(203, 213, 225, 0.3); color: #f1f5f9;
+  }
+  body.theme-liquid .mini-btn.assign {
+    background: linear-gradient(180deg, #3b2f14, #211909);
+    border-color: rgba(251, 191, 36, 0.55); color: #fde68a;
+  }
+  body.theme-liquid .switch-btn {
+    background: #1e293b; border-color: #475569; color: #94a3b8;
+  }
+  body.theme-liquid .switch-btn.on {
+    background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; color: #fff;
+  }
+  body.theme-liquid .primary-btn {
+    background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 50%, #cbd5e1 100%);
+    color: #0f172a; box-shadow: 0 3px 0 #475569, inset 0 1px 0 #fff;
+  }
+  body.theme-liquid .primary-btn.green {
+    background: linear-gradient(135deg, #34d399, #059669); color: #fff; box-shadow: 0 3px 0 #065f46;
+  }
+  body.theme-liquid .primary-btn.purple {
+    background: linear-gradient(135deg, #a78bfa, #6d28d9); color: #fff; box-shadow: 0 3px 0 #4c1d95;
+  }
+  body.theme-liquid .primary-btn.fever {
+    background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; box-shadow: 0 3px 0 #881337;
+  }
+  body.theme-liquid .primary-btn:disabled {
+    background: #1e293b; color: #475569; box-shadow: none;
+  }
+  body.theme-liquid .modal {
+    background: linear-gradient(160deg, #151c2c, #0b101b);
+    border-color: rgba(203, 213, 225, 0.35); color: #f8fafc;
+  }
+  body.theme-liquid .shop-choice {
+    background: rgba(24, 33, 52, 0.9); border-color: rgba(148, 163, 184, 0.28); color: #f1f5f9;
+  }
+  body.theme-liquid .shop-choice:hover { border-color: #38bdf8; background: rgba(30, 58, 138, 0.35); }
+  body.theme-liquid .close-btn { background: #1e293b; color: #f1f5f9; }
+
+  /* Electroplated Mythic Gear & #4 Liquid Mercury Progress Bars */
+  body.theme-liquid .g-t1 { background: #1e293b; border-color: #64748b; color: #cbd5e1; }
+  body.theme-liquid .g-t2 { background: #0f291e; border-color: #34d399; color: #6ee7b7; }
+  body.theme-liquid .g-t3 { background: #0c253a; border-color: #38bdf8; color: #7dd3fc; }
+  body.theme-liquid .g-t4 { background: #26143d; border-color: #c084fc; color: #e9d5ff; }
+  body.theme-liquid .g-t5 { background: #33220a; border-color: #fbbf24; color: #fde68a; }
+  body.theme-liquid .g-t6 { background: #3b1117; border-color: #fb7185; color: #fecdd3; }
+  body.theme-liquid .g-t7 {
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #fbbf24, #38bdf8);
+    background-size: 220% 100%; animation: liquidSheen 4s linear infinite;
+    border-color: #fff; color: #0f172a; font-weight: 900;
+  }
+  body.theme-liquid .bar-track,
+  body.theme-liquid .fever-bar-wrap,
+  body.theme-liquid .gate-hp-bar {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(203, 213, 225, 0.25);
+  }
+  body.theme-liquid .fever-bar-fill {
+    background: linear-gradient(90deg, #38bdf8, #f59e0b, #fb7185, #38bdf8);
+    background-size: 200% 100%; animation: liquidSheen 2.5s linear infinite;
+  }
+  body.theme-liquid .toast {
+    background: linear-gradient(135deg, rgba(24, 33, 52, 0.96), rgba(11, 16, 27, 0.96));
+    border: 1px solid rgba(203, 213, 225, 0.35); color: #f8fafc;
+  }
+  body.theme-liquid .float-coin {
+    color: #4ade80; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+  body.theme-liquid .float-coin.vip { color: #fde047; }
+  body.theme-liquid .float-coin.crit { color: #c084fc; }
+  body.theme-liquid .float-coin.gear { color: #38bdf8; }
+  body.theme-liquid .float-coin.buy { color: #fb7185; }
+
 </style>
 </head>
-<body>
+<body class="theme-liquid">
 <div class="app">
   <!-- TOP HUD -->
   <header class="hud">
@@ -548,7 +870,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.22</span>
+          <span style="font-size:11px;color:#b45309;">v1.23</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">攻擊力排名 × 六大門派幫主絕學 × 變異BB</div>
@@ -571,6 +893,7 @@
       <button class="btn-chip auto-on" id="btnAuto">🤖 全自動: 開</button>
       <button class="btn-chip" id="btnSpeed">⚡ 1×</button>
       <button class="btn-chip" id="btnPause">⏸️</button>
+      <button class="btn-chip" id="btnTheme" title="切換液態金屬 / 暖木經典主題">🪞</button>
       <button class="btn-chip" id="btnSound">🔊</button>
     </div>
   </header>
@@ -687,9 +1010,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.22";
-  const SAVE_KEY = "cat_dept_store_v1_22";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.23";
+  const SAVE_KEY = "cat_dept_store_v1_23";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -1128,6 +1451,8 @@
 
     ultBannerMsg = `👑 ${d.sectName}幫主施展【${d.ult.name}・第${sect.ultTier}重】！`;
     ultBannerLeft = 3.5;
+    const arena = document.querySelector(".siege-arena");
+    if (arena) { arena.classList.remove("ult-shock"); void arena.offsetWidth; arena.classList.add("ult-shock"); }
     spawnBattleFloat(h.bx || d.baseX, `👑【${d.ult.name}】`, "skill");
 
     if (h.classId === "paladin") {
@@ -1284,7 +1609,7 @@
         autoFever: true,
         autoBranch: true
       },
-      speed: 1, paused: false, soundOn: true,
+      speed: 1, paused: false, soundOn: true, theme: "liquid",
       selectedFloor: 1, activeTab: "floor", lastSavedAt: Date.now()
     };
     st.nextFloorChoices = rollNextFloorChoices(st);
@@ -1376,7 +1701,7 @@
       m.waveKills = Math.min(BB_PER_WAVE - 1, Math.max(0, Number.isFinite(p.waveKills) ? p.waveKills : 0));
       m.waveSpawned = m.waveKills;
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.22：修復重整／換波後看不到 BB 嘅卡死 Bug！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.23：全新 Liquid Metal 液態金屬 UI/UX 與建築外觀（右上角可隨時切換暖木經典）！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -2514,7 +2839,7 @@
       const shop = getShopDef(fl.typeId), st = fl.catId ? getStaffDef(fl.catId) : null, sp = fl.assistantId ? getSpiritDef(fl.assistantId) : null;
       const best = isStaffBestMatch(fl, fl.catId), combo = getFloorCombo(fl), bond = hasPartnerBond(fl), isMax = fl.stars >= MAX_FLOOR_STARS;
       const row = document.createElement("div");
-      row.className = "floor-row" + (S.selectedFloor === fl.floorNum ? " selected" : "") + (justBuilt === fl.floorNum ? " just-built" : "");
+      row.className = "floor-row star-" + Math.min(5, Math.max(1, fl.stars)) + (S.selectedFloor === fl.floorNum ? " selected" : "") + (justBuilt === fl.floorNum ? " just-built" : "");
       row.dataset.floor = fl.floorNum;
       row.onclick = () => selectFloor(fl.floorNum);
 
@@ -2825,7 +3150,7 @@
     const topC = hv.acc[0]    ? fmtGearName(hv.acc[0])    : "無";
     const activePairs = S.heroes.filter(h => h.apprenticeUid).length;
     const sectLine = HERO_CLASSES.map(c => `${c.icon}第${(S.sectGen&&S.sectGen[c.id])||1}代`).join(" ");
-    const vaultBanner = `<div class="card" style="background:#fffbeb;border-color:#f59e0b;">
+    const vaultBanner = `<div class="card" style="border-color:#f59e0b;">
       <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">活躍師徒：${activePairs} 對</span></div>
       <div class="muted">每職業最多 5 位師傅（Lv.15+ 按等級排序自動收徒）（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
     </div>`;
@@ -3260,6 +3585,18 @@
     };
     $("#btnPause").onclick = () => { S.paused = !S.paused; updateHudDom(); };
     $("#btnSound").onclick = () => { S.soundOn = !S.soundOn; updateHudDom(); saveState(); };
+    function applyTheme() {
+      const isLiq = (S.theme || "liquid") === "liquid";
+      document.body.classList.toggle("theme-liquid", isLiq);
+      const tb = $("#btnTheme");
+      if (tb) tb.textContent = isLiq ? "🪞" : "☀️";
+    }
+    $("#btnTheme").onclick = () => {
+      S.theme = (S.theme || "liquid") === "liquid" ? "classic" : "liquid";
+      applyTheme(); saveState();
+      showToast(S.theme === "liquid" ? "🪞 已切換為 Liquid Metal 液態金屬主題" : "☀️ 已切換為暖木經典主題");
+    };
+    applyTheme();
     $("#addFloorBanner").onclick = openBuildModal;
     $("#modalClose").onclick = () => $("#buildModal").classList.remove("open");
     $("#buildModal").onclick = e => { if (e.target === $("#buildModal")) $("#buildModal").classList.remove("open"); };
