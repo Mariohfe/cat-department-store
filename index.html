@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.23 — Liquid Metal 液態金屬旗艦版</title>
+<title>六貓百貨公司 v1.24 — 休眠激戰模式 × 華麗戰鬥特效 × 英雄面板</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -859,10 +859,156 @@
   body.theme-liquid .float-coin.gear { color: #38bdf8; }
   body.theme-liquid .float-coin.buy { color: #fb7185; }
 
+
+  /* =========================================================
+     v1.24 SLEEP BATTLE MODE (休眠激戰模式)
+     ========================================================= */
+  @keyframes camShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -2px); }
+    60% { transform: translate(-3px, -1px); }
+    80% { transform: translate(3px, 2px); }
+  }
+  @keyframes warnPulse {
+    0%, 100% { opacity: 0.72; }
+    50% { opacity: 1; }
+  }
+
+  .sleep-topbar { display: none; }
+  .sleep-hero-dock { display: none; }
+  .rampart-cats { display: none; }
+  .boss-warn-bar { display: none; }
+  .fx-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 5; display: none;
+  }
+  .sleep-lock-veil {
+    display: none; position: fixed; inset: 0; z-index: 80;
+    background: rgba(5, 8, 15, 0.25); pointer-events: auto;
+    align-items: flex-end; justify-content: flex-end; padding: 16px;
+  }
+  .sleep-lock-veil.locked { display: flex; }
+
+  body.sleep-mode { background: #050811 !important; }
+  body.sleep-mode .hud,
+  body.sleep-mode .rooftop-zone,
+  body.sleep-mode .building-roof,
+  body.sleep-mode .building-shell,
+  body.sleep-mode .street-plaza,
+  body.sleep-mode .sidebar { display: none !important; }
+
+  body.sleep-mode .sleep-topbar {
+    display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 6px 10px; padding: 7px 12px;
+    background: linear-gradient(180deg, #111827 0%, #070b14 100%);
+    border-bottom: 1.5px solid rgba(148, 163, 184, 0.3);
+    color: #f1f5f9; z-index: 30; font-size: 12px; font-weight: 800;
+  }
+  body.sleep-mode .sleep-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  body.sleep-mode .sleep-pill {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(203, 213, 225, 0.25);
+    border-radius: 999px; padding: 3px 9px; font-variant-numeric: tabular-nums;
+  }
+  body.sleep-mode .main {
+    display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden;
+  }
+  body.sleep-mode .tower-viewport {
+    flex: 0 0 auto; padding: 0 !important; overflow: visible !important; background: #050811 !important;
+  }
+  body.sleep-mode .tower-wrap { max-width: 100% !important; margin-top: 0 !important; }
+  body.sleep-mode .event-strip {
+    border-left: none; border-right: none; padding: 5px 12px;
+    background: linear-gradient(90deg, #090e1a, #172033, #090e1a);
+  }
+  body.sleep-mode .siege-arena {
+    border-left: none; border-right: none; border-radius: 0;
+    border-top: 2px solid rgba(148, 163, 184, 0.45);
+    border-bottom: 2px solid rgba(148, 163, 184, 0.45);
+    background: radial-gradient(ellipse at 50% 0%, #1e293b 0%, #0c1324 52%, #181c28 52%, #090d16 100%);
+  }
+  body.sleep-mode .siege-arena.weather-boss {
+    background: radial-gradient(ellipse at 50% 0%, #7f1d1d 0%, #2a0a14 52%, #1c1418 52%, #0a0608 100%);
+  }
+  body.sleep-mode .siege-arena.weather-fever {
+    background: radial-gradient(ellipse at 50% 0%, #92400e 0%, #3b1708 52%, #24180d 52%, #0d0804 100%);
+  }
+  body.sleep-mode .siege-arena.cam-shake { animation: camShake 0.38s ease-out; }
+  body.sleep-mode .battle-field {
+    height: clamp(240px, 38vh, 340px) !important;
+  }
+  body.sleep-mode .fx-canvas { display: block; }
+  body.sleep-mode .gate-arch { width: 54px; }
+  body.sleep-mode .battle-zones,
+  body.sleep-mode .battle-entities,
+  body.sleep-mode .battle-floats { inset: 0 0 0 54px; }
+
+  /* #6 城牆天台 6 貓指揮炮台 */
+  body.sleep-mode .rampart-cats {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+    position: absolute; left: 3px; top: 6px; bottom: 24px; width: 48px; z-index: 7; pointer-events: none;
+  }
+  body.sleep-mode .rcat {
+    width: 34px; height: 34px; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.65));
+    animation: catBob 1.6s ease-in-out infinite;
+  }
+  body.sleep-mode .rcat:nth-child(2n) { animation-delay: 0.4s; }
+  body.sleep-mode .rcat svg { width: 100%; height: 100%; }
+
+  /* #4 領主降臨警示條 */
+  body.sleep-mode .boss-warn-bar.active {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    position: absolute; top: 6px; left: 60px; right: 10px; z-index: 12;
+    background: linear-gradient(90deg, rgba(185,28,28,0.92), rgba(220,38,38,0.95), rgba(185,28,28,0.92));
+    border: 1px solid #fecaca; color: #fff; font-size: 12px; font-weight: 900;
+    padding: 4px 12px; border-radius: 999px; letter-spacing: 0.06em;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+    animation: warnPulse 1s ease-in-out infinite; pointer-events: none;
+  }
+
+  /* #5 & #7 休眠底部英雄面板與門派 DPS 條 */
+  body.sleep-mode .sleep-hero-dock {
+    display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden;
+    background: linear-gradient(180deg, #0b1120 0%, #060913 100%);
+    color: #f1f5f9;
+  }
+  .sleep-dock-head {
+    flex: 0 0 auto; padding: 8px 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .dps-bar-row { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #1e293b; border: 1px solid rgba(255,255,255,0.16); }
+  .dps-seg { height: 100%; transition: width 0.35s ease; }
+  .dps-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 10.5px; font-weight: 800; color: #cbd5e1; }
+  .sleep-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .sleep-filter-btns { display: flex; gap: 5px; }
+  .sleep-dock-body {
+    flex: 1 1 auto; overflow-y: auto; padding: 10px 12px 18px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sleep-heroes-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px;
+  }
+
 </style>
 </head>
 <body class="theme-liquid">
 <div class="app">
+  <!-- v1.24 SLEEP MODE MINIMAL TOP BAR (#9) -->
+  <div class="sleep-topbar" id="sleepTopbar">
+    <div class="sleep-stats">
+      <span class="sleep-pill" style="border-color:#fbbf24;color:#fde68a;">💰 <span id="slMoney">$0</span></span>
+      <span class="sleep-pill">📈 <span id="slRate">$0/s</span></span>
+      <span class="sleep-pill">🏢 <span id="slFloors">1/20F</span></span>
+      <span class="sleep-pill" style="border-color:#f87171;color:#fecaca;">🌊 <span id="slWave">Wave 1</span></span>
+      <span class="sleep-pill" style="color:#7dd3fc;">⏱️ <span id="slTimer">00:00</span></span>
+    </div>
+    <div class="hud-controls">
+      <button class="btn-chip" id="btnSlSpeed">⚡ 1×</button>
+      <button class="btn-chip" id="btnSlLock" title="鎖屏防誤觸">🔒 鎖屏</button>
+      <button class="btn-chip active" id="btnExitSleep">☀️ 返回百貨</button>
+    </div>
+  </div>
+
   <!-- TOP HUD -->
   <header class="hud">
     <div class="brand">
@@ -870,7 +1016,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.23</span>
+          <span style="font-size:11px;color:#b45309;">v1.24</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">攻擊力排名 × 六大門派幫主絕學 × 變異BB</div>
@@ -893,6 +1039,7 @@
       <button class="btn-chip auto-on" id="btnAuto">🤖 全自動: 開</button>
       <button class="btn-chip" id="btnSpeed">⚡ 1×</button>
       <button class="btn-chip" id="btnPause">⏸️</button>
+      <button class="btn-chip" id="btnSleep" title="進入休眠激戰模式（只睇超大華麗戰場＋英雄面板）">🌙 休眠</button>
       <button class="btn-chip" id="btnTheme" title="切換液態金屬 / 暖木經典主題">🪞</button>
       <button class="btn-chip" id="btnSound">🔊</button>
     </div>
@@ -966,6 +1113,9 @@
           </div>
           <div class="battle-field">
             <div class="gate-arch"><span>🛡️</span><span class="gate-label">城門</span></div>
+            <div class="rampart-cats" id="rampartCats"></div>
+            <div class="boss-warn-bar" id="bossWarnBar">⚠️ WARNING：巨型 BB 領主降臨攻城！</div>
+            <canvas class="fx-canvas" id="fxCanvas"></canvas>
             <div class="battle-zones">
               <div class="b-zone">後排</div>
               <div class="b-zone">中排</div>
@@ -989,7 +1139,28 @@
       </nav>
       <div class="panel-body" id="panelBody"></div>
     </aside>
+    <!-- v1.24 SLEEP MODE HERO & DPS DOCK (#5, #7) -->
+    <section class="sleep-hero-dock" id="sleepHeroDock">
+      <div class="sleep-dock-head">
+        <div class="dps-bar-row" id="sleepDpsBar"></div>
+        <div class="dps-legend" id="sleepDpsLegend"></div>
+        <div class="sleep-filter-row">
+          <span style="font-size:12px;font-weight:900;color:#fde68a;" id="sleepHeroTitle">👑 六大門派幫主 & 主力英雄面板</span>
+          <div class="sleep-filter-btns">
+            <button class="btn-chip active" data-sfilter="all">全部英雄</button>
+            <button class="btn-chip" data-sfilter="leaders">幫主與師傅</button>
+            <button class="btn-chip" data-sfilter="skills">帶技能</button>
+          </div>
+        </div>
+      </div>
+      <div class="sleep-dock-body" id="sleepDockBody"></div>
+    </section>
   </main>
+</div>
+
+<!-- v1.24 ANTI-TOUCH LOCK VEIL (#10) -->
+<div class="sleep-lock-veil" id="sleepLockVeil">
+  <button class="btn-chip active" id="btnUnlockSleep" style="padding:10px 18px;font-size:14px;">🔓 解除防誤觸鎖定</button>
 </div>
 
 <!-- MODAL: BUILD NEW FLOOR (3-CHOOSE-1, 19->20F LOCKED FINALE) -->
@@ -1010,9 +1181,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.23";
-  const SAVE_KEY = "cat_dept_store_v1_23";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.24";
+  const SAVE_KEY = "cat_dept_store_v1_24";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_23", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -1436,6 +1607,219 @@
 
   let ultBannerMsg = "", ultBannerLeft = 0;
 
+  // =========================================================
+  // v1.24 休眠激戰模式引擎（Canvas 60fps 戰鬥特效 + 門派 DPS 統計）
+  // =========================================================
+  let sleepMode = false, sleepLocked = false, sleepElapsed = 0, sleepFilter = "all", idleSec = 0;
+  const SECT_COLORS = { paladin: "#38bdf8", warrior: "#f59e0b", assassin: "#c084fc", archer: "#4ade80", mage: "#818cf8", cleric: "#f472b6" };
+  const dpsBuckets = Array.from({ length: 20 }, () => ({ paladin:0, warrior:0, assassin:0, archer:0, mage:0, cleric:0 }));
+  let dpsIdx = 0, dpsAcc = 0;
+
+  function recordSectDmg(classId, dmg) {
+    if (!classId || !Number.isFinite(dmg) || dmg <= 0) return;
+    if (dpsBuckets[dpsIdx][classId] !== undefined) dpsBuckets[dpsIdx][classId] += dmg;
+  }
+  function getSectDpsMap() {
+    const out = { paladin:0, warrior:0, assassin:0, archer:0, mage:0, cleric:0 };
+    for (const b of dpsBuckets) for (const k of Object.keys(out)) out[k] += b[k];
+    for (const k of Object.keys(out)) out[k] /= 10; // 10s rolling DPS
+    return out;
+  }
+
+  // Canvas VFX particles (only drawn when sleepMode === true -> zero normal-mode cost!)
+  const fxList = [];
+  function pushFx(item) {
+    if (!sleepMode) return;
+    if (fxList.length >= 110) fxList.shift();
+    fxList.push(item);
+  }
+  function triggerCamShake() {
+    if (!sleepMode) return;
+    const ar = document.querySelector(".siege-arena");
+    if (ar) { ar.classList.remove("cam-shake"); void ar.offsetWidth; ar.classList.add("cam-shake"); }
+  }
+
+  function spawnAttackFx(h, targetX, targetY) {
+    if (!sleepMode) return;
+    const sx = (h.bx || 30) / 100;
+    const sy = 1 - Math.min(0.85, (getClassDef(h.classId).laneY * 2.1 + 26) / 300);
+    const tx = (targetX || 75) / 100;
+    const ty = 1 - Math.min(0.85, ((targetY || 20) * 2.2 + 26) / 300);
+    const col = SECT_COLORS[h.classId] || "#38bdf8";
+    if (h.classId === "warrior" || h.classId === "assassin" || h.classId === "paladin") {
+      pushFx({ kind: "slash", x: tx, y: ty, col, life: 0.28, maxLife: 0.28, r: 22 + Math.random() * 14 });
+    } else if (h.classId === "archer") {
+      pushFx({ kind: "proj", sx, sy, tx, ty, col: "#4ade80", life: 0.24, maxLife: 0.24, w: 2.5 });
+    } else if (h.classId === "mage") {
+      pushFx({ kind: "proj", sx, sy, tx, ty, col: "#c084fc", life: 0.30, maxLife: 0.30, w: 4.5, glow: true });
+    } else if (h.classId === "cleric") {
+      pushFx({ kind: "ring", x: sx + 0.12, y: sy, col: "#fde047", life: 0.45, maxLife: 0.45, maxR: 52 });
+    }
+  }
+
+  function spawnUltFx(classId) {
+    if (!sleepMode) return;
+    triggerCamShake();
+    const col = SECT_COLORS[classId] || "#fde047";
+    if (classId === "warrior" || classId === "archer" || classId === "mage") {
+      for (let i = 0; i < 14; i++) {
+        pushFx({
+          kind: "proj",
+          sx: classId === "archer" ? 0.22 : (0.35 + Math.random() * 0.55),
+          sy: classId === "archer" ? (0.2 + Math.random() * 0.6) : 0.02,
+          tx: 0.45 + Math.random() * 0.52,
+          ty: 0.25 + Math.random() * 0.65,
+          col: classId === "mage" ? "#c084fc" : "#fde047",
+          life: 0.45 + Math.random() * 0.2, maxLife: 0.65, w: 4, glow: true
+        });
+      }
+    } else {
+      pushFx({ kind: "ring", x: 0.48, y: 0.52, col, life: 0.7, maxLife: 0.7, maxR: 220 });
+    }
+  }
+
+  function spawnCatBeamFx(catIdx, col) {
+    if (!sleepMode) return;
+    triggerCamShake();
+    pushFx({ kind: "beam", sy: 0.12 + catIdx * 0.14, col, life: 0.55, maxLife: 0.55 });
+  }
+
+  function renderFxCanvas(dt) {
+    if (!sleepMode) return;
+    const cv = $("#fxCanvas");
+    if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth || 600, h = cv.clientHeight || 280;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle starry drift particles (#8 dynamic atmosphere)
+    const nowT = performance.now() * 0.0005;
+    ctx.fillStyle = S.feverLeft > 0 ? "rgba(253,224,71,0.45)" : "rgba(186,230,253,0.35)";
+    for (let i = 0; i < 18; i++) {
+      const px = ((i * 73 + nowT * (18 + (i % 4) * 8)) % w);
+      const py = (i * 41) % (h * 0.55);
+      ctx.fillRect(px, py, 2, 2);
+    }
+
+    for (let i = fxList.length - 1; i >= 0; i--) {
+      const f = fxList[i];
+      f.life -= dt;
+      if (f.life <= 0) { fxList.splice(i, 1); continue; }
+      const p = 1 - f.life / f.maxLife;
+      const alpha = Math.max(0, f.life / f.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (f.kind === "slash") {
+        ctx.strokeStyle = f.col; ctx.lineWidth = 3.5; ctx.shadowColor = f.col; ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(f.x * w, f.y * h, f.r, -0.8 + p * 1.4, 0.7 + p * 1.4);
+        ctx.stroke();
+      } else if (f.kind === "proj") {
+        const cx = (f.sx + (f.tx - f.sx) * p) * w, cy = (f.sy + (f.ty - f.sy) * p) * h;
+        const px = (f.sx + (f.tx - f.sx) * Math.max(0, p - 0.25)) * w, py = (f.sy + (f.ty - f.sy) * Math.max(0, p - 0.25)) * h;
+        ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 3;
+        if (f.glow) { ctx.shadowColor = f.col; ctx.shadowBlur = 12; }
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx, cy); ctx.stroke();
+      } else if (f.kind === "ring") {
+        ctx.strokeStyle = f.col; ctx.lineWidth = 3; ctx.shadowColor = f.col; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(f.x * w, f.y * h, Math.max(4, f.maxR * p), 0, Math.PI * 2); ctx.stroke();
+      } else if (f.kind === "beam") {
+        const y0 = f.sy * h;
+        const grad = ctx.createLinearGradient(50, y0, w, h * 0.65);
+        grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.3, f.col); grad.addColorStop(1, "transparent");
+        ctx.strokeStyle = grad; ctx.lineWidth = 10 * alpha + 3; ctx.shadowColor = f.col; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.moveTo(50, y0); ctx.lineTo(w * 0.92, h * (0.4 + Math.random() * 0.35)); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function renderSleepHeroDock() {
+    if (!sleepMode) return;
+    // 1. Six Sects DPS Bar (#7)
+    const dps = getSectDpsMap();
+    const totalDps = Math.max(1, Object.values(dps).reduce((a, b) => a + b, 0));
+    const barEl = $("#sleepDpsBar"), legEl = $("#sleepDpsLegend");
+    if (barEl && legEl) {
+      barEl.innerHTML = HERO_CLASSES.map(c => {
+        const pct = (dps[c.id] / totalDps * 100).toFixed(1);
+        return `<div class="dps-seg" style="width:${pct}%;background:${SECT_COLORS[c.id]};" title="${c.sectName} ${pct}%"></div>`;
+      }).join("");
+      legEl.innerHTML = HERO_CLASSES.map(c =>
+        `<span style="color:${SECT_COLORS[c.id]};">${c.icon}${c.sectName} ${fmtNum(dps[c.id])}/s</span>`
+      ).join("");
+    }
+
+    // 2. Six Sect Leaders Board + Filtered Heroes Grid (#5)
+    const body = $("#sleepDockBody");
+    if (!body) return;
+    const sectBoard = `<div class="sect-grid" style="grid-template-columns:repeat(auto-fill,minmax(175px,1fr));">` + HERO_CLASSES.map(c => {
+      const sc = S.sects[c.id] || { leaderGen: 1, ultTier: 1, peakAtk: 0 };
+      const lh = sc.leaderUid ? S.heroes.find(h => h.uid === sc.leaderUid) : null;
+      const ultPct = lh ? Math.max(0, Math.min(100, Math.round((1 - (lh.ultTimer || 0) / c.ult.cd) * 100))) : 0;
+      return `<div class="sect-box">
+        <div class="s-top"><span>${c.icon} ${c.sectName}</span><span>第${sc.leaderGen}任</span></div>
+        <div>👑 ${lh ? `攻 ${fmtNum(heroAtk(lh))} · ${fmtGearName(lh.gear.weapon)} · ${Math.floor(lh.age||20)}歲` : "待立幫主"}</div>
+        <div class="s-ult">絕學：${c.ult.name}·第${sc.ultTier}重 (${ultPct}%)</div>
+        <div class="bar-track" style="height:4px;margin-top:3px;"><i style="width:${ultPct}%;background:${SECT_COLORS[c.id]};"></i></div>
+      </div>`;
+    }).join("") + `</div>`;
+
+    let list = [...S.heroes].sort((a, b) => heroAtk(b) - heroAtk(a));
+    if (sleepFilter === "leaders") list = list.filter(h => isSectLeader(h) || isSectVice(h) || h.apprenticeUid);
+    else if (sleepFilter === "skills") list = list.filter(h => h.hasSkill);
+
+    const cards = list.slice(0, 36).map(h => {
+      const d = getClassDef(h.classId), maxHp = heroMaxHp(h), hpPct = Math.round(Math.min(100, h.hp / maxHp * 100));
+      const stPct = Math.round(h.stamina ?? 100);
+      return `<div class="hero-card">
+        <div class="cat-info-top">
+          <span class="cat-name"><span class="rar rar-${h.rarity}">${h.rarity}</span>${d.icon} ${h.promoted ? d.advName : d.name} Lv.${h.lv} ${isSectLeader(h) ? `<span class="leader-badge">👑幫主</span>` : ""}</span>
+          <span class="cat-loc ${h.status === "battle" ? "battle" : "shop"}">${h.status === "battle" ? "⚔️激戰" : `🛍️${h.shopFloor||1}F`}</span>
+        </div>
+        <div class="hero-bars">
+          <div class="bar-mini">HP ${fmtNum(h.hp)}<div class="bar-track"><i style="width:${hpPct}%;background:#22c55e;"></i></div></div>
+          <div class="bar-mini">⚡體力 ${stPct}%<div class="bar-track"><i style="width:${stPct}%;background:#f59e0b;"></i></div></div>
+        </div>
+        <div class="hero-stats-line">
+          <span>⚔️ ${fmtNum(heroAtk(h))}</span><span>🛡️ ${fmtNum(heroDef(h))}</span>
+          <span>🎂 ${Math.floor(h.age||20)}/${h.maxAge||80}歲</span>
+        </div>
+        <div class="gear-row">
+          <div class="gear-slot ${gearCssCls(h.gear.weapon)}">⚔️${fmtGearName(h.gear.weapon)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.armor)}">🛡️${fmtGearName(h.gear.armor)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.acc)}">💍${fmtGearName(h.gear.acc)}</div>
+        </div>
+      </div>`;
+    }).join("");
+
+    body.innerHTML = sectBoard + `<div class="sleep-heroes-grid">${cards}</div>`;
+  }
+
+  function setSleepMode(on) {
+    sleepMode = !!on;
+    document.body.classList.toggle("sleep-mode", sleepMode);
+    if (sleepMode) {
+      sleepElapsed = 0;
+      const rc = $("#rampartCats");
+      if (rc && !rc.innerHTML) {
+        rc.innerHTML = MAIN_CATS.map(c => `<div class="rcat" title="${c.name}">${catFigSvg(c.id)}</div>`).join("");
+      }
+      renderSleepHeroDock();
+      showToast("🌙 已進入休眠激戰模式！百貨公司繼續喺後台全自動營運！");
+    } else {
+      sleepLocked = false;
+      $("#sleepLockVeil").classList.remove("locked");
+      renderTowerStructure(); renderSidebar(); updateHudDom();
+    }
+  }
+
   function castSectUltimate(h, activeHeroes) {
     const d = getClassDef(h.classId);
     const sect = S.sects[h.classId];
@@ -1454,6 +1838,8 @@
     const arena = document.querySelector(".siege-arena");
     if (arena) { arena.classList.remove("ult-shock"); void arena.offsetWidth; arena.classList.add("ult-shock"); }
     spawnBattleFloat(h.bx || d.baseX, `👑【${d.ult.name}】`, "skill");
+    spawnUltFx(h.classId);
+    recordSectDmg(h.classId, Math.round(power * 8));
 
     if (h.classId === "paladin") {
       S.shieldLeft = Math.max(S.shieldLeft || 0, 4);
@@ -1607,7 +1993,8 @@
         trainCats: true,
         upgradeOps: true,
         autoFever: true,
-        autoBranch: true
+        autoBranch: true,
+        autoSleep: false
       },
       speed: 1, paused: false, soundOn: true, theme: "liquid",
       selectedFloor: 1, activeTab: "floor", lastSavedAt: Date.now()
@@ -1701,7 +2088,7 @@
       m.waveKills = Math.min(BB_PER_WAVE - 1, Math.max(0, Number.isFinite(p.waveKills) ? p.waveKills : 0));
       m.waveSpawned = m.waveKills;
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.23：全新 Liquid Metal 液態金屬 UI/UX 與建築外觀（右上角可隨時切換暖木經典）！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.24：新增「🌙 休眠激戰模式」（超大華麗戰場＋Canvas 特效＋6 貓天台指揮＋門派 DPS 與英雄面板）！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -2648,6 +3035,8 @@
           const target = bbs.reduce((a, b) => (a.x < b.x ? a : b));
           const dmg = Math.max(1, heroAtk(h));
           target.hp -= dmg;
+          recordSectDmg(h.classId, dmg);
+          spawnAttackFx(h, target.x, target.laneY);
           // #1/#2 法師普攻掛上「魔蝕」（普通法師最高 3 層，每秒扣 BB 1% 最大血！）
           if (h.classId === "mage") {
             const cap = isSectLeader(h) ? 5 : 3;
@@ -2925,14 +3314,15 @@
         const jitterX = (k % 3) * 2.8 - (k > 0 ? 1.4 : 0);
         const jitterY = ((k % 4) * 11) % 34;
         const left = Math.max(4, Math.min(76, (Number.isFinite(h.bx) ? h.bx : d.baseX) + jitterX)).toFixed(1);
-        const bottom = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
+        const baseBot = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
+        const bottom = sleepMode ? Math.round(baseBot * 3.1 + 10) : baseBot;
         const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
         bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${(h.virus||0) > 0 ? "☣️" : ""}${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
       });
       const bossBbs = bbs.filter(b => b.boss);
       const normBbs = bbs.filter(b => !b.boss).slice(0, 34);
       [...normBbs, ...bossBbs].forEach((b, idx) => {
-        const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), bottom = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13);
+        const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), rawBot = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13), bottom = sleepMode ? Math.round(rawBot * 3.2 + 12) : rawBot;
         bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : "🧟"}</div><div class="unit-name">${(b.corrode||0) > 0 ? "🟣" : ""}${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
       });
       if (bbs.length > 34) {
@@ -2984,6 +3374,25 @@
     $("#btnPause").textContent = S.paused ? "▶️" : "⏸️";
     $("#btnSound").textContent = S.soundOn ? "🔊" : "🔇";
     updateAddFloorBanner();
+    // v1.24 Sleep Topbar & Dynamic Weather / Boss Warning Bar
+    const hasRaid = bbs.some(b => b.raidBoss);
+    const warnEl = $("#bossWarnBar");
+    if (warnEl) warnEl.classList.toggle("active", sleepMode && hasRaid);
+    const arenaEl = document.querySelector(".siege-arena");
+    if (arenaEl) {
+      arenaEl.classList.toggle("weather-boss", sleepMode && hasRaid);
+      arenaEl.classList.toggle("weather-fever", sleepMode && S.feverLeft > 0);
+    }
+    if (sleepMode) {
+      $("#slMoney").textContent = fmtMoney(S.money);
+      $("#slRate").textContent = fmtMoney(getCurrentRatePerSec()) + "/s";
+      $("#slFloors").textContent = `${S.floors.length}/${MAX_FLOORS}F`;
+      $("#slWave").textContent = `W${S.bbWave} (${S.waveKills}/${BB_PER_WAVE})`;
+      const mm = String(Math.floor(sleepElapsed / 60)).padStart(2, "0");
+      const ss = String(Math.floor(sleepElapsed % 60)).padStart(2, "0");
+      $("#slTimer").textContent = `${mm}:${ss}`;
+      $("#btnSlSpeed").textContent = `⚡ ${S.speed}×`;
+    }
   }
 
   /* =========================================================
@@ -3206,6 +3615,7 @@
         ${mkT("autoAssign",  "📍 自動指派店長與小精靈")}
         ${mkT("buildFloors", "🏗️ 自動加建樓層（想自己3選1可關）")}
         ${mkT("autoBranch",  "🏙️ 滿 20 層自動開新分店（每間+25%）")}
+        ${mkT("autoSleep",   "🌙 閒置 60 秒自動進入休眠激戰模式")}
         ${mkT("upgradeStars","⭐ 自動升星 (1–5★) & 鎮店之寶")}
         ${mkT("autoCraft",   "⚒️ 自動打造神裝 & 自動拍賣")}
         ${mkT("autoSkills",  "🐾 自動放 6 貓天台支援大招")}
@@ -3366,7 +3776,7 @@
     const awaken = S.branchIdx || 0;
     const awakenMult = 1 + awaken;
     const cdRed = awaken * 3;
-    if (id === "black") {
+    if (id === "black") { spawnCatBeamFx(0, "#c084fc");
       S.skillCds.black = Math.max(8, 25 - cdRed);
       const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2) * awakenMult);
       const beforeN = bbs.length;
@@ -3377,14 +3787,14 @@
         S.bbKills += killedN; S.waveKills += killedN;
         if (S.waveKills >= BB_PER_WAVE && bbs.length === 0) { S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave); S.waveKills = 0; S.waveSpawned = 0; }
       }
-    } else if (id === "orange") {
+    } else if (id === "orange") { spawnCatBeamFx(1, "#fde047");
       S.skillCds.orange = Math.max(8, 25 - cdRed);
       S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40 + awaken * 15); });
       S.gateHp = Math.min(100, S.gateHp + 25 + awaken * 10);
-    } else if (id === "white") {
+    } else if (id === "white") { spawnCatBeamFx(3, "#38bdf8");
       S.skillCds.white = Math.max(10, 30 - cdRed);
       S.shieldLeft = 10 + Math.min(8, awaken * 2);
-    } else if (id === "iron") {
+    } else if (id === "iron") { spawnCatBeamFx(5, "#fb7185");
       S.skillCds.iron = Math.max(10, 30 - cdRed);
       const dmg = Math.round(145 * Math.pow(1.25, S.bbWave - 1) * awakenMult);
       if (bbs[0]) {
@@ -3593,7 +4003,20 @@
     }
     $("#btnTheme").onclick = () => {
       S.theme = (S.theme || "liquid") === "liquid" ? "classic" : "liquid";
-      applyTheme(); saveState();
+      applyTheme();
+    $("#btnSleep").onclick = () => setSleepMode(true);
+    $("#btnExitSleep").onclick = () => setSleepMode(false);
+    $("#btnSlSpeed").onclick = () => $("#btnSpeed").onclick();
+    $("#btnSlLock").onclick = () => { sleepLocked = true; $("#sleepLockVeil").classList.add("locked"); };
+    $("#btnUnlockSleep").onclick = () => { sleepLocked = false; $("#sleepLockVeil").classList.remove("locked"); };
+    document.querySelectorAll("[data-sfilter]").forEach(btn => {
+      btn.onclick = () => {
+        sleepFilter = btn.dataset.sfilter;
+        document.querySelectorAll("[data-sfilter]").forEach(b => b.classList.toggle("active", b.dataset.sfilter === sleepFilter));
+        renderSleepHeroDock();
+      };
+    });
+    ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { idleSec = 0; }, { passive: true })); saveState();
       showToast(S.theme === "liquid" ? "🪞 已切換為 Liquid Metal 液態金屬主題" : "☀️ 已切換為暖木經典主題");
     };
     applyTheme();
@@ -3643,10 +4066,26 @@
       lastTs = now;
       stepSim(rawDt);
       renderLiveEntitiesDom();
+      renderFxCanvas(rawDt);
+      dpsAcc += rawDt;
+      if (dpsAcc >= 0.5) {
+        dpsAcc = 0;
+        dpsIdx = (dpsIdx + 1) % dpsBuckets.length;
+        for (const k of Object.keys(dpsBuckets[dpsIdx])) dpsBuckets[dpsIdx][k] = 0;
+      }
+      if (sleepMode) sleepElapsed += rawDt;
+      else if (S.auto.autoSleep) {
+        idleSec += rawDt;
+        if (idleSec >= 60) { idleSec = 0; setSleepMode(true); }
+      }
       uiAcc += rawDt;
       if (uiAcc >= 0.25) { uiAcc = 0; updateHudDom(); }
       heroAcc += rawDt;
-      if (heroAcc >= 0.9) { heroAcc = 0; if (S.activeTab === "heroes") renderHeroesTab($("#panelBody")); }
+      if (heroAcc >= 0.9) {
+        heroAcc = 0;
+        if (sleepMode) renderSleepHeroDock();
+        else if (S.activeTab === "heroes") renderHeroesTab($("#panelBody"));
+      }
       saveAcc += rawDt;
       if (saveAcc >= 3) { saveAcc = 0; saveState(); }
     }
