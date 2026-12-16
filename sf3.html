@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>光明六貓戰記 — Black Cat Shining Force III v1.1</title>
+<title>光明六貓戰記 — Black Cat Shining Force III v1.2</title>
 <style>
   :root {
     --sf-blue-top: #1d408c;
@@ -246,7 +246,7 @@
 <div id="app">
   <header class="top-hud">
     <div class="title-block">
-      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.1</span></div>
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.2</span></div>
       <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
       <span class="gold-pill" id="goldPill">💰 120G</span>
     </div>
@@ -335,7 +335,8 @@
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:12px;">
       <div id="campSummary">💰 軍資：120G ｜ 🧪 藥草庫存：6 ｜ 友情羈絆會隨並肩作戰自動成長！</div>
       <div style="display:flex;gap:6px;">
-        <button class="sf-btn gold" id="btnBuyHerb">🧪 購買藥草×3 (45G)</button>
+        <button class="sf-btn gold" id="btnBuyHerb">🧪 藥草×3 (45G)</button>
+        <button class="sf-btn" id="btnBuyEther" style="border-color:#7dd3fc;">💧 魔力水×3 (55G)</button>
         <button class="sf-btn" id="btnResetSave" style="background:linear-gradient(180deg,#991b1b,#7f1d1d);">🗑️ 重開存檔</button>
       </div>
     </div>
@@ -347,8 +348,8 @@
 
 <script>
 (() => {
-  const SAVE_KEY = "black_cat_sf3_v1_1";
-  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_0"];
+  const SAVE_KEY = "black_cat_sf3_v1_2";
+  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
   const $ = s => document.querySelector(s);
 
   /* =========================================================
@@ -442,9 +443,9 @@
       minRange: 1, maxRange: 2, move: 5, baseHp: 32, baseMp: 34, baseAtk: 17, baseDef: 8, baseAgi: 16,
       growth: { hp: 4, mp: 6, atk: 3, def: 1, agi: 2 },
       spells: [
-        { id: "blaze1", name: "🔥 烈焰術 Lv.1 (單體)",     mp: 4,  minR: 1, maxR: 3, aoe: 0, power: 1.45, kind: "dmg", col: "#fb923c" },
-        { id: "blaze2", name: "🔥 烈焰爆裂 Lv.2 (十字5格)",  mp: 7,  minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", col: "#f97316" },
-        { id: "blaze3", name: "🌋 煉獄火海 Lv.3 (大範圍13格)", mp: 11, minR: 1, maxR: 3, aoe: 2, power: 1.45, kind: "dmg", col: "#ef4444" }
+        { id: "blaze1", name: "🔥 烈焰術 Lv.1 (單體·灼燒)",     mp: 4,  minR: 1, maxR: 3, aoe: 0, power: 1.50, kind: "dmg", elem: "fire", status: "burn", col: "#fb923c" },
+        { id: "blaze2", name: "🔥 烈焰爆裂 Lv.2 (十字5格·灼燒)",  mp: 7,  minR: 1, maxR: 3, aoe: 1, power: 1.40, kind: "dmg", elem: "fire", status: "burn", col: "#f97316" },
+        { id: "blaze3", name: "🌋 煉獄火海 Lv.3 (13格大火海)",    mp: 11, minR: 1, maxR: 3, aoe: 2, power: 1.55, kind: "dmg", elem: "fire", status: "burn", col: "#ef4444" }
       ]
     },
     {
@@ -452,16 +453,16 @@
       minRange: 1, maxRange: 2, move: 5, baseHp: 35, baseMp: 32, baseAtk: 13, baseDef: 9, baseAgi: 15,
       growth: { hp: 4, mp: 5, atk: 2, def: 2, agi: 2 },
       spells: [
-        { id: "heal1", name: "💚 治癒術 Lv.1 (單體大補)",   mp: 4,  minR: 0, maxR: 3, aoe: 0, power: 28, kind: "heal", col: "#4ade80" },
-        { id: "aura1", name: "🌟 聖光靈氣 Lv.1 (十字5格補)", mp: 8,  minR: 0, maxR: 3, aoe: 1, power: 22, kind: "heal", col: "#fde047" },
-        { id: "aura2", name: "☀️ 聖域大靈氣 Lv.2 (13格群補)", mp: 12, minR: 0, maxR: 3, aoe: 2, power: 26, kind: "heal", col: "#fef08a" }
+        { id: "heal1", name: "💚 治癒術 Lv.1 (單體淨化大補)",   mp: 4,  minR: 0, maxR: 3, aoe: 0, power: 30, kind: "heal", elem: "holy", bless: false, col: "#4ade80" },
+        { id: "aura1", name: "🌟 聖光靈氣 Lv.1 (5格群補+祝福)", mp: 8,  minR: 0, maxR: 3, aoe: 1, power: 24, kind: "heal", elem: "holy", bless: true,  col: "#fde047" },
+        { id: "aura2", name: "☀️ 聖域大靈氣 Lv.2 (13格群補+祝福)", mp: 12, minR: 0, maxR: 3, aoe: 2, power: 28, kind: "heal", elem: "holy", bless: true,  col: "#fef08a" }
       ]
     },
     {
       id: "grey", name: "灰貓", title: "蒼穹神射手", weaponName: "蒼穹長弓", specialName: "星塵流星矢",
       minRange: 2, maxRange: 3, move: 5, baseHp: 31, baseMp: 14, baseAtk: 17, baseDef: 8, baseAgi: 18,
       growth: { hp: 4, mp: 2, atk: 3, def: 1, agi: 3 },
-      spells: [{ id: "starRain", name: "🏹 星塵箭雨 (十字5格)", mp: 6, minR: 2, maxR: 3, aoe: 1, power: 1.2, kind: "dmg", col: "#38bdf8" }]
+      spells: [{ id: "starRain", name: "🏹 星塵箭雨 (5格·破甲)", mp: 6, minR: 2, maxR: 3, aoe: 1, power: 1.25, kind: "dmg", elem: "wind", status: "break", col: "#38bdf8" }]
     },
     {
       id: "white", name: "白貓", title: "聖劍騎士", weaponName: "聖光長劍", specialName: "白銀聖光斬",
@@ -476,15 +477,15 @@
       minRange: 1, maxRange: 2, move: 5, baseHp: 34, baseMp: 20, baseAtk: 16, baseDef: 10, baseAgi: 14,
       growth: { hp: 4, mp: 3, atk: 3, def: 2, agi: 2 },
       spells: [
-        { id: "plasma",  name: "⚡ 電漿貫穿砲 (單體高傷)", mp: 6, minR: 1, maxR: 3, aoe: 0, power: 1.7, kind: "dmg", col: "#38bdf8" },
-        { id: "railAoe", name: "💣 磁軌爆破 (十字5格)",   mp: 8, minR: 1, maxR: 3, aoe: 1, power: 1.3, kind: "dmg", col: "#a855f7" }
+        { id: "plasma",  name: "⚡ 電漿貫穿砲 (無視防·感電)", mp: 6, minR: 1, maxR: 3, aoe: 0, power: 1.75, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.75, col: "#38bdf8" },
+        { id: "railAoe", name: "💣 磁軌爆破 (5格·感電)",     mp: 8, minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.55, col: "#a855f7" }
       ]
     },
     {
       id: "iron", name: "IRON", title: "重裝鋼鐵將軍", weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
       minRange: 1, maxRange: 1, move: 4, baseHp: 54, baseMp: 12, baseAtk: 18, baseDef: 16, baseAgi: 10,
       growth: { hp: 7, mp: 1, atk: 3, def: 3, agi: 1 },
-      spells: [{ id: "quake", name: "🌋 鐵壁震地 (周圍5格)", mp: 5, minR: 0, maxR: 1, aoe: 1, power: 1.3, kind: "dmg", col: "#fb7185" }]
+      spells: [{ id: "quake", name: "🌋 鐵壁震地 (周圍5格·破甲)", mp: 5, minR: 0, maxR: 1, aoe: 1, power: 1.35, kind: "dmg", elem: "earth", status: "break", col: "#fb7185" }]
     }
   ];
 
@@ -623,7 +624,7 @@
         hp: c.baseHp, mp: c.baseMp, atk: c.baseAtk, def: c.baseDef, agi: c.baseAgi
       };
     });
-    return { gold: 120, herbs: 6, unlockedStage: 1, currentStage: 1, roster, bonds: {} };
+    return { gold: 120, herbs: 6, ethers: 4, unlockedStage: 1, currentStage: 1, roster, bonds: {} };
   }
   function loadSave() {
     try {
@@ -655,7 +656,7 @@
           }
         }
       });
-      base.bonds = d.bonds || {};
+      base.bonds = d.bonds || {}; if (!Number.isFinite(base.ethers)) base.ethers = 4;
       return base;
     } catch { return defaultSave(); }
   }
@@ -729,7 +730,7 @@
         maxHp: r.hp, hp: r.hp, maxMp: r.mp, mp: r.mp,
         atk: r.atk + wBonus, def: r.def, agi: r.agi,
         move: def.move, minR: def.minRange, maxR: def.maxRange,
-        x: sp[0], y: sp[1], rx: sp[0], ry: sp[1], guarding: false
+        x: sp[0], y: sp[1], rx: sp[0], ry: sp[1], guarding: false, burn: 0, shock: 0, brk: 0, bless: 0
       });
     });
 
@@ -744,7 +745,7 @@
         move: t.move, minR: t.minR, maxR: t.maxR,
         expValue: t.exp, goldValue: Math.round(t.gold * sc),
         healer: !!t.healer, cleave: !!t.cleave, pusher: !!t.pusher, boss: !!t.boss,
-        x: e.x, y: e.y, rx: e.x, ry: e.y, guarding: false
+        x: e.x, y: e.y, rx: e.x, ry: e.y, guarding: false, burn: 0, shock: 0, brk: 0, bless: 0
       });
     });
 
@@ -848,6 +849,22 @@
   }
 
   function applyTileTurnEffect(u) {
+    // v1.2 自然回魔（法師黑貓/祭司橙貓 +4 MP/回合，其他貓 +2 MP/回合）
+    if (u.team === "cat" && u.mp < u.maxMp) {
+      const mpRegen = (u.catId === "black" || u.catId === "orange") ? 4 : 2;
+      u.mp = Math.min(u.maxMp, u.mp + mpRegen);
+    }
+    // v1.2 灼燒每回合扣 10% 最大血量 & 狀態倒數
+    if ((u.burn || 0) > 0) {
+      u.burn--;
+      const bDmg = Math.max(2, Math.round(u.maxHp * 0.10));
+      u.hp = Math.max(1, u.hp - bDmg);
+      spawnFloat(u.x, u.y, `🔥灼燒-${bDmg}`, "#f97316");
+    }
+    if ((u.shock || 0) > 0) u.shock--;
+    if ((u.brk || 0) > 0) u.brk--;
+    if ((u.bless || 0) > 0) u.bless--;
+
     const terr = TERRAIN[stage.map[u.y][u.x]];
     if (terr.id === 4) {
       const dmg = Math.max(2, Math.round(u.maxHp * 0.06));
@@ -856,8 +873,8 @@
     } else if (terr.id === 5) {
       const heal = Math.max(3, Math.round(u.maxHp * 0.15));
       u.hp = Math.min(u.maxHp, u.hp + heal);
-      u.mp = Math.min(u.maxMp, u.mp + 4);
-      spawnFloat(u.x, u.y, `✨+${heal}`, "#4ade80");
+      u.mp = Math.min(u.maxMp, u.mp + 5);
+      spawnFloat(u.x, u.y, `✨+${heal} 💧+5`, "#4ade80");
     }
   }
 
@@ -938,8 +955,10 @@
       .some(p => { const o = unitAt(p.x, p.y); return o && o.team === "bb"; });
     $("#cmdAttack").disabled = !targetsInAtk;
     $("#cmdMagic").disabled = !activeUnit.spells.some(sp => activeUnit.mp >= sp.mp);
-    $("#cmdItem").disabled = SAVE.herbs <= 0 || activeUnit.hp >= activeUnit.maxHp;
-    $("#cmdItem").textContent = `🧪 藥草(${SAVE.herbs})`;
+    const canHerb = SAVE.herbs > 0 && activeUnit.hp < activeUnit.maxHp;
+    const canEther = SAVE.ethers > 0 && activeUnit.mp < activeUnit.maxMp;
+    $("#cmdItem").disabled = !canHerb && !canEther;
+    $("#cmdItem").textContent = `🧪 道具`;
     $("#spellList").classList.remove("open");
     $("#sfWheel").classList.add("open");
     setMsg(`請選擇【${activeUnit.name}】的行動指令！`);
@@ -979,25 +998,43 @@
   };
 
   $("#cmdItem").onclick = () => {
-    if (SAVE.herbs <= 0) return;
-    SAVE.herbs--;
-    const heal = Math.round(activeUnit.maxHp * 0.55);
-    activeUnit.hp = Math.min(activeUnit.maxHp, activeUnit.hp + heal);
-    sfxHeal();
-    spawnFloat(activeUnit.x, activeUnit.y, `🧪+${heal}`, "#4ade80");
-    persist();
-    hideWheel();
-    phase = "busy";
-    setTimeout(nextTurn, 420);
+    sfxCursor();
+    const list = $("#spellList");
+    list.innerHTML = "";
+    const bHerb = document.createElement("button");
+    bHerb.className = "sf-btn"; bHerb.style.justifyContent = "space-between";
+    bHerb.disabled = SAVE.herbs <= 0 || activeUnit.hp >= activeUnit.maxHp;
+    bHerb.innerHTML = `<span>🧪 回復藥草 (+55%HP)</span><span style="color:#86efac;">×${SAVE.herbs}</span>`;
+    bHerb.onclick = () => {
+      SAVE.herbs--;
+      const heal = Math.round(activeUnit.maxHp * 0.55);
+      activeUnit.hp = Math.min(activeUnit.maxHp, activeUnit.hp + heal);
+      sfxHeal(); spawnFloat(activeUnit.x, activeUnit.y, `🧪+${heal}`, "#4ade80");
+      persist(); hideWheel(); phase = "busy"; setTimeout(nextTurn, 420);
+    };
+    const bEther = document.createElement("button");
+    bEther.className = "sf-btn"; bEther.style.justifyContent = "space-between";
+    bEther.disabled = SAVE.ethers <= 0 || activeUnit.mp >= activeUnit.maxMp;
+    bEther.innerHTML = `<span>💧 魔力藥水 (+18 MP)</span><span style="color:#7dd3fc;">×${SAVE.ethers}</span>`;
+    bEther.onclick = () => {
+      SAVE.ethers--;
+      activeUnit.mp = Math.min(activeUnit.maxMp, activeUnit.mp + 18);
+      sfxHeal(); spawnFloat(activeUnit.x, activeUnit.y, "💧+18 MP", "#38bdf8");
+      persist(); hideWheel(); phase = "busy"; setTimeout(nextTurn, 420);
+    };
+    list.appendChild(bHerb); list.appendChild(bEther);
+    list.classList.add("open");
   };
 
   $("#cmdWait").onclick = () => {
     sfxConfirm();
     activeUnit.guarding = true;
-    spawnFloat(activeUnit.x, activeUnit.y, "🛡️ 防禦", "#93c5fd");
+    const mpGain = Math.min(activeUnit.maxMp - activeUnit.mp, 5);
+    activeUnit.mp += mpGain;
+    spawnFloat(activeUnit.x, activeUnit.y, mpGain > 0 ? `🛡️ 防禦 💧+${mpGain}` : "🛡️ 防禦", "#93c5fd");
     hideWheel();
     phase = "busy";
-    setTimeout(nextTurn, 320);
+    setTimeout(nextTurn, 340);
   };
 
   $("#cmdUndo").onclick = () => {
@@ -1013,16 +1050,29 @@
   /* =========================================================
      7. COMBAT RESOLUTION + DRAMATIC SF3 CUT-IN ANIMATION
      ========================================================= */
-  function calcDamage(attacker, defender, mult = 1.0, isMagic = false) {
+  function calcDamage(attacker, defender, mult = 1.0, spell = null) {
+    const isMagic = !!spell;
     const bondA = getAdjacentBondBonus(attacker);
     const bondD = getAdjacentBondBonus(defender);
     const terrA = TERRAIN[stage.map[attacker.y][attacker.x]];
     const terrD = TERRAIN[stage.map[defender.y][defender.x]];
     const rangedHigh = (attacker.maxR >= 2 && terrA.rangedBonus > 0) ? (1 + terrA.rangedBonus) : 1.0;
 
-    let atk = attacker.atk * (1 + bondA.atkPct) * mult * rangedHigh;
-    let def = defender.def * (1 + bondD.defPct) * (1 + terrD.def / 100) * (defender.guarding ? 1.25 : 1.0);
-    if (isMagic) def *= 0.45;
+    // v1.2 魔法共鳴：黑貓/隊友鄰近施法額外強化魔攻 + 元素弱點剋制！
+    let elemMult = 1.0, isWeak = false;
+    if (spell && spell.elem === "fire" && defender.team === "bb" && ["armor", "grunt", "shaman", "cleave"].includes(defender.bbType)) {
+      elemMult = 1.30; isWeak = true;
+    } else if (spell && spell.elem === "bolt" && defender.team === "bb" && ["armor", "pusher", "boss"].includes(defender.bbType)) {
+      elemMult = 1.25; isWeak = true;
+    }
+
+    const magicResonance = isMagic ? (1 + bondA.atkPct * 1.25) : (1 + bondA.atkPct);
+    let atk = attacker.atk * magicResonance * mult * rangedHigh * elemMult;
+    let defMod = (1 + bondD.defPct) * (1 + terrD.def / 100) * (defender.guarding ? 1.25 : 1.0) * ((defender.bless || 0) > 0 ? 1.20 : 1.0);
+    if ((defender.brk || 0) > 0) defMod *= 0.75;
+    if ((defender.shock || 0) > 0) defMod *= 0.85;
+    let def = defender.def * defMod;
+    if (isMagic) def *= (spell.pierce ? (1 - spell.pierce) : 0.40);
 
     // Weapon Mastery Special trigger for Cats!
     let isSpecial = false;
@@ -1034,8 +1084,8 @@
         def *= 0.55;
       }
     }
-    const raw = Math.max(3, Math.round((atk - def * 0.62) * (0.93 + Math.random() * 0.14)));
-    return { dmg: raw, isSpecial };
+    const raw = Math.max(4, Math.round((atk - def * 0.60) * (0.94 + Math.random() * 0.12)));
+    return { dmg: raw, isSpecial, isWeak };
   }
 
   function grantExpAndMastery(cat, expGain, didWeaponAttack) {
@@ -1076,10 +1126,13 @@
       const targets = units.filter(u => u.team === attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
       sfxHeal();
       fxRings.push({ x: tx, y: ty, col: spell.col, t: 0, scale: 1 + (spell.aoe || 0) * 0.65 });
+      const bondH = getAdjacentBondBonus(attacker);
       targets.forEach(t => {
-        const healAmt = Math.round(spell.power + attacker.lv * 3);
+        const healAmt = Math.round((spell.power + attacker.lv * 3.5) * (1 + bondH.atkPct * 1.2));
         t.hp = Math.min(t.maxHp, t.hp + healAmt);
-        spawnFloat(t.x, t.y, `💚+${healAmt}`, "#4ade80");
+        t.burn = 0; t.shock = 0; t.brk = 0; // 聖光淨化所有異常！
+        if (spell.bless) t.bless = 2;       // 聖光靈氣附加 2 回合防禦祝福！
+        spawnFloat(t.x, t.y, spell.bless ? `✨+${healAmt} 祝福` : `💚+${healAmt}`, "#4ade80");
         if (attacker.team === "cat" && t.uid !== attacker.uid) addBond(attacker.catId, t.catId, 6);
       });
       if (attacker.team === "cat") {
@@ -1109,14 +1162,21 @@
     if (!victims.length) { nextTurn(); return; }
 
     const primary = victims[0];
-    const { dmg, isSpecial } = calcDamage(attacker, primary, spell ? spell.power : 1.0, !!spell);
+    const { dmg, isSpecial, isWeak } = calcDamage(attacker, primary, spell ? spell.power : 1.0, spell);
 
-    // Apply primary + AOE damage
+    // Apply primary + AOE damage + Elemental Status (Burn / Shock / Armor Break)
     let totalExp = 0, killedAny = false;
     victims.forEach((v, idx) => {
-      const d = idx === 0 ? dmg : Math.max(2, Math.round(dmg * 0.78));
+      const resV = idx === 0 ? { dmg, isWeak } : calcDamage(attacker, v, (spell ? spell.power : 1.0) * 0.85, spell);
+      const d = resV.dmg;
       v.hp = Math.max(0, v.hp - d);
-      spawnFloat(v.x, v.y, `${isSpecial && idx === 0 ? "⚡" : ""}-${d}`, idx === 0 ? "#fde047" : "#fb923c");
+      let tag = "";
+      if (spell && spell.status && v.hp > 0) {
+        if (spell.status === "burn") { v.burn = 2; tag = "🔥"; }
+        else if (spell.status === "shock") { v.shock = 2; tag = "⚡"; }
+        else if (spell.status === "break") { v.brk = 2; tag = "🩸"; }
+      }
+      spawnFloat(v.x, v.y, `${resV.isWeak ? "弱點!" : ""}${isSpecial && idx === 0 ? "⚡" : tag}-${d}`, resV.isWeak ? "#fef08a" : (idx === 0 ? "#fde047" : "#fb923c"));
       if (v.hp <= 0) {
         killedAny = true;
         if (v.team === "bb") { SAVE.gold += v.goldValue; totalExp += v.expValue; }
@@ -1140,7 +1200,7 @@
     if (!spell && primary.hp > 0) {
       const dist = manhattan(attacker.x, attacker.y, primary.x, primary.y);
       if (dist >= primary.minR && dist <= primary.maxR && Math.random() < 0.35) {
-        counterDmg = Math.max(2, Math.round(calcDamage(primary, attacker, 0.65, false).dmg));
+        counterDmg = Math.max(2, Math.round(calcDamage(primary, attacker, 0.65, null).dmg));
         attacker.hp = Math.max(0, attacker.hp - counterDmg);
         spawnFloat(attacker.x, attacker.y, `↩️-${counterDmg}`, "#f87171");
       }
@@ -1362,60 +1422,63 @@
     const enemies = units.filter(e => e.team === "bb" && e.hp > 0);
     if (!enemies.length) { nextTurn(); return; }
 
-    // v1.1 橙貓（補師）智能選擇 Area Heal（聖光靈氣）或單體治癒！
-    const hurtCats = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.72).sort((a, b) => a.hp - b.hp);
+    // v1.2 橙貓（補師）智能網格搜尋：連空地中心點都識搵，優先用 Area Heal 救最多傷兵！
+    const hurtCats = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.78).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
     const healSpells = u.spells.filter(s => s.kind === "heal" && u.mp >= s.mp);
     if (healSpells.length && hurtCats.length) {
-      const aoeHeals = healSpells.filter(s => s.aoe > 0).sort((a, b) => b.aoe - a.aoe);
-      if (hurtCats.length >= 2 && aoeHeals.length) {
-        let bestH = null, bestCount = 1;
-        for (const sp of aoeHeals) {
-          for (const k of reach.keys()) {
-            const [mx, my] = k.split(",").map(Number);
-            for (const hc of hurtCats) {
-              if (manhattan(mx, my, hc.x, hc.y) > sp.maxR) continue;
-              const cnt = hurtCats.filter(o => manhattan(o.x, o.y, hc.x, hc.y) <= sp.aoe).length;
-              if (cnt > bestCount) { bestCount = cnt; bestH = { mx, my, tx: hc.x, ty: hc.y, sp }; }
-            }
-          }
-        }
-        if (bestH) {
-          u.x = bestH.mx; u.y = bestH.my;
-          setTimeout(() => executeAction(u, bestH.tx, bestH.ty, bestH.sp), 240);
-          return;
-        }
-      }
-      const singleHeal = healSpells[0];
-      const hurtCat = hurtCats[0];
+      let bestH = null, bestHealScore = 0;
       for (const k of reach.keys()) {
         const [mx, my] = k.split(",").map(Number);
-        if (manhattan(mx, my, hurtCat.x, hurtCat.y) <= singleHeal.maxR) {
-          u.x = mx; u.y = my;
-          setTimeout(() => executeAction(u, hurtCat.x, hurtCat.y, singleHeal), 240);
-          return;
+        for (const sp of healSpells) {
+          const candCenters = sp.aoe > 0 ? computeRangeTiles(mx, my, sp.minR, sp.maxR) : hurtCats.filter(hc => manhattan(mx, my, hc.x, hc.y) <= sp.maxR);
+          for (const ct of candCenters) {
+            const covered = hurtCats.filter(o => manhattan(o.x, o.y, ct.x, ct.y) <= sp.aoe);
+            if (!covered.length) continue;
+            // Don't waste expensive Aura Lv.2 on just 1 lightly hurt cat
+            if (sp.aoe >= 2 && covered.length < 2) continue;
+            if (sp.aoe === 1 && covered.length < 2 && healSpells.some(s => s.aoe === 0)) continue;
+            const urgency = covered.reduce((s, o) => s + (1 - o.hp / o.maxHp) * 120 + (o.hp < o.maxHp * 0.4 ? 100 : 0), 0);
+            const score = urgency + covered.length * 65 - sp.mp * 3;
+            if (score > bestHealScore) { bestHealScore = score; bestH = { mx, my, tx: ct.x, ty: ct.y, sp }; }
+          }
         }
+      }
+      if (bestH) {
+        u.x = bestH.mx; u.y = bestH.my;
+        setTimeout(() => executeAction(u, bestH.tx, bestH.ty, bestH.sp), 240);
+        return;
       }
     }
 
-    // v1.1 黑貓（大魔導）智能選擇 Area Fire（烈焰爆裂/煉獄火海）炸最多 BB！
+    // v1.2 黑貓與全體貓智能施法 AI：空地 AOE 爆點搜尋 ＋ 省魔斬殺邏輯！
     const dmgSpells = u.spells.filter(s => s.kind === "dmg" && u.mp >= s.mp);
     let bestMove = { x: u.x, y: u.y }, bestTarget = null, bestSpell = null, bestScore = -1e9;
     for (const k of reach.keys()) {
       const [mx, my] = k.split(",").map(Number);
+      const terrDef = TERRAIN[stage.map[my][mx]].def;
+      // 1) Evaluate AOE & single spells (including empty-tile optimal centers for AOE!)
+      for (const sp of dmgSpells) {
+        const candCenters = sp.aoe > 0 ? computeRangeTiles(mx, my, sp.minR, sp.maxR) : enemies.filter(e => { const d = manhattan(mx, my, e.x, e.y); return d >= sp.minR && d <= sp.maxR; });
+        for (const ct of candCenters) {
+          const hits = enemies.filter(o => manhattan(o.x, o.y, ct.x, ct.y) <= sp.aoe);
+          if (!hits.length) continue;
+          // MP Conservation: don't burn huge AOE spell on 1 weak dying BB if cheaper option exists
+          if (sp.aoe >= 2 && hits.length < 2) continue;
+          if (sp.aoe === 1 && hits.length < 2 && u.mp < u.maxMp * 0.55) continue;
+          const totalVal = hits.reduce((acc, o) => acc + 210 + (o.boss ? 160 : 0) + (sp.elem === "fire" && ["armor","grunt","shaman"].includes(o.bbType) ? 65 : 0) + (o.hp <= u.atk * sp.power ? 90 : 0), 0);
+          const score = 1150 + totalVal - sp.mp * 8 + terrDef;
+          if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = { x: ct.x, y: ct.y }; bestSpell = sp; }
+        }
+      }
+      // 2) Evaluate normal weapon attack
       for (const e of enemies) {
         const d = manhattan(mx, my, e.x, e.y);
-        for (const sp of dmgSpells) {
-          if (d >= sp.minR && d <= sp.maxR) {
-            const hitCnt = sp.aoe > 0 ? enemies.filter(o => manhattan(o.x, o.y, e.x, e.y) <= sp.aoe).length : 1;
-            const score = 1220 + hitCnt * 180 + (sp.power * 60) - e.hp + (e.boss ? 120 : 0);
-            if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = e; bestSpell = sp; }
-          }
-        }
         if (d >= u.minR && d <= u.maxR) {
-          const score = 1100 - e.hp + (e.boss ? 100 : 0) + TERRAIN[stage.map[my][mx]].def;
+          const killBonus = e.hp <= u.atk ? 160 : 0;
+          const score = 1120 + killBonus - e.hp + (e.boss ? 110 : 0) + terrDef;
           if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = e; bestSpell = null; }
         } else if (!bestTarget) {
-          const score = -d * 10 + TERRAIN[stage.map[my][mx]].def * 0.4;
+          const score = -d * 10 + terrDef * 0.4 + (TERRAIN[stage.map[my][mx]].id === 5 && u.mp < u.maxMp * 0.5 ? 25 : 0);
           if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; }
         }
       }
@@ -1654,6 +1717,8 @@
       ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = u.team === "cat" ? "#22c55e" : "#ef4444";
       ctx.fillRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), bh);
+      const stTxt = `${(u.burn||0)>0?"🔥":""}${(u.shock||0)>0?"⚡":""}${(u.brk||0)>0?"🩸":""}${(u.bless||0)>0?"✨":""}`;
+      if (stTxt) { ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.fillText(stTxt, p.x, by - 4); }
     }
 
     // 4. Battlefield Spell Rings
@@ -1699,6 +1764,17 @@
       updateTerrainBadge(cell.x, cell.y);
       const occ = unitAt(cell.x, cell.y);
       if (occ) updateInspector(occ);
+      if (phase === "target" && selectedSpell && targetTiles.some(t => t.x === cell.x && t.y === cell.y)) {
+        if (selectedSpell.kind === "heal") {
+          const cnt = units.filter(u => u.team === "cat" && u.hp > 0 && manhattan(u.x, u.y, cell.x, cell.y) <= selectedSpell.aoe).length;
+          const est = Math.round(selectedSpell.power + activeUnit.lv * 3.5);
+          setMsg(`✨【${selectedSpell.name}】預計治療 ${cnt} 位隊友（約 +${est} HP${selectedSpell.bless ? " ＋防禦祝福" : ""}），點擊確認施放！`);
+        } else {
+          const hits = units.filter(u => u.team === "bb" && u.hp > 0 && manhattan(u.x, u.y, cell.x, cell.y) <= selectedSpell.aoe);
+          const est = hits.length ? calcDamage(activeUnit, hits[0], selectedSpell.power, selectedSpell).dmg : 0;
+          setMsg(`🔥【${selectedSpell.name}】預計命中 ${hits.length} 隻 BB（預估傷害約 ~${est}），點擊確認施放！`);
+        }
+      }
     }
   });
 
@@ -1739,7 +1815,7 @@
      ========================================================= */
   function openCamp(customTitle) {
     $("#campTitle").textContent = customTitle || "🏰 光明六貓軍團營地（整備與鍛造）";
-    $("#campSummary").textContent = `💰 軍資：${SAVE.gold}G ｜ 🧪 藥草庫存：${SAVE.herbs} ｜ 並肩作戰自動累積 SF3 友情羈絆！`;
+    $("#campSummary").textContent = `💰 軍資：${SAVE.gold}G ｜ 🧪 藥草：${SAVE.herbs} ｜ 💧 魔力水：${SAVE.ethers} ｜ 並肩作戰自動累積友情羈絆！`;
     $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
 
     const rosterEl = $("#campRoster");
@@ -1818,6 +1894,11 @@
   $("#btnBuyHerb").onclick = () => {
     if (SAVE.gold < 45) return;
     SAVE.gold -= 45; SAVE.herbs += 3;
+    sfxConfirm(); persist(); openCamp();
+  };
+  $("#btnBuyEther").onclick = () => {
+    if (SAVE.gold < 55) return;
+    SAVE.gold -= 55; SAVE.ethers += 3;
     sfxConfirm(); persist(); openCamp();
   };
   $("#btnResetSave").onclick = () => {
