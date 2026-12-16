@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>光明六貓戰記 — Black Cat Shining Force III v1.2</title>
+<title>光明六貓戰記 — Black Cat Shining Force III v1.3</title>
 <style>
   :root {
     --sf-blue-top: #1d408c;
@@ -246,7 +246,7 @@
 <div id="app">
   <header class="top-hud">
     <div class="title-block">
-      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.2</span></div>
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.3</span></div>
       <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
       <span class="gold-pill" id="goldPill">💰 120G</span>
     </div>
@@ -341,15 +341,15 @@
       </div>
     </div>
     <div class="camp-grid" id="campRoster"></div>
-    <div style="margin-top:14px;font-size:13px;font-weight:900;color:#fde68a;">🗺️ 選擇戰役關卡（共 5 章）</div>
+    <div style="margin-top:14px;font-size:13px;font-weight:900;color:#fde68a;">🗺️ 選擇戰役關卡（20 大章節 ＋ 無盡遠征）</div>
     <div class="stage-grid" id="stageGrid"></div>
   </div>
 </div>
 
 <script>
 (() => {
-  const SAVE_KEY = "black_cat_sf3_v1_2";
-  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
+  const SAVE_KEY = "black_cat_sf3_v1_3";
+  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
   const $ = s => document.querySelector(s);
 
   /* =========================================================
@@ -613,6 +613,96 @@
     }
   ];
 
+  // v1.3 擴充至 20 大戰役章節 ＋ 第 21 章起無盡遠征！
+  const EXTRA_CHAPTER_THEMES = [
+    [6,  "第6章 · 迷霧毒沼林",   "穿過劇毒沼澤，提防遠程噴射與薩滿回復",     "bog"],
+    [7,  "第7章 · 斷崖雙橋陣",   "兩座石橋夾擊，搶佔高地以弓箭與火法壓制",   "twinbridge"],
+    [8,  "第8章 · 古代圓形競技場","四面受敵的石磚競技場，中央聖泉必爭",       "arena"],
+    [9,  "第9章 · 鐵壁關隘強攻", "突破裝甲重衛與蠻牛推前組成的鋼鐵防線",     "fortress"],
+    [10, "第10章 · 暗影大將軍殿","【中盤 Boss】討伐暗影魔皇領主與禁衛軍",     "throne"],
+    [11, "第11章 · 血月墓園夜襲","疾跑與裂地巨屍從兩翼包抄",                 "graveyard"],
+    [12, "第12章 · 聖域神殿迴廊","善用雙聖泉祭壇回魔，黑貓火海清場",         "shrine"],
+    [13, "第13章 · 火山熔岩峽谷","狹窄高地與毒沼交錯，步步為營",             "canyon"],
+    [14, "第14章 · 死亡騎士前哨","高防重裝與薩滿聯手，用電漿與破甲擊潰",     "fortress"],
+    [15, "第15章 · 煉獄魔皇要塞","【高難 Boss】雙裂地巨屍護衛魔皇領主！",     "throne"],
+    [16, "第16章 · 崩壞天空石橋","狹路相逢！白貓與 IRON 頂住蠻牛衝鋒",       "twinbridge"],
+    [17, "第17章 · 劇毒深淵祭壇","沼澤與聖泉並存，橙貓聖光靈氣淨化全軍",     "bog"],
+    [18, "第18章 · 皇家禁衛演武場","精銳 BB 全體出動的大混戰",                  "arena"],
+    [19, "第19章 · 黑曜石最終城門","最後一道防線！擊潰魔皇親衛隊",             "fortress"],
+    [20, "第20章 · 星界魔皇神座","【最終章 Boss】雙魔皇領主降臨！終極決戰！", "throne"]
+  ];
+
+  function buildThemedMap(style, seed) {
+    const baseIdx = style === "bog" ? 1 : style === "twinbridge" ? 1 : style === "arena" ? 0 : style === "fortress" ? 3 : style === "throne" ? 4 : style === "shrine" ? 2 : (seed % 5);
+    const m = STAGES[baseIdx].map.map(row => row.slice());
+    // Customize terrain accents per theme
+    if (style === "bog") {
+      [[2,3],[3,3],[8,3],[9,3],[2,5],[9,5]].forEach(([x,y]) => { if (m[y]?.[x] === 0) m[y][x] = 4; });
+      m[6][5] = 5; m[6][6] = 5;
+    } else if (style === "arena") {
+      m[4][5] = 5; m[4][6] = 5; m[2][2] = 2; m[2][9] = 2; m[7][2] = 2; m[7][9] = 2;
+    } else if (style === "canyon") {
+      [[1,2],[10,2],[1,5],[10,5]].forEach(([x,y]) => { m[y][x] = 2; });
+      [[4,4],[7,4]].forEach(([x,y]) => { m[y][x] = 4; });
+    } else if (style === "graveyard") {
+      [[3,2],[8,2],[3,6],[8,6]].forEach(([x,y]) => { m[y][x] = 3; });
+      m[5][5] = 5;
+    } else if (style === "shrine") {
+      m[3][5] = 5; m[3][6] = 5; m[6][5] = 5; m[6][6] = 5;
+    }
+    return m;
+  }
+
+  function buildStageEnemies(stageNum, isBossStage) {
+    const count = Math.min(11, 6 + Math.floor(stageNum / 3));
+    const pool = ["armor", "runner", "spitter", "shaman", "cleave", "pusher", "grunt"];
+    const spots = [[5,1],[6,1],[3,2],[8,2],[2,1],[9,1],[4,3],[7,3],[1,2],[10,2],[5,3],[6,3]];
+    const list = [];
+    let sIdx = 0;
+    if (isBossStage) {
+      list.push({ type: "boss", x: spots[sIdx][0], y: spots[sIdx][1] }); sIdx++;
+      if (stageNum >= 20) {
+        list.push({ type: "boss", x: spots[sIdx][0], y: spots[sIdx][1] }); sIdx++;
+      }
+    }
+    while (list.length < count && sIdx < spots.length) {
+      const t = pool[(stageNum * 3 + sIdx * 5) % pool.length];
+      list.push({ type: t, x: spots[sIdx][0], y: spots[sIdx][1] });
+      sIdx++;
+    }
+    return list;
+  }
+
+  EXTRA_CHAPTER_THEMES.forEach(([id, name, sub, style]) => {
+    const isBoss = (id % 5 === 0);
+    STAGES.push({
+      id, name, sub,
+      scale: +(1.0 + (id - 1) * 0.28).toFixed(2),
+      rewardGold: Math.round(80 + id * 55 + (isBoss ? 180 : 0)),
+      map: buildThemedMap(style, id),
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies: buildStageEnemies(id, isBoss)
+    });
+  });
+
+  function getStageDef(stageId) {
+    const found = STAGES.find(s => s.id === stageId);
+    if (found) return found;
+    // 第 21 章起：無盡遠征無限生成！
+    const isBoss = (stageId % 5 === 0);
+    const styles = ["arena", "fortress", "bog", "canyon", "throne"];
+    return {
+      id: stageId,
+      name: `第${stageId}章 · 無盡遠征${isBoss ? "【領主】" : ""}`,
+      sub: `無盡挑戰第 ${stageId - 20} 層，敵軍全面強化並掉落高額軍資！`,
+      scale: +(1.0 + (stageId - 1) * 0.30).toFixed(2),
+      rewardGold: Math.round(120 + stageId * 65 + (isBoss ? 250 : 0)),
+      map: buildThemedMap(styles[stageId % styles.length], stageId),
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies: buildStageEnemies(stageId, isBoss)
+    };
+  }
+
   /* =========================================================
      4. PERSISTENT CAMPAIGN STATE (AUTO-SAVE)
      ========================================================= */
@@ -624,7 +714,7 @@
         hp: c.baseHp, mp: c.baseMp, atk: c.baseAtk, def: c.baseDef, agi: c.baseAgi
       };
     });
-    return { gold: 120, herbs: 6, ethers: 4, unlockedStage: 1, currentStage: 1, roster, bonds: {} };
+    return { gold: 120, herbs: 6, ethers: 4, unlockedStage: 1, currentStage: 1, autoBattle: false, fullAnim: true, roster, bonds: {} };
   }
   function loadSave() {
     try {
@@ -711,7 +801,7 @@
   }
 
   function startStage(stageId) {
-    stage = STAGES.find(s => s.id === stageId) || STAGES[0];
+    stage = getStageDef(stageId);
     SAVE.currentStage = stage.id;
     persist();
     units = [];
@@ -878,26 +968,75 @@
     }
   }
 
+  // v1.3 過關時自動用軍資盡量強化武器（優先升最低階武器，全隊平均變強！）＋ 補給藥草／魔力水
+  function autoUpgradePartyWeapons() {
+    let upgraded = 0;
+    const names = [];
+    // Buy emergency herbs/ethers if very low
+    if (SAVE.herbs < 3 && SAVE.gold >= 45) { SAVE.gold -= 45; SAVE.herbs += 3; }
+    if (SAVE.ethers < 2 && SAVE.gold >= 55) { SAVE.gold -= 55; SAVE.ethers += 3; }
+
+    let guard = 0;
+    while (guard++ < 40) {
+      // Pick the cat with lowest weaponLv that we can afford
+      const cands = CAT_DEFS
+        .map(d => ({ def: d, r: SAVE.roster[d.id], cost: 55 + ((SAVE.roster[d.id]?.weaponLv || 1) - 1) * 45 }))
+        .filter(x => SAVE.gold >= x.cost)
+        .sort((a, b) => a.r.weaponLv - b.r.weaponLv || a.cost - b.cost);
+      if (!cands.length) break;
+      const pick = cands[0];
+      SAVE.gold -= pick.cost;
+      pick.r.weaponLv++;
+      upgraded++;
+      names.push(`${pick.def.name}+${pick.r.weaponLv - 1}`);
+    }
+    return { upgraded, summary: names.slice(-4).join("、") };
+  }
+
+  let autoAdvanceTimer = null;
   function checkBattleEnd() {
     const catsAlive = units.some(u => u.team === "cat" && u.hp > 0);
     const bbsAlive = units.some(u => u.team === "bb" && u.hp > 0);
     if (!bbsAlive) {
       phase = "over";
       SAVE.gold += stage.rewardGold;
-      if (stage.id >= SAVE.unlockedStage && stage.id < STAGES.length) SAVE.unlockedStage = stage.id + 1;
+      if (stage.id >= SAVE.unlockedStage) SAVE.unlockedStage = stage.id + 1;
       syncCatsToSave();
+      const up = autoBattle ? autoUpgradePartyWeapons() : { upgraded: 0, summary: "" };
       persist();
+      $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
       sfxLevelUp();
-      setMsg(`🏆 戰役勝利！獲得軍資 +${stage.rewardGold}G！打開軍團營地強化武器或挑戰下一章！`);
-      setTimeout(() => openCamp(`🏆 ${stage.name} 勝利！（+${stage.rewardGold}G）`), 950);
+      if (autoBattle) {
+        const upTxt = up.upgraded > 0 ? ` ｜ 🔨自動強化武器×${up.upgraded}(${up.summary})` : "";
+        setMsg(`🏆 ${stage.name} 過關 +${stage.rewardGold}G！${upTxt} ｜ ⏭️ 2秒後自動進攻第 ${stage.id + 1} 章！`);
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(() => {
+          if (phase === "over") startStage(stage.id + 1);
+        }, 1800);
+      } else {
+        setMsg(`🏆 戰役勝利！獲得軍資 +${stage.rewardGold}G！打開軍團營地強化武器或挑戰下一章！`);
+        setTimeout(() => openCamp(`🏆 ${stage.name} 勝利！（+${stage.rewardGold}G）`), 950);
+      }
       return true;
     }
     if (!catsAlive) {
       phase = "over";
       syncCatsToSave();
+      const up = autoBattle ? autoUpgradePartyWeapons() : { upgraded: 0, summary: "" };
       persist();
-      setMsg("💀 六貓軍團暫時撤退！於營地重整裝備後再次挑戰！");
-      setTimeout(() => openCamp("💀 戰敗撤退 — 整備再戰"), 950);
+      $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
+      if (autoBattle) {
+        const retryId = Math.max(1, stage.id);
+        const upTxt = up.upgraded > 0 ? `🔨已自動強化武器×${up.upgraded}！` : "";
+        setMsg(`💀 暫時戰敗！${upTxt}保留全部等級與經驗，2秒後自動重整再戰第 ${retryId} 章！`);
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(() => {
+          if (phase === "over") startStage(retryId);
+        }, 2000);
+      } else {
+        setMsg("💀 六貓軍團暫時撤退！於營地重整裝備後再次挑戰！");
+        setTimeout(() => openCamp("💀 戰敗撤退 — 整備再戰"), 950);
+      }
       return true;
     }
     return false;
@@ -1857,7 +1996,9 @@
 
     const sg = $("#stageGrid");
     sg.innerHTML = "";
-    STAGES.forEach(st => {
+    const maxShow = Math.max(STAGES.length, SAVE.unlockedStage);
+    for (let sid = 1; sid <= maxShow; sid++) {
+      const st = getStageDef(sid);
       const locked = st.id > SAVE.unlockedStage;
       const div = document.createElement("div");
       div.className = "stage-card" + (locked ? " locked" : "");
@@ -1866,9 +2007,9 @@
         <div style="font-size:10px;color:#cbd5e1;margin-top:3px;">${st.sub}</div>
         <div style="font-size:10px;color:#86efac;margin-top:4px;font-weight:800;">獎勵：${st.rewardGold}G</div>
       `;
-      if (!locked) div.onclick = () => { $("#campModal").classList.remove("open"); sfxConfirm(); startStage(st.id); };
+      if (!locked) div.onclick = () => { clearTimeout(autoAdvanceTimer); $("#campModal").classList.remove("open"); sfxConfirm(); startStage(st.id); };
       sg.appendChild(div);
-    });
+    }
     $("#campModal").classList.add("open");
   }
 
@@ -1877,20 +2018,28 @@
      ========================================================= */
   $("#btnRotL").onclick = () => { camRot = (camRot + 3) % 4; sfxCursor(); };
   $("#btnRotR").onclick = () => { camRot = (camRot + 1) % 4; sfxCursor(); };
+  fullAnim = SAVE.fullAnim !== false;
+  autoBattle = !!SAVE.autoBattle;
+  $("#btnAnim").textContent = fullAnim ? "🎬 特寫:開" : "⚡ 特寫:關";
+  $("#btnAuto").textContent = autoBattle ? "🤖 自動:開" : "🤖 自動:關";
+  $("#btnAuto").classList.toggle("active", autoBattle);
+
   $("#btnAnim").onclick = () => {
     fullAnim = !fullAnim;
+    SAVE.fullAnim = fullAnim; persist();
     $("#btnAnim").textContent = fullAnim ? "🎬 特寫:開" : "⚡ 特寫:關";
     sfxCursor();
   };
   $("#btnAuto").onclick = () => {
     autoBattle = !autoBattle;
+    SAVE.autoBattle = autoBattle; persist();
     $("#btnAuto").textContent = autoBattle ? "🤖 自動:開" : "🤖 自動:關";
     $("#btnAuto").classList.toggle("active", autoBattle);
     sfxCursor();
     if (autoBattle && phase === "move" && activeUnit?.team === "cat") runCatAI(activeUnit);
   };
-  $("#btnCamp").onclick = () => { sfxCursor(); openCamp(); };
-  $("#btnCloseCamp").onclick = () => { $("#campModal").classList.remove("open"); if (phase === "over") startStage(Math.min(STAGES.length, SAVE.unlockedStage)); };
+  $("#btnCamp").onclick = () => { clearTimeout(autoAdvanceTimer); sfxCursor(); openCamp(); };
+  $("#btnCloseCamp").onclick = () => { $("#campModal").classList.remove("open"); if (phase === "over") startStage(SAVE.unlockedStage); };
   $("#btnBuyHerb").onclick = () => {
     if (SAVE.gold < 45) return;
     SAVE.gold -= 45; SAVE.herbs += 3;
