@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.25 — 休眠激戰模式 × 華麗戰鬥特效 × 英雄面板</title>
+<title>六貓百貨公司 v1.26 — 休眠激戰模式 × 華麗戰鬥特效 × 英雄面板</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -1185,9 +1185,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.25";
-  const SAVE_KEY = "cat_dept_store_v1_25";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_24", "cat_dept_store_v1_23", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.26";
+  const SAVE_KEY = "cat_dept_store_v1_26";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_25", "cat_dept_store_v1_24", "cat_dept_store_v1_23", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -2405,7 +2405,7 @@
       else if (r < 0.26) variant = "shaman";
       else if (w >= 3 && r < 0.33) variant = "spitter";
       else if (w >= 5 && r < 0.39) variant = "leaper";
-      else if (w >= 4 && S.waveSpawned >= 40 && r < 0.44) variant = "siege";
+      else if (w >= 6 && S.waveSpawned >= 60 && r < 0.415 && bbs.filter(o => o.variant === "siege").length < 2) variant = "siege";
     }
     const varHpMult = variant === "armor" ? 2.9 : variant === "siege" ? 2.4 : variant === "shaman" ? 1.7 : variant === "bomber" ? 1.35 : variant === "spitter" ? 1.25 : variant === "leaper" ? 1.2 : 1.0;
     const varAtkMult = variant === "bomber" ? 1.65 : variant === "siege" ? 1.5 : variant === "leaper" ? 1.3 : variant === "runner" ? 1.25 : variant === "spitter" ? 1.15 : 1.0;
@@ -2584,7 +2584,7 @@
       if (S.skillCds.black <= 0) castRooftopSkill("black", true);
       else if (S.skillCds.iron <= 0) castRooftopSkill("iron", true);
       else if (S.skillCds.white <= 0 && bbs.some(b => b.boss)) castRooftopSkill("white", true);
-      else if (S.skillCds.orange <= 0 && (S.gateHp < 85 || S.heroes.some(h => h.hp < heroMaxHp(h) * 0.55))) castRooftopSkill("orange", true);
+      else if (S.skillCds.orange <= 0 && (S.gateHp < getMaxGateHp() * 0.80 || S.heroes.some(h => h.hp < heroMaxHp(h) * 0.55))) castRooftopSkill("orange", true);
     }
 
     // 4. 免費招募券／多餘材料扭蛋（不花金幣）
@@ -2773,7 +2773,7 @@
     if (S.waveKills >= BB_PER_WAVE && bbs.length === 0) {
       S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave);
       S.waveKills = 0; S.waveSpawned = 0;
-      S.gateHp = Math.min(100, S.gateHp + 15);
+      S.gateHp = Math.min(getMaxGateHp(), S.gateHp + Math.round(getMaxGateHp() * 0.20));
     }
     const spendThreshold = 35 + S.bbWave * 16;
     if ((killer.gold >= spendThreshold || killer.loot >= 2) && activeHeroes.length > 2) {
@@ -2817,7 +2817,7 @@
       });
     } else if (h.classId === "cleric") {
       activeHeroes.forEach(ally => { ally.hp = Math.min(heroMaxHp(ally), ally.hp + Math.round(heroMaxHp(ally) * 0.30)); });
-      S.gateHp = Math.min(100, S.gateHp + 3);
+      S.gateHp = Math.min(getMaxGateHp(), S.gateHp + Math.max(3, Math.round(getMaxGateHp() * 0.04)));
     }
   }
 
@@ -2910,19 +2910,20 @@
         recordIncome(interest); bankFl.revenue += interest;
         spawnFloatText(bankFl.floorNum, "🏦利息 +" + fmtMoney(interest), "vip");
       }
-      if (S.floors.some(f => f.typeId === "fort")) S.gateHp = Math.min(100, S.gateHp + 6);
+      if (S.floors.some(f => f.typeId === "fort")) S.gateHp = Math.min(getMaxGateHp(), S.gateHp + Math.max(6, Math.round(getMaxGateHp() * 0.06)));
       if (S.floors.some(f => f.typeId === "alchemy")) S.materials += 1;
       const armoryFl = S.floors.find(f => f.typeId === "armory");
       if (armoryFl && bbs.length > 0) {
         const avgAtk = S.heroes.length > 0 ? S.heroes.reduce((a, h) => a + heroAtk(h), 0) / S.heroes.length : 20;
         const volleyDmg = Math.max(10, Math.round(avgAtk * (0.8 + armoryFl.stars * 0.35)));
-        const beforeA = bbs.length;
         const fortTargets = [...bbs.filter(b => b.variant === "siege"), ...bbs.filter(b => b.variant !== "siege")];
         fortTargets.forEach(b => { const dealt = applyDamageToBB(b, b.variant === "siege" ? volleyDmg * 1.8 : volleyDmg, { pierce: 0.35 }); spawnBattleFloat(b.x, `🏹-${fmtNum(dealt)}`, "skill"); });
+        const deadA = bbs.filter(b => b.hp <= 0);
         bbs = bbs.filter(b => b.hp > 0);
-        const killedA = beforeA - bbs.length;
+        const killedA = deadA.length;
+        const waveKilledA = deadA.filter(b => !b.isSummon).length;
         if (killedA > 0) {
-          S.bbKills += killedA; S.waveKills += killedA;
+          S.bbKills += killedA; S.waveKills += waveKilledA;
           if (S.waveKills >= BB_PER_WAVE && bbs.length === 0) { S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave); S.waveKills = 0; S.waveSpawned = 0; }
         }
       }
@@ -3038,7 +3039,7 @@
     if (bossRaidTimer > 0 && bbs.some(b => b.raidBoss)) {
       bossRaidTimer -= dt;
       if (bossRaidTimer <= 0) {
-        bbs = bbs.filter(b => !b.raidBoss); S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = 100;
+        bbs = []; S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp();
         showToast("🛡️ BB 領主太強，暫退 1 波整頓裝備！");
       }
     }
@@ -3076,15 +3077,16 @@
       else {
         b.atkTimer -= dt;
         if (b.atkTimer <= 0) {
-          b.atkTimer = b.variant === "siege" ? 2.6 : b.variant === "spitter" ? 1.65 : 1.15;
+          b.atkTimer = b.variant === "siege" ? 3.8 : b.variant === "spitter" ? 1.65 : 1.15;
           if (S.shieldLeft <= 0) {
             // v1.25 #9 攻城投石 BB：無視前排直接轟擊百貨城門！
             if (b.variant === "siege") {
-              const gateDmg = Math.max(2, Math.round((7 + S.bbWave * 0.45) / (1 + ((S.gateLv || 1) - 1) * 0.18)));
+              const maxG = getMaxGateHp();
+              const gateDmg = Math.max(1, Math.round((maxG * 0.025) / (1 + ((S.gateLv || 1) - 1) * 0.08)));
               S.gateHp = Math.max(0, S.gateHp - gateDmg);
               pushFx({ kind: "proj", sx: b.x / 100, sy: 0.45, tx: 0.06, ty: 0.55, col: "#f59e0b", life: 0.35, maxLife: 0.35, w: 5, glow: true });
               spawnBattleFloat(10, `🪨城門-${gateDmg}`, "dmg");
-              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp(); bbs = []; break; }
+              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp(); bbs = []; showToast("🚨 城門被攻城車擊破！暫退 1 波修復城門！"); break; }
             } else if (frontHero) {
               // v1.25 #4 劇毒噴射專打法師/弓手；暗影飛撲專切牧師/後排！
               let th = null;
@@ -3125,7 +3127,7 @@
             } else {
               const gateDmg = Math.max(1, Math.round((b.boss ? 14 : 6) / (1 + ((S.gateLv || 1) - 1) * 0.15)));
               S.gateHp = Math.max(0, S.gateHp - gateDmg);
-              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp(); bbs = []; break; }
+              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp(); bbs = []; showToast("🚨 城門失守！暫退 1 波重整防線！"); break; }
             }
           }
         }
@@ -3945,7 +3947,7 @@
     } else if (id === "orange") { spawnCatBeamFx(1, "#fde047");
       S.skillCds.orange = Math.max(8, 25 - cdRed);
       S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40 + awaken * 15); });
-      S.gateHp = Math.min(100, S.gateHp + 25 + awaken * 10);
+      S.gateHp = Math.min(getMaxGateHp(), S.gateHp + Math.round(getMaxGateHp() * (0.30 + awaken * 0.08)));
     } else if (id === "white") { spawnCatBeamFx(3, "#38bdf8");
       S.skillCds.white = Math.max(10, 30 - cdRed);
       S.shieldLeft = 10 + Math.min(8, awaken * 2);
@@ -3982,7 +3984,7 @@
     S.tickets += 3;
     S.floors = [{ floorNum: 1, typeId: "supply", stars: 1, catId: "black", assistantId: null, relicForged: false, revenue: 0 }];
     S.nextFloorChoices = rollNextFloorChoices(S);
-    S.selectedFloor = 1; S.gateHp = 100; S.waveKills = 0; S.waveSpawned = 0; bbs = []; shoppers = [];
+    S.selectedFloor = 1; S.gateHp = getMaxGateHp(); S.waveKills = 0; S.waveSpawned = 0; bbs = []; shoppers = [];
     S.heroes.forEach(h => { h.status = "battle"; h.shopFloor = null; h.stamina = 100; h.hp = heroMaxHp(h); });
     if (!isAuto) sfxFever();
     renderTowerStructure(); renderSidebar(); updateHudDom(); saveState();
