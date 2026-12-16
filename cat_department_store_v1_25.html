@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.20 — 六大門派幫主 × 傳承絕學 × 變異BB大軍</title>
+<title>六貓百貨公司 v1.25 — 休眠激戰模式 × 華麗戰鬥特效 × 英雄面板</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -344,6 +344,10 @@
   .unit-bar { width: 32px; height: 4px; background: rgba(15,23,42,0.75); border-radius: 999px; overflow: hidden; margin-bottom: 2px; }
   .unit-bar i { display: block; height: 100%; background: #22c55e; }
   .unit.bb .unit-bar i { background: #ef4444; }
+  .unit.bb.phase2 .unit-sprite { filter: drop-shadow(0 0 8px #ef4444) drop-shadow(0 0 14px #f97316); transform: scale(1.12); }
+  .unit.bb.siege .unit-sprite { filter: drop-shadow(0 0 5px #f59e0b); }
+  .unit-bar { position: relative; }
+  .unit-bar .shield-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #38bdf8, #a855f7); opacity: 0.92; border-radius: 99px; pointer-events: none; }
   .unit.boss .unit-bar { width: 46px; height: 5px; }
   .unit-sprite { font-size: 21px; line-height: 1; }
   .unit.boss .unit-sprite { font-size: 30px; filter: drop-shadow(0 0 8px #ef4444); }
@@ -537,10 +541,478 @@
     .floor-row { height: 100px; }
     .brand-sub { display: none; }
   }
+
+  /* =========================================================
+     v1.23 LIQUID METAL THEME (ALL 10 UI/UX & BUILDING UPGRADES)
+     ========================================================= */
+  @keyframes liquidSheen {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes mercuryPulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255,255,255,0.55); }
+    50% { box-shadow: 0 0 22px rgba(147, 197, 253, 0.65), inset 0 1px 0 rgba(255,255,255,0.85); }
+  }
+  @keyframes ultFlash {
+    0% { box-shadow: inset 0 0 0 2px #fde047, 0 0 28px rgba(250, 204, 21, 0.75); }
+    100% { box-shadow: inset 0 0 0 0 transparent, 0 10px 26px rgba(0,0,0,0.45); }
+  }
+
+  body.theme-liquid {
+    background: #070b14;
+    color: #f1f5f9;
+  }
+
+  /* #1 Liquid Chrome Top HUD */
+  body.theme-liquid .hud {
+    background: linear-gradient(180deg, #171e2e 0%, #0c111d 100%);
+    border-bottom: 1.5px solid rgba(203, 213, 225, 0.28);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  body.theme-liquid .brand-badge {
+    background: linear-gradient(135deg, #f8fafc 0%, #94a3b8 45%, #e2e8f0 70%, #475569 100%);
+    box-shadow: 0 0 14px rgba(226, 232, 240, 0.35), inset 0 1px 1px #fff;
+  }
+  body.theme-liquid .brand-title { color: #f8fafc; text-shadow: 0 1px 8px rgba(148, 163, 184, 0.35); }
+  body.theme-liquid .brand-sub { color: #94a3b8; }
+  body.theme-liquid .rank-pill {
+    background: linear-gradient(135deg, #c084fc, #6366f1, #38bdf8);
+    box-shadow: 0 0 10px rgba(129, 140, 248, 0.45);
+  }
+  body.theme-liquid .stat-pill {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.95) 100%);
+    border: 1px solid rgba(226, 232, 240, 0.28);
+    color: #f1f5f9;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 3px 10px rgba(0,0,0,0.35);
+  }
+  body.theme-liquid .stat-pill .lbl { color: #94a3b8; }
+  body.theme-liquid .stat-pill.money {
+    background: linear-gradient(135deg, rgba(66, 46, 12, 0.92), rgba(28, 22, 14, 0.96));
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+  }
+  body.theme-liquid .stat-pill.mat {
+    background: linear-gradient(135deg, rgba(16, 48, 38, 0.92), rgba(11, 24, 22, 0.96));
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+  }
+  body.theme-liquid .stat-pill.wave {
+    background: linear-gradient(135deg, rgba(69, 18, 26, 0.92), rgba(28, 12, 18, 0.96));
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+  }
+
+  /* #2 Liquid Mercury Buttons & Specular Sheen */
+  body.theme-liquid .btn-chip {
+    background: linear-gradient(180deg, #273247 0%, #141b29 100%);
+    border: 1px solid rgba(226, 232, 240, 0.32);
+    color: #e2e8f0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 8px rgba(0,0,0,0.35);
+    transition: transform 0.12s, box-shadow 0.2s, filter 0.15s;
+  }
+  body.theme-liquid .btn-chip:hover { filter: brightness(1.16); }
+  body.theme-liquid .btn-chip:active { transform: scale(0.95); }
+  body.theme-liquid .btn-chip.active {
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+    border-color: #bae6fd; color: #fff;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  body.theme-liquid .btn-chip.auto-on {
+    background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+    border-color: #a7f3d0; color: #fff;
+    animation: mercuryPulse 2.4s ease-in-out infinite;
+  }
+
+  /* #9 Liquid Metal Branch Skylines */
+  body.theme-liquid .tower-viewport {
+    background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 50%, #070b14 100%);
+  }
+  body.theme-liquid .tower-viewport.branch-snow {
+    background: radial-gradient(circle at 50% 0%, #1e3a5f 0%, #0f2540 50%, #070d19 100%);
+  }
+  body.theme-liquid .tower-viewport.branch-desert {
+    background: radial-gradient(circle at 50% 0%, #5c2c0c 0%, #2b1508 55%, #0e0906 100%);
+  }
+  body.theme-liquid .tower-viewport.branch-star {
+    background: radial-gradient(circle at 50% 0%, #3b0764 0%, #1e1b4b 50%, #05030d 100%);
+  }
+  body.theme-liquid .tower-viewport.fever-bg {
+    background: radial-gradient(circle at 50% 0%, #7c2d12 0%, #4c0519 52%, #0f0714 100%) !important;
+  }
+
+  /* #6 Sculpted Liquid-Metal Skyscraper Facade */
+  body.theme-liquid .add-floor-card {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.94));
+    border: 2px dashed rgba(148, 163, 184, 0.55);
+    color: #f1f5f9;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  body.theme-liquid .add-floor-card.maxed {
+    border-style: solid; border-color: #fbbf24;
+    background: linear-gradient(135deg, rgba(66, 46, 12, 0.92), rgba(24, 18, 10, 0.95));
+  }
+  body.theme-liquid .add-floor-sub { color: #94a3b8; }
+  body.theme-liquid .add-floor-btn {
+    background: linear-gradient(180deg, #f8fafc 0%, #94a3b8 55%, #cbd5e1 100%);
+    color: #0f172a; box-shadow: 0 3px 0 #475569, 0 0 12px rgba(226, 232, 240, 0.35);
+  }
+  body.theme-liquid .building-roof {
+    background: linear-gradient(180deg, #475569 0%, #1e293b 48%, #0f172a 100%);
+    border: 2.5px solid #94a3b8; border-bottom: none;
+    color: #f8fafc;
+    box-shadow: 0 -6px 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  body.theme-liquid .building-shell {
+    background: #0f172a;
+    border-left: 3.5px solid #94a3b8; border-right: 3.5px solid #94a3b8;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 28px rgba(148, 163, 184, 0.16);
+  }
+
+  /* #7 Transparent Maglev Liquid-Mercury Elevator */
+  body.theme-liquid .elevator-shaft {
+    background: linear-gradient(90deg, rgba(15,23,42,0.95), rgba(51,65,85,0.55), rgba(15,23,42,0.95));
+    border-right: 2px solid rgba(148, 163, 184, 0.5);
+  }
+  body.theme-liquid .elevator-cable {
+    background: linear-gradient(180deg, rgba(56,189,248,0.15), rgba(56,189,248,0.7), rgba(56,189,248,0.15));
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  }
+  body.theme-liquid .elevator-car {
+    background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 45%, #64748b 100%);
+    border: 1.5px solid #e2e8f0; border-radius: 12px;
+    color: #0f172a;
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.55), inset 0 1px 2px #fff;
+  }
+
+  /* #8 1★ -> 5★ Metallic Floor Material Evolution */
+  body.theme-liquid .floor-row {
+    border-bottom: 3px solid #64748b;
+  }
+  body.theme-liquid .floor-row.selected {
+    box-shadow: inset 0 0 0 2.5px #38bdf8, inset 0 0 22px rgba(56, 189, 248, 0.35);
+  }
+  body.theme-liquid .floor-bg { opacity: 0.24; }
+  body.theme-liquid .floor-row.star-1 { background: linear-gradient(180deg, #1e293b 0%, #151d2b 100%); }
+  body.theme-liquid .floor-row.star-2 { background: linear-gradient(135deg, #273449 0%, #1b2436 55%, #334155 100%); }
+  body.theme-liquid .floor-row.star-3 { background: linear-gradient(135deg, #172a45 0%, #1e3a5f 50%, #0f1f38 100%); border-bottom-color: #38bdf8; }
+  body.theme-liquid .floor-row.star-4 { background: linear-gradient(135deg, #2b1947 0%, #1e1b4b 50%, #3b1c63 100%); border-bottom-color: #c084fc; }
+  body.theme-liquid .floor-row.star-5 {
+    background: linear-gradient(115deg, #2d210b 0%, #5c3e0d 35%, #241907 65%, #4a3109 100%);
+    background-size: 220% 100%;
+    animation: liquidSheen 8s linear infinite;
+    border-bottom-color: #fbbf24;
+  }
+  body.theme-liquid .floor-header {
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.78));
+    border-bottom: 1px solid rgba(226, 232, 240, 0.16);
+    color: #f8fafc;
+  }
+  body.theme-liquid .floor-num {
+    background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #0f172a;
+  }
+  body.theme-liquid .floor-name { color: #f8fafc; }
+  body.theme-liquid .floor-meta { color: #cbd5e1; }
+  body.theme-liquid .floor-ground {
+    background: linear-gradient(180deg, rgba(148, 163, 184, 0.18), rgba(15, 23, 42, 0.65));
+    border-top: 1px solid rgba(226, 232, 240, 0.25);
+  }
+  body.theme-liquid .prop-base {
+    background: linear-gradient(180deg, #94a3b8, #334155);
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  body.theme-liquid .counter-desk {
+    background: linear-gradient(180deg, #cbd5e1 0%, #64748b 50%, #334155 100%);
+    border: 1px solid #f1f5f9; color: #0f172a; font-weight: 900;
+  }
+  body.theme-liquid .street-plaza {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border-color: #94a3b8; color: #e2e8f0;
+  }
+  body.theme-liquid #plazaInfo { color: #cbd5e1 !important; }
+  body.theme-liquid .event-strip {
+    background: linear-gradient(90deg, #0b1120, #172033, #0b1120);
+    border-color: #94a3b8;
+  }
+
+  /* #10 Liquid Titanium Energy City Gate & Ultimate Shockwave */
+  body.theme-liquid .siege-arena {
+    background: linear-gradient(180deg, #0b1120 0%, #162033 52%, #1a1f2c 52%, #0c1018 100%);
+    border: 3.5px solid #94a3b8;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  }
+  body.theme-liquid .siege-arena.ult-shock { animation: ultFlash 0.9s ease-out; }
+  body.theme-liquid .gate-arch {
+    background: linear-gradient(180deg, #e2e8f0 0%, #64748b 45%, #cbd5e1 75%, #334155 100%);
+    border-right: 3px solid #38bdf8;
+    box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.5), 4px 0 16px rgba(56, 189, 248, 0.35);
+  }
+  body.theme-liquid .gate-label { color: #0f172a; }
+
+  /* #3 Dark Frosted Liquid Glass Sidebar, Tabs, Cards & Electroplated Badges */
+  body.theme-liquid .sidebar {
+    background: linear-gradient(180deg, #0f1523 0%, #090d16 100%);
+    border-left: 1.5px solid rgba(148, 163, 184, 0.3);
+  }
+  body.theme-liquid .tabs {
+    background: #0b101b; border-bottom: 1.5px solid rgba(148, 163, 184, 0.22);
+  }
+  body.theme-liquid .tab-btn { color: #94a3b8; }
+  body.theme-liquid .tab-btn.active {
+    color: #f8fafc; background: rgba(30, 41, 59, 0.72); border-bottom-color: #38bdf8;
+  }
+  body.theme-liquid .card,
+  body.theme-liquid .hero-card,
+  body.theme-liquid .cat-card {
+    background: linear-gradient(160deg, rgba(24, 33, 52, 0.9) 0%, rgba(13, 19, 32, 0.94) 100%);
+    border: 1px solid rgba(203, 213, 225, 0.22);
+    color: #f1f5f9;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 14px rgba(0,0,0,0.32);
+  }
+  body.theme-liquid .muted { color: #94a3b8; }
+  body.theme-liquid .kv,
+  body.theme-liquid .hero-stats-line,
+  body.theme-liquid .cat-avatar {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    color: #e2e8f0;
+  }
+  body.theme-liquid .sect-box {
+    background: linear-gradient(135deg, rgba(45, 34, 14, 0.9), rgba(20, 24, 38, 0.94));
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #f8fafc;
+  }
+  body.theme-liquid .sect-box .s-top { color: #fde68a; }
+  body.theme-liquid .sect-box .s-ult { color: #c4b5fd; }
+  body.theme-liquid .cat-pick-btn {
+    background: rgba(15, 23, 42, 0.85); border-color: rgba(148, 163, 184, 0.25); color: #f1f5f9;
+  }
+  body.theme-liquid .cat-pick-btn.assigned-here {
+    background: rgba(30, 58, 138, 0.45); border-color: #38bdf8;
+  }
+  body.theme-liquid .mini-btn {
+    background: linear-gradient(180deg, #273247, #161e2e);
+    border-color: rgba(203, 213, 225, 0.3); color: #f1f5f9;
+  }
+  body.theme-liquid .mini-btn.assign {
+    background: linear-gradient(180deg, #3b2f14, #211909);
+    border-color: rgba(251, 191, 36, 0.55); color: #fde68a;
+  }
+  body.theme-liquid .switch-btn {
+    background: #1e293b; border-color: #475569; color: #94a3b8;
+  }
+  body.theme-liquid .switch-btn.on {
+    background: linear-gradient(135deg, #10b981, #059669); border-color: #6ee7b7; color: #fff;
+  }
+  body.theme-liquid .primary-btn {
+    background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 50%, #cbd5e1 100%);
+    color: #0f172a; box-shadow: 0 3px 0 #475569, inset 0 1px 0 #fff;
+  }
+  body.theme-liquid .primary-btn.green {
+    background: linear-gradient(135deg, #34d399, #059669); color: #fff; box-shadow: 0 3px 0 #065f46;
+  }
+  body.theme-liquid .primary-btn.purple {
+    background: linear-gradient(135deg, #a78bfa, #6d28d9); color: #fff; box-shadow: 0 3px 0 #4c1d95;
+  }
+  body.theme-liquid .primary-btn.fever {
+    background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; box-shadow: 0 3px 0 #881337;
+  }
+  body.theme-liquid .primary-btn:disabled {
+    background: #1e293b; color: #475569; box-shadow: none;
+  }
+  body.theme-liquid .modal {
+    background: linear-gradient(160deg, #151c2c, #0b101b);
+    border-color: rgba(203, 213, 225, 0.35); color: #f8fafc;
+  }
+  body.theme-liquid .shop-choice {
+    background: rgba(24, 33, 52, 0.9); border-color: rgba(148, 163, 184, 0.28); color: #f1f5f9;
+  }
+  body.theme-liquid .shop-choice:hover { border-color: #38bdf8; background: rgba(30, 58, 138, 0.35); }
+  body.theme-liquid .close-btn { background: #1e293b; color: #f1f5f9; }
+
+  /* Electroplated Mythic Gear & #4 Liquid Mercury Progress Bars */
+  body.theme-liquid .g-t1 { background: #1e293b; border-color: #64748b; color: #cbd5e1; }
+  body.theme-liquid .g-t2 { background: #0f291e; border-color: #34d399; color: #6ee7b7; }
+  body.theme-liquid .g-t3 { background: #0c253a; border-color: #38bdf8; color: #7dd3fc; }
+  body.theme-liquid .g-t4 { background: #26143d; border-color: #c084fc; color: #e9d5ff; }
+  body.theme-liquid .g-t5 { background: #33220a; border-color: #fbbf24; color: #fde68a; }
+  body.theme-liquid .g-t6 { background: #3b1117; border-color: #fb7185; color: #fecdd3; }
+  body.theme-liquid .g-t7 {
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #fbbf24, #38bdf8);
+    background-size: 220% 100%; animation: liquidSheen 4s linear infinite;
+    border-color: #fff; color: #0f172a; font-weight: 900;
+  }
+  body.theme-liquid .bar-track,
+  body.theme-liquid .fever-bar-wrap,
+  body.theme-liquid .gate-hp-bar {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(203, 213, 225, 0.25);
+  }
+  body.theme-liquid .fever-bar-fill {
+    background: linear-gradient(90deg, #38bdf8, #f59e0b, #fb7185, #38bdf8);
+    background-size: 200% 100%; animation: liquidSheen 2.5s linear infinite;
+  }
+  body.theme-liquid .toast {
+    background: linear-gradient(135deg, rgba(24, 33, 52, 0.96), rgba(11, 16, 27, 0.96));
+    border: 1px solid rgba(203, 213, 225, 0.35); color: #f8fafc;
+  }
+  body.theme-liquid .float-coin {
+    color: #4ade80; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+  body.theme-liquid .float-coin.vip { color: #fde047; }
+  body.theme-liquid .float-coin.crit { color: #c084fc; }
+  body.theme-liquid .float-coin.gear { color: #38bdf8; }
+  body.theme-liquid .float-coin.buy { color: #fb7185; }
+
+
+  /* =========================================================
+     v1.24 SLEEP BATTLE MODE (休眠激戰模式)
+     ========================================================= */
+  @keyframes camShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -2px); }
+    60% { transform: translate(-3px, -1px); }
+    80% { transform: translate(3px, 2px); }
+  }
+  @keyframes warnPulse {
+    0%, 100% { opacity: 0.72; }
+    50% { opacity: 1; }
+  }
+
+  .sleep-topbar { display: none; }
+  .sleep-hero-dock { display: none; }
+  .rampart-cats { display: none; }
+  .boss-warn-bar { display: none; }
+  .fx-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 5; display: none;
+  }
+  .sleep-lock-veil {
+    display: none; position: fixed; inset: 0; z-index: 80;
+    background: rgba(5, 8, 15, 0.25); pointer-events: auto;
+    align-items: flex-end; justify-content: flex-end; padding: 16px;
+  }
+  .sleep-lock-veil.locked { display: flex; }
+
+  body.sleep-mode { background: #050811 !important; }
+  body.sleep-mode .hud,
+  body.sleep-mode .rooftop-zone,
+  body.sleep-mode .building-roof,
+  body.sleep-mode .building-shell,
+  body.sleep-mode .street-plaza,
+  body.sleep-mode .sidebar { display: none !important; }
+
+  body.sleep-mode .sleep-topbar {
+    display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 6px 10px; padding: 7px 12px;
+    background: linear-gradient(180deg, #111827 0%, #070b14 100%);
+    border-bottom: 1.5px solid rgba(148, 163, 184, 0.3);
+    color: #f1f5f9; z-index: 30; font-size: 12px; font-weight: 800;
+  }
+  body.sleep-mode .sleep-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  body.sleep-mode .sleep-pill {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(203, 213, 225, 0.25);
+    border-radius: 999px; padding: 3px 9px; font-variant-numeric: tabular-nums;
+  }
+  body.sleep-mode .main {
+    display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden;
+  }
+  body.sleep-mode .tower-viewport {
+    flex: 0 0 auto; padding: 0 !important; overflow: visible !important; background: #050811 !important;
+  }
+  body.sleep-mode .tower-wrap { max-width: 100% !important; margin-top: 0 !important; }
+  body.sleep-mode .event-strip {
+    border-left: none; border-right: none; padding: 5px 12px;
+    background: linear-gradient(90deg, #090e1a, #172033, #090e1a);
+  }
+  body.sleep-mode .siege-arena {
+    border-left: none; border-right: none; border-radius: 0;
+    border-top: 2px solid rgba(148, 163, 184, 0.45);
+    border-bottom: 2px solid rgba(148, 163, 184, 0.45);
+    background: radial-gradient(ellipse at 50% 0%, #1e293b 0%, #0c1324 52%, #181c28 52%, #090d16 100%);
+  }
+  body.sleep-mode .siege-arena.weather-boss {
+    background: radial-gradient(ellipse at 50% 0%, #7f1d1d 0%, #2a0a14 52%, #1c1418 52%, #0a0608 100%);
+  }
+  body.sleep-mode .siege-arena.weather-fever {
+    background: radial-gradient(ellipse at 50% 0%, #92400e 0%, #3b1708 52%, #24180d 52%, #0d0804 100%);
+  }
+  body.sleep-mode .siege-arena.cam-shake { animation: camShake 0.38s ease-out; }
+  body.sleep-mode .battle-field {
+    height: clamp(240px, 38vh, 340px) !important;
+  }
+  body.sleep-mode .fx-canvas { display: block; }
+  body.sleep-mode .gate-arch { width: 54px; }
+  body.sleep-mode .battle-zones,
+  body.sleep-mode .battle-entities,
+  body.sleep-mode .battle-floats { inset: 0 0 0 54px; }
+
+  /* #6 城牆天台 6 貓指揮炮台 */
+  body.sleep-mode .rampart-cats {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+    position: absolute; left: 3px; top: 6px; bottom: 24px; width: 48px; z-index: 7; pointer-events: none;
+  }
+  body.sleep-mode .rcat {
+    width: 34px; height: 34px; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.65));
+    animation: catBob 1.6s ease-in-out infinite;
+  }
+  body.sleep-mode .rcat:nth-child(2n) { animation-delay: 0.4s; }
+  body.sleep-mode .rcat svg { width: 100%; height: 100%; }
+
+  /* #4 領主降臨警示條 */
+  body.sleep-mode .boss-warn-bar.active {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    position: absolute; top: 6px; left: 60px; right: 10px; z-index: 12;
+    background: linear-gradient(90deg, rgba(185,28,28,0.92), rgba(220,38,38,0.95), rgba(185,28,28,0.92));
+    border: 1px solid #fecaca; color: #fff; font-size: 12px; font-weight: 900;
+    padding: 4px 12px; border-radius: 999px; letter-spacing: 0.06em;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+    animation: warnPulse 1s ease-in-out infinite; pointer-events: none;
+  }
+
+  /* #5 & #7 休眠底部英雄面板與門派 DPS 條 */
+  body.sleep-mode .sleep-hero-dock {
+    display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden;
+    background: linear-gradient(180deg, #0b1120 0%, #060913 100%);
+    color: #f1f5f9;
+  }
+  .sleep-dock-head {
+    flex: 0 0 auto; padding: 8px 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .dps-bar-row { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #1e293b; border: 1px solid rgba(255,255,255,0.16); }
+  .dps-seg { height: 100%; transition: width 0.35s ease; }
+  .dps-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 10.5px; font-weight: 800; color: #cbd5e1; }
+  .sleep-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .sleep-filter-btns { display: flex; gap: 5px; }
+  .sleep-dock-body {
+    flex: 1 1 auto; overflow-y: auto; padding: 10px 12px 18px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sleep-heroes-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px;
+  }
+
 </style>
 </head>
-<body>
+<body class="theme-liquid">
 <div class="app">
+  <!-- v1.24 SLEEP MODE MINIMAL TOP BAR (#9) -->
+  <div class="sleep-topbar" id="sleepTopbar">
+    <div class="sleep-stats">
+      <span class="sleep-pill" style="border-color:#fbbf24;color:#fde68a;">💰 <span id="slMoney">$0</span></span>
+      <span class="sleep-pill">📈 <span id="slRate">$0/s</span></span>
+      <span class="sleep-pill">🏢 <span id="slFloors">1/20F</span></span>
+      <span class="sleep-pill" style="border-color:#f87171;color:#fecaca;">🌊 <span id="slWave">Wave 1</span></span>
+      <span class="sleep-pill" style="color:#7dd3fc;">⏱️ <span id="slTimer">00:00</span></span>
+    </div>
+    <div class="hud-controls">
+      <button class="btn-chip" id="btnSlSpeed">⚡ 1×</button>
+      <button class="btn-chip" id="btnSlLock" title="鎖屏防誤觸">🔒 鎖屏</button>
+      <button class="btn-chip active" id="btnExitSleep">☀️ 返回百貨</button>
+    </div>
+  </div>
+
   <!-- TOP HUD -->
   <header class="hud">
     <div class="brand">
@@ -548,7 +1020,7 @@
       <div>
         <div class="brand-title">
           <span id="branchTitle">六貓百貨</span>
-          <span style="font-size:11px;color:#b45309;">v1.20</span>
+          <span style="font-size:11px;color:#b45309;">v1.24</span>
           <span class="rank-pill" id="hudRank">D級小舖</span>
         </div>
         <div class="brand-sub">攻擊力排名 × 六大門派幫主絕學 × 變異BB</div>
@@ -571,6 +1043,8 @@
       <button class="btn-chip auto-on" id="btnAuto">🤖 全自動: 開</button>
       <button class="btn-chip" id="btnSpeed">⚡ 1×</button>
       <button class="btn-chip" id="btnPause">⏸️</button>
+      <button class="btn-chip" id="btnSleep" title="進入休眠激戰模式（只睇超大華麗戰場＋英雄面板）">🌙 休眠</button>
+      <button class="btn-chip" id="btnTheme" title="切換液態金屬 / 暖木經典主題">🪞</button>
       <button class="btn-chip" id="btnSound">🔊</button>
     </div>
   </header>
@@ -643,6 +1117,9 @@
           </div>
           <div class="battle-field">
             <div class="gate-arch"><span>🛡️</span><span class="gate-label">城門</span></div>
+            <div class="rampart-cats" id="rampartCats"></div>
+            <div class="boss-warn-bar" id="bossWarnBar">⚠️ WARNING：巨型 BB 領主降臨攻城！</div>
+            <canvas class="fx-canvas" id="fxCanvas"></canvas>
             <div class="battle-zones">
               <div class="b-zone">後排</div>
               <div class="b-zone">中排</div>
@@ -666,7 +1143,28 @@
       </nav>
       <div class="panel-body" id="panelBody"></div>
     </aside>
+    <!-- v1.24 SLEEP MODE HERO & DPS DOCK (#5, #7) -->
+    <section class="sleep-hero-dock" id="sleepHeroDock">
+      <div class="sleep-dock-head">
+        <div class="dps-bar-row" id="sleepDpsBar"></div>
+        <div class="dps-legend" id="sleepDpsLegend"></div>
+        <div class="sleep-filter-row">
+          <span style="font-size:12px;font-weight:900;color:#fde68a;" id="sleepHeroTitle">👑 六大門派幫主 & 主力英雄面板</span>
+          <div class="sleep-filter-btns">
+            <button class="btn-chip active" data-sfilter="all">全部英雄</button>
+            <button class="btn-chip" data-sfilter="leaders">幫主與師傅</button>
+            <button class="btn-chip" data-sfilter="skills">帶技能</button>
+          </div>
+        </div>
+      </div>
+      <div class="sleep-dock-body" id="sleepDockBody"></div>
+    </section>
   </main>
+</div>
+
+<!-- v1.24 ANTI-TOUCH LOCK VEIL (#10) -->
+<div class="sleep-lock-veil" id="sleepLockVeil">
+  <button class="btn-chip active" id="btnUnlockSleep" style="padding:10px 18px;font-size:14px;">🔓 解除防誤觸鎖定</button>
 </div>
 
 <!-- MODAL: BUILD NEW FLOOR (3-CHOOSE-1, 19->20F LOCKED FINALE) -->
@@ -687,9 +1185,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.20";
-  const SAVE_KEY = "cat_dept_store_v1_20";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.25";
+  const SAVE_KEY = "cat_dept_store_v1_25";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_24", "cat_dept_store_v1_23", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -775,7 +1273,7 @@
     { id: "pawn",     slot: "pool", name: "戰利品收購行",   icon: "♻️", bg: "linear-gradient(180deg,#dcfce7,#bbf7d0)", props: ["📦","🦴","⚖️"], basePrice: 92,  serviceSec: 1.9, bestCat: "mech",   effect: "sell", relicName: "黃金天平",     effectLabel: "雙倍收購 BB 材料", desc: "只收購打 BB 跌落嘅喪屍材料變雙倍 BB 骨材（絕不收購英雄神裝！）" },
     { id: "magic",    slot: "pool", name: "奧術魔法屋",     icon: "🔮", bg: "linear-gradient(180deg,#f3e8ff,#e9d5ff)", props: ["🔮","📜","🪄"], basePrice: 135, serviceSec: 2.2, bestCat: "black",  effect: "atk",  relicName: "暗月星辰杖",   effectLabel: "魔導神裝＋魔傷",   desc: "高階法杖與元素卷軸，法師牧師最愛掃貨！" },
     { id: "armory",   slot: "pool", name: "城牆軍械庫",     icon: "🏹", bg: "linear-gradient(180deg,#ecfccb,#d9f99d)", props: ["🏹","🎯","💣"], basePrice: 160, serviceSec: 1.9, bestCat: "grey",   effect: "atk",  relicName: "連弩砲台圖",   effectLabel: "每4秒箭雨支援城門", desc: "每 4 秒自動向城門 BB 齊射箭雨協助清怪，並升級英雄武器！" },
-    { id: "alchemy",  slot: "pool", name: "鍊金藥劑實驗室", icon: "⚗️", bg: "linear-gradient(180deg,#ccfbf1,#99f6e4)", props: ["⚗️","🧪","💎"], basePrice: 185, serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "賢者之石",     effectLabel: "高價靈藥＋煉材料", desc: "高價靈藥回血，仲會定期煉成額外 BB 材料！" },
+    { id: "alchemy",  slot: "pool", name: "鍊金藥劑實驗室", icon: "⚗️", bg: "linear-gradient(180deg,#ccfbf1,#99f6e4)", props: ["⚗️","🧪","💎"], basePrice: 185, serviceSec: 2.0, bestCat: "black",  effect: "heal", relicName: "賢者之石",     effectLabel: "高價靈藥＋煉材料", desc: "高價靈藥＋抗毒疫苗（每星降病毒傷害與時間 10%）並定期煉 BB 材料！" },
     { id: "workshop", slot: "pool", name: "魔導機甲工坊",   icon: "⚙️", bg: "linear-gradient(180deg,#e0f2fe,#bae6fd)", props: ["⚙️","🔧","🤖"], basePrice: 230, serviceSec: 2.1, bestCat: "mech",   effect: "both", relicName: "反應爐核心",   effectLabel: "全套改裝＋自動打造", desc: "改裝武器防具飾品，並自動將材料打造為神裝！" },
     { id: "dojo",     slot: "pool", name: "宗師武道館",     icon: "🎓", bg: "linear-gradient(180deg,#fce7f3,#fbcfe8)", props: ["🎓","🥋","⚔️"], basePrice: 275, serviceSec: 2.1, bestCat: "black",  effect: "both", relicName: "宗師傳承印",   effectLabel: "師徒額外EXP升至35%", desc: "師徒傳承聖地！師傅分俾徒弟嘅額外 EXP 由 20% 提升至 35%！" },
     { id: "spa",      slot: "pool", name: "英雄恢復溫泉",   icon: "♨️", bg: "linear-gradient(180deg,#ffe4e6,#fecdd3)", props: ["♨️","🧴","🌸"], basePrice: 320, serviceSec: 2.3, bestCat: "orange", effect: "heal", relicName: "聖光湧泉石",   effectLabel: "極速滿血＋豪客愛", desc: "打完 BB 浸溫泉，VIP 豪客最捨得消費嘅樓層！" },
@@ -913,7 +1411,7 @@
       gold: 40, loot: 1,
       status: "battle", shopFloor: null, bx: d.baseX, stamina: 100,
       atkTimer: 0.25 + Math.random() * 0.4,
-      skillTimer: hasSkill ? (2 + Math.random() * 3) : 99, ultTimer: 5,
+      skillTimer: hasSkill ? (2 + Math.random() * 3) : 99, ultTimer: 5, virus: 0, virusTimer: 0, virusImmune: 0,
       spentTotal: 0, kills: 0
     };
   }
@@ -1113,6 +1611,219 @@
 
   let ultBannerMsg = "", ultBannerLeft = 0;
 
+  // =========================================================
+  // v1.24 休眠激戰模式引擎（Canvas 60fps 戰鬥特效 + 門派 DPS 統計）
+  // =========================================================
+  let sleepMode = false, sleepLocked = false, sleepElapsed = 0, sleepFilter = "all", idleSec = 0;
+  const SECT_COLORS = { paladin: "#38bdf8", warrior: "#f59e0b", assassin: "#c084fc", archer: "#4ade80", mage: "#818cf8", cleric: "#f472b6" };
+  const dpsBuckets = Array.from({ length: 20 }, () => ({ paladin:0, warrior:0, assassin:0, archer:0, mage:0, cleric:0 }));
+  let dpsIdx = 0, dpsAcc = 0;
+
+  function recordSectDmg(classId, dmg) {
+    if (!classId || !Number.isFinite(dmg) || dmg <= 0) return;
+    if (dpsBuckets[dpsIdx][classId] !== undefined) dpsBuckets[dpsIdx][classId] += dmg;
+  }
+  function getSectDpsMap() {
+    const out = { paladin:0, warrior:0, assassin:0, archer:0, mage:0, cleric:0 };
+    for (const b of dpsBuckets) for (const k of Object.keys(out)) out[k] += b[k];
+    for (const k of Object.keys(out)) out[k] /= 10; // 10s rolling DPS
+    return out;
+  }
+
+  // Canvas VFX particles (only drawn when sleepMode === true -> zero normal-mode cost!)
+  const fxList = [];
+  function pushFx(item) {
+    if (!sleepMode) return;
+    if (fxList.length >= 110) fxList.shift();
+    fxList.push(item);
+  }
+  function triggerCamShake() {
+    if (!sleepMode) return;
+    const ar = document.querySelector(".siege-arena");
+    if (ar) { ar.classList.remove("cam-shake"); void ar.offsetWidth; ar.classList.add("cam-shake"); }
+  }
+
+  function spawnAttackFx(h, targetX, targetY) {
+    if (!sleepMode) return;
+    const sx = (h.bx || 30) / 100;
+    const sy = 1 - Math.min(0.85, (getClassDef(h.classId).laneY * 2.1 + 26) / 300);
+    const tx = (targetX || 75) / 100;
+    const ty = 1 - Math.min(0.85, ((targetY || 20) * 2.2 + 26) / 300);
+    const col = SECT_COLORS[h.classId] || "#38bdf8";
+    if (h.classId === "warrior" || h.classId === "assassin" || h.classId === "paladin") {
+      pushFx({ kind: "slash", x: tx, y: ty, col, life: 0.28, maxLife: 0.28, r: 22 + Math.random() * 14 });
+    } else if (h.classId === "archer") {
+      pushFx({ kind: "proj", sx, sy, tx, ty, col: "#4ade80", life: 0.24, maxLife: 0.24, w: 2.5 });
+    } else if (h.classId === "mage") {
+      pushFx({ kind: "proj", sx, sy, tx, ty, col: "#c084fc", life: 0.30, maxLife: 0.30, w: 4.5, glow: true });
+    } else if (h.classId === "cleric") {
+      pushFx({ kind: "ring", x: sx + 0.12, y: sy, col: "#fde047", life: 0.45, maxLife: 0.45, maxR: 52 });
+    }
+  }
+
+  function spawnUltFx(classId) {
+    if (!sleepMode) return;
+    triggerCamShake();
+    const col = SECT_COLORS[classId] || "#fde047";
+    if (classId === "warrior" || classId === "archer" || classId === "mage") {
+      for (let i = 0; i < 14; i++) {
+        pushFx({
+          kind: "proj",
+          sx: classId === "archer" ? 0.22 : (0.35 + Math.random() * 0.55),
+          sy: classId === "archer" ? (0.2 + Math.random() * 0.6) : 0.02,
+          tx: 0.45 + Math.random() * 0.52,
+          ty: 0.25 + Math.random() * 0.65,
+          col: classId === "mage" ? "#c084fc" : "#fde047",
+          life: 0.45 + Math.random() * 0.2, maxLife: 0.65, w: 4, glow: true
+        });
+      }
+    } else {
+      pushFx({ kind: "ring", x: 0.48, y: 0.52, col, life: 0.7, maxLife: 0.7, maxR: 220 });
+    }
+  }
+
+  function spawnCatBeamFx(catIdx, col) {
+    if (!sleepMode) return;
+    triggerCamShake();
+    pushFx({ kind: "beam", sy: 0.12 + catIdx * 0.14, col, life: 0.55, maxLife: 0.55 });
+  }
+
+  function renderFxCanvas(dt) {
+    if (!sleepMode) return;
+    const cv = $("#fxCanvas");
+    if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth || 600, h = cv.clientHeight || 280;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle starry drift particles (#8 dynamic atmosphere)
+    const nowT = performance.now() * 0.0005;
+    ctx.fillStyle = S.feverLeft > 0 ? "rgba(253,224,71,0.45)" : "rgba(186,230,253,0.35)";
+    for (let i = 0; i < 18; i++) {
+      const px = ((i * 73 + nowT * (18 + (i % 4) * 8)) % w);
+      const py = (i * 41) % (h * 0.55);
+      ctx.fillRect(px, py, 2, 2);
+    }
+
+    for (let i = fxList.length - 1; i >= 0; i--) {
+      const f = fxList[i];
+      f.life -= dt;
+      if (f.life <= 0) { fxList.splice(i, 1); continue; }
+      const p = 1 - f.life / f.maxLife;
+      const alpha = Math.max(0, f.life / f.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (f.kind === "slash") {
+        ctx.strokeStyle = f.col; ctx.lineWidth = 3.5; ctx.shadowColor = f.col; ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(f.x * w, f.y * h, f.r, -0.8 + p * 1.4, 0.7 + p * 1.4);
+        ctx.stroke();
+      } else if (f.kind === "proj") {
+        const cx = (f.sx + (f.tx - f.sx) * p) * w, cy = (f.sy + (f.ty - f.sy) * p) * h;
+        const px = (f.sx + (f.tx - f.sx) * Math.max(0, p - 0.25)) * w, py = (f.sy + (f.ty - f.sy) * Math.max(0, p - 0.25)) * h;
+        ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 3;
+        if (f.glow) { ctx.shadowColor = f.col; ctx.shadowBlur = 12; }
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx, cy); ctx.stroke();
+      } else if (f.kind === "ring") {
+        ctx.strokeStyle = f.col; ctx.lineWidth = 3; ctx.shadowColor = f.col; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(f.x * w, f.y * h, Math.max(4, f.maxR * p), 0, Math.PI * 2); ctx.stroke();
+      } else if (f.kind === "beam") {
+        const y0 = f.sy * h;
+        const grad = ctx.createLinearGradient(50, y0, w, h * 0.65);
+        grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.3, f.col); grad.addColorStop(1, "transparent");
+        ctx.strokeStyle = grad; ctx.lineWidth = 10 * alpha + 3; ctx.shadowColor = f.col; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.moveTo(50, y0); ctx.lineTo(w * 0.92, h * (0.4 + Math.random() * 0.35)); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function renderSleepHeroDock() {
+    if (!sleepMode) return;
+    // 1. Six Sects DPS Bar (#7)
+    const dps = getSectDpsMap();
+    const totalDps = Math.max(1, Object.values(dps).reduce((a, b) => a + b, 0));
+    const barEl = $("#sleepDpsBar"), legEl = $("#sleepDpsLegend");
+    if (barEl && legEl) {
+      barEl.innerHTML = HERO_CLASSES.map(c => {
+        const pct = (dps[c.id] / totalDps * 100).toFixed(1);
+        return `<div class="dps-seg" style="width:${pct}%;background:${SECT_COLORS[c.id]};" title="${c.sectName} ${pct}%"></div>`;
+      }).join("");
+      legEl.innerHTML = HERO_CLASSES.map(c =>
+        `<span style="color:${SECT_COLORS[c.id]};">${c.icon}${c.sectName} ${fmtNum(dps[c.id])}/s</span>`
+      ).join("");
+    }
+
+    // 2. Six Sect Leaders Board + Filtered Heroes Grid (#5)
+    const body = $("#sleepDockBody");
+    if (!body) return;
+    const sectBoard = `<div class="sect-grid" style="grid-template-columns:repeat(auto-fill,minmax(175px,1fr));">` + HERO_CLASSES.map(c => {
+      const sc = S.sects[c.id] || { leaderGen: 1, ultTier: 1, peakAtk: 0 };
+      const lh = sc.leaderUid ? S.heroes.find(h => h.uid === sc.leaderUid) : null;
+      const ultPct = lh ? Math.max(0, Math.min(100, Math.round((1 - (lh.ultTimer || 0) / c.ult.cd) * 100))) : 0;
+      return `<div class="sect-box">
+        <div class="s-top"><span>${c.icon} ${c.sectName}</span><span>第${sc.leaderGen}任</span></div>
+        <div>👑 ${lh ? `攻 ${fmtNum(heroAtk(lh))} · ${fmtGearName(lh.gear.weapon)} · ${Math.floor(lh.age||20)}歲` : "待立幫主"}</div>
+        <div class="s-ult">絕學：${c.ult.name}·第${sc.ultTier}重 (${ultPct}%)</div>
+        <div class="bar-track" style="height:4px;margin-top:3px;"><i style="width:${ultPct}%;background:${SECT_COLORS[c.id]};"></i></div>
+      </div>`;
+    }).join("") + `</div>`;
+
+    let list = [...S.heroes].sort((a, b) => heroAtk(b) - heroAtk(a));
+    if (sleepFilter === "leaders") list = list.filter(h => isSectLeader(h) || isSectVice(h) || h.apprenticeUid);
+    else if (sleepFilter === "skills") list = list.filter(h => h.hasSkill);
+
+    const cards = list.slice(0, 36).map(h => {
+      const d = getClassDef(h.classId), maxHp = heroMaxHp(h), hpPct = Math.round(Math.min(100, h.hp / maxHp * 100));
+      const stPct = Math.round(h.stamina ?? 100);
+      return `<div class="hero-card">
+        <div class="cat-info-top">
+          <span class="cat-name"><span class="rar rar-${h.rarity}">${h.rarity}</span>${d.icon} ${h.promoted ? d.advName : d.name} Lv.${h.lv} ${isSectLeader(h) ? `<span class="leader-badge">👑幫主</span>` : ""}</span>
+          <span class="cat-loc ${h.status === "battle" ? "battle" : "shop"}">${h.status === "battle" ? "⚔️激戰" : `🛍️${h.shopFloor||1}F`}</span>
+        </div>
+        <div class="hero-bars">
+          <div class="bar-mini">HP ${fmtNum(h.hp)}<div class="bar-track"><i style="width:${hpPct}%;background:#22c55e;"></i></div></div>
+          <div class="bar-mini">⚡體力 ${stPct}%<div class="bar-track"><i style="width:${stPct}%;background:#f59e0b;"></i></div></div>
+        </div>
+        <div class="hero-stats-line">
+          <span>⚔️ ${fmtNum(heroAtk(h))}</span><span>🛡️ ${fmtNum(heroDef(h))}</span>
+          <span>🎂 ${Math.floor(h.age||20)}/${h.maxAge||80}歲</span>
+        </div>
+        <div class="gear-row">
+          <div class="gear-slot ${gearCssCls(h.gear.weapon)}">⚔️${fmtGearName(h.gear.weapon)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.armor)}">🛡️${fmtGearName(h.gear.armor)}</div>
+          <div class="gear-slot ${gearCssCls(h.gear.acc)}">💍${fmtGearName(h.gear.acc)}</div>
+        </div>
+      </div>`;
+    }).join("");
+
+    body.innerHTML = sectBoard + `<div class="sleep-heroes-grid">${cards}</div>`;
+  }
+
+  function setSleepMode(on) {
+    sleepMode = !!on;
+    document.body.classList.toggle("sleep-mode", sleepMode);
+    if (sleepMode) {
+      sleepElapsed = 0;
+      const rc = $("#rampartCats");
+      if (rc && !rc.innerHTML) {
+        rc.innerHTML = MAIN_CATS.map(c => `<div class="rcat" title="${c.name}">${catFigSvg(c.id)}</div>`).join("");
+      }
+      renderSleepHeroDock();
+      showToast("🌙 已進入休眠激戰模式！百貨公司繼續喺後台全自動營運！");
+    } else {
+      sleepLocked = false;
+      $("#sleepLockVeil").classList.remove("locked");
+      renderTowerStructure(); renderSidebar(); updateHudDom();
+    }
+  }
+
   function castSectUltimate(h, activeHeroes) {
     const d = getClassDef(h.classId);
     const sect = S.sects[h.classId];
@@ -1128,7 +1839,11 @@
 
     ultBannerMsg = `👑 ${d.sectName}幫主施展【${d.ult.name}・第${sect.ultTier}重】！`;
     ultBannerLeft = 3.5;
+    const arena = document.querySelector(".siege-arena");
+    if (arena) { arena.classList.remove("ult-shock"); void arena.offsetWidth; arena.classList.add("ult-shock"); }
     spawnBattleFloat(h.bx || d.baseX, `👑【${d.ult.name}】`, "skill");
+    spawnUltFx(h.classId);
+    recordSectDmg(h.classId, Math.round(power * 8));
 
     if (h.classId === "paladin") {
       S.shieldLeft = Math.max(S.shieldLeft || 0, 4);
@@ -1136,23 +1851,28 @@
       bbs.forEach(b => { b.x = Math.min(94, b.x + 16); });
     } else if (h.classId === "warrior") {
       const dmg = Math.round(power * 5.0);
-      bbs.slice(0, 30).forEach(b => { b.hp -= dmg; if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
+      bbs.slice(0, 30).forEach(b => { applyDamageToBB(b, dmg, { pierce: 0.5 }); if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
     } else if (h.classId === "assassin") {
       const target = bbs.find(b => b.boss) || bbs[0];
       if (target) {
         const dmg = Math.round(power * 8.0);
-        target.hp -= dmg; h.loot += 3;
+        applyDamageToBB(target, dmg, { pierce: 0.65 }); h.loot += 3;
         spawnBattleFloat(target.x, `👑-${fmtNum(dmg)}`, "skill");
         if (target.hp <= 0) handleBBDeath(target, h, activeHeroes);
       }
     } else if (h.classId === "archer" || h.classId === "mage") {
       const mult = h.classId === "mage" ? 5.5 : 4.2;
       const dmg = Math.round(power * mult);
-      [...bbs].forEach(b => { b.hp -= dmg; if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
+      [...bbs].forEach(b => {
+        applyDamageToBB(b, dmg, { pierce: 0.5 });
+        if (h.classId === "mage") { b.corrode = 5; b.corrodeTimer = 10; } // #2 奧術幫主疊滿 5 層魔蝕！
+        if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
+      });
     } else if (h.classId === "cleric") {
       S.heroes.forEach(ally => {
         ally.hp = heroMaxHp(ally);
         ally.stamina = Math.min(100, (ally.stamina ?? 100) + 50);
+        ally.virus = 0; ally.virusTimer = 0; ally.virusImmune = 6; // #5 聖光幫主全軍淨化＋6秒抗毒！
       });
     }
   }
@@ -1277,9 +1997,10 @@
         trainCats: true,
         upgradeOps: true,
         autoFever: true,
-        autoBranch: true
+        autoBranch: true,
+        autoSleep: false
       },
-      speed: 1, paused: false, soundOn: true,
+      speed: 1, paused: false, soundOn: true, theme: "liquid",
       selectedFloor: 1, activeTab: "floor", lastSavedAt: Date.now()
     };
     st.nextFloorChoices = rollNextFloorChoices(st);
@@ -1367,9 +2088,11 @@
       m.money = Number.isFinite(m.money) ? Math.max(0, m.money) : 100;
       m.maxWave = Math.max(m.bbWave || 1, m.maxWave || 1);
       m.branchMult = calcBranchMult(m.branchIdx || 0); // 讀檔即刻套用平衡後嘅分店倍率
-      m.waveSpawned = Math.min(BB_PER_WAVE, Number.isFinite(p.waveSpawned) ? p.waveSpawned : (m.waveKills || 0));
+      // v1.22 修復：讀檔時場上 bbs[] 為空，waveSpawned 必須同步為 waveKills（否則重整會卡死 200 唔再出怪！）
+      m.waveKills = Math.min(BB_PER_WAVE - 1, Math.max(0, Number.isFinite(p.waveKills) ? p.waveKills : 0));
+      m.waveSpawned = m.waveKills;
       m.selectedFloor = Math.min(m.floors.length, Math.max(1, m.selectedFloor || 1));
-      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.20：攻擊力排名、六大門派幫主強制穿最強神裝＋傳承絕學、變異強敵 BB 來襲！"), 650);
+      if (migrated) setTimeout(() => showToast("✨ 已升級至 v1.24：新增「🌙 休眠激戰模式」（超大華麗戰場＋Canvas 特效＋6 貓天台指揮＋門派 DPS 與英雄面板）！"), 650);
       return m;
     } catch (err) { console.error("loadState failed:", err); return createDefaultState(); }
   }
@@ -1575,13 +2298,92 @@
   const sfxFever = () => [523,659,784,1046].forEach((f,i) => setTimeout(() => playTone(f, 0.11, "sine", 0.035), i*60));
 
   let bbs = [], shoppers = [], nextId = 1;
-  let bbSpawnTimer = 0.5, guestSpawnTimer = 0.9, mechTimer = 0, bankTimer = 0, autoTimer = 0, bossRaidTimer = 0;
+  let bbSpawnTimer = 0.5, guestSpawnTimer = 0.9, mechTimer = 0, bankTimer = 0, dotTimer = 0, autoTimer = 0, bossRaidTimer = 0;
   let elevFloor = 1, elevTarget = 1, elevTimer = 0;
   const earnBuckets = new Array(25).fill(0);
   let bucketIdx = 0, bucketTimer = 0;
 
   function recordIncome(amount) { S.money += amount; if (amount > 0) { S.totalEarned += amount; earnBuckets[bucketIdx] += amount; } }
   const getCurrentRatePerSec = () => earnBuckets.reduce((a, b) => a + b, 0) / 5;
+
+  // v1.25 #7 每 10 Wave「屍潮紀元」詞綴進化
+  function getWaveEra(w) {
+    if (w >= 50) return { id: "void",   label: "🔮 虛空紀元", iron: true, toxic: true, vamp: true, voidShield: true };
+    if (w >= 30) return { id: "vamp",   label: "🩸 嗜血紀元", iron: true, toxic: true, vamp: true, voidShield: false };
+    if (w >= 20) return { id: "toxic",  label: "☣️ 劇毒紀元", iron: true, toxic: true, vamp: false, voidShield: false };
+    if (w >= 10) return { id: "iron",   label: "🛡️ 鐵甲紀元", iron: true, toxic: false, vamp: false, voidShield: false };
+    return { id: "init", label: "🧟 初始屍潮", iron: false, toxic: false, vamp: false, voidShield: false };
+  }
+
+  // v1.25 #2 BB 硬化護甲減傷率（隨波數遞增 + 鐵甲紀元 + 裝甲變異）
+  function getBBReduction(b) {
+    const w = S.bbWave || 1;
+    const era = getWaveEra(w);
+    let dr = Math.min(0.45, Math.floor(w / 10) * 0.05);
+    if (era.iron) dr += 0.10;
+    if (b.variant === "armor") dr += 0.25;
+    if (b.raidBoss) dr += 0.12;
+    else if (b.boss) dr += 0.06;
+    return Math.min(0.78, dr);
+  }
+
+  // v1.25 統一結算對 BB 傷害（支援護甲減傷、破甲/暴擊、虛空白盾、領主半血二階段狂暴！）
+  function applyDamageToBB(b, rawDmg, opts = {}) {
+    if (!b || b.hp <= 0) return 0;
+    let dmg = Math.max(1, rawDmg);
+    if (!opts.trueDmg) {
+      let dr = getBBReduction(b);
+      if (opts.pierce) dr *= (1 - opts.pierce);
+      dmg = Math.max(1, Math.round(dmg * (1 - dr)));
+    }
+    if ((b.shield || 0) > 0) {
+      const absorbed = Math.min(b.shield, dmg);
+      b.shield -= absorbed;
+      dmg -= absorbed;
+    }
+    if (dmg > 0) b.hp -= dmg;
+
+    // v1.25 #8 領主 Boss「半血狂暴二階段」：清魔蝕 + 15% 護盾 + 擊退前排 + 召喚 20 隻菁英護衛 + 咆哮加速！
+    if (b.raidBoss && !b.phase2 && b.hp > 0 && b.hp <= b.maxHp * 0.5) {
+      b.phase2 = true;
+      b.corrode = 0; b.corrodeTimer = 0;
+      b.shield = Math.max(b.shield || 0, Math.round(b.maxHp * 0.15));
+      b.atk = Math.round(b.atk * 1.35);
+      b.roarTimer = Math.min(b.roarTimer || 4, 2.5);
+      S.heroes.filter(x => x.status === "battle").forEach(fh => {
+        const cd = getClassDef(fh.classId);
+        fh.bx = Math.max(cd.baseX, (fh.bx || cd.baseX) - 12);
+      });
+      for (let k = 0; k < 20; k++) {
+        spawnEliteSummon(S.bbWave, b.x);
+      }
+      triggerCamShake();
+      pushFx({ kind: "ring", x: (b.x || 78) / 100, y: 0.5, col: "#ef4444", life: 0.75, maxLife: 0.75, maxR: 220 });
+      spawnBattleFloat(b.x, "🔥 二階段狂暴！召喚20護衛！", "skill");
+      showToast(`🔥 第 ${S.bbWave} 波領主進入【半血狂暴二階段】！清除魔蝕並召喚 20 隻菁英護衛！`);
+    }
+    return dmg;
+  }
+
+  // v1.25 領主二階段召喚護衛（isSummon=true，不影響 200 隻波次計數）
+  function spawnEliteSummon(w, originX) {
+    const pool = w >= 5 ? ["armor", "runner", "bomber", "shaman", "spitter", "leaper"] : ["armor", "runner", "bomber", "shaman"];
+    const variant = pool[Math.floor(Math.random() * pool.length)];
+    const era = getWaveEra(w);
+    const hpExp = Math.pow(1.33, Math.min(85, w - 1)) * (1 + Math.max(0, w - 86) * 0.25);
+    const hp = Math.round(36 * hpExp * (variant === "armor" ? 2.2 : 1.25));
+    const atkExp = Math.pow(1.18, Math.min(80, w - 1)) * (1 + Math.max(0, w - 81) * 0.15);
+    const atk = Math.round(8 * atkExp * 1.15);
+    const shield = era.voidShield ? Math.round(hp * 0.20) : 0;
+    bbs.push({
+      id: nextId++, x: Math.min(97, Math.max(60, (originX || 86) + (Math.random() * 12 - 4))),
+      laneY: 6 + Math.floor(Math.random() * 42),
+      hp, maxHp: hp, shield, maxShield: shield, atk,
+      atkTimer: 0.9, roarTimer: 8, healTimer: 3,
+      corrode: 0, corrodeTimer: 0, phase2: false,
+      boss: false, raidBoss: false, variant, isSummon: true
+    });
+  }
 
   function spawnBB() {
     if (S.waveSpawned >= BB_PER_WAVE) return;
@@ -1591,28 +2393,36 @@
     const isMiniBoss = (isLastOfWave && !isRaidBoss);
     const isBoss = isRaidBoss || isMiniBoss;
     const w = S.bbWave;
+    const era = getWaveEra(w);
 
-    // #12 200 隻大軍混入 4 種變異菁英 BB（Wave 2+）
+    // v1.25 #4/#9 7 種變異菁英 BB（裝甲、疾跑、自爆、薩滿、劇毒噴射、暗影飛撲、攻城投石）
     let variant = "norm";
     if (!isBoss && w >= 2) {
       const r = Math.random();
       if (r < 0.08) variant = "armor";
-      else if (r < 0.16) variant = "runner";
-      else if (r < 0.22) variant = "bomber";
-      else if (r < 0.27) variant = "shaman";
+      else if (r < 0.15) variant = "runner";
+      else if (r < 0.21) variant = "bomber";
+      else if (r < 0.26) variant = "shaman";
+      else if (w >= 3 && r < 0.33) variant = "spitter";
+      else if (w >= 5 && r < 0.39) variant = "leaper";
+      else if (w >= 4 && S.waveSpawned >= 40 && r < 0.44) variant = "siege";
     }
-    const varHpMult = variant === "armor" ? 2.8 : variant === "shaman" ? 1.6 : variant === "bomber" ? 1.3 : 1.0;
-    const varAtkMult = variant === "bomber" ? 1.6 : variant === "runner" ? 1.25 : 1.0;
+    const varHpMult = variant === "armor" ? 2.9 : variant === "siege" ? 2.4 : variant === "shaman" ? 1.7 : variant === "bomber" ? 1.35 : variant === "spitter" ? 1.25 : variant === "leaper" ? 1.2 : 1.0;
+    const varAtkMult = variant === "bomber" ? 1.65 : variant === "siege" ? 1.5 : variant === "leaper" ? 1.3 : variant === "runner" ? 1.25 : variant === "spitter" ? 1.15 : 1.0;
 
-    // #5/#11 BB 全面變強（更高基礎血量與 1.32^Wave 成長！）
-    const hp = Math.round(45 * Math.pow(1.32, w - 1) * (isRaidBoss ? 10.0 : isMiniBoss ? 5.0 : varHpMult));
-    const atk = Math.round((7 + w * 2.8) * (isRaidBoss ? 2.0 : isMiniBoss ? 1.5 : varAtkMult));
+    // v1.25 #1 BB 攻擊力指數成長 8 * 1.18^(w-1) + 血量 1.33^(w-1) + 虛空紀元白盾
+    const hpExp = Math.pow(1.33, Math.min(85, w - 1)) * (1 + Math.max(0, w - 86) * 0.25);
+    const atkExp = Math.pow(1.18, Math.min(80, w - 1)) * (1 + Math.max(0, w - 81) * 0.15);
+    const hp = Math.round(48 * hpExp * (isRaidBoss ? 12.0 : isMiniBoss ? 5.5 : varHpMult));
+    const atk = Math.round(8 * atkExp * (isRaidBoss ? 2.2 : isMiniBoss ? 1.65 : varAtkMult));
+    const shield = era.voidShield ? Math.round(hp * 0.20) : 0;
     const laneY = isBoss ? 22 : (6 + (S.waveSpawned * 13) % 42);
-    if (isRaidBoss) { bossRaidTimer = 45; showToast(`👹 第 ${w} 波巨型 BB 領主壓軸登場！`); }
+    if (isRaidBoss) { bossRaidTimer = 50; showToast(`👹 第 ${w} 波巨型 BB 領主壓軸登場！【${era.label}】`); }
     bbs.push({
-      id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, atk,
-      atkTimer: 0.85, roarTimer: 8, healTimer: 3,
-      boss: isBoss, raidBoss: isRaidBoss, variant
+      id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, shield, maxShield: shield, atk,
+      atkTimer: variant === "siege" ? 2.4 : 0.85, roarTimer: 8, healTimer: 3,
+      corrode: 0, corrodeTimer: 0, phase2: false,
+      boss: isBoss, raidBoss: isRaidBoss, variant, isSummon: false
     });
   }
 
@@ -1648,6 +2458,11 @@
 
   function pickFloorForHero(h) {
     const d = getClassDef(h.classId);
+    // #6 中咗病毒優先去鍊金實驗室／補給小舖／溫泉解毒！
+    if ((h.virus || 0) > 0) {
+      const cureFloors = S.floors.filter(f => ["alchemy", "supply", "spa", "theater"].includes(f.typeId));
+      if (cureFloors.length > 0) return cureFloors[Math.floor(Math.random() * cureFloors.length)].floorNum;
+    }
     // 1) 檢查有冇邊層裝備店星級高過英雄目前裝備（可以即刻換更靚裝！）
     const gearNeedFloors = S.floors.filter(f => {
       const eff = getShopDef(f.typeId).effect;
@@ -1880,15 +2695,26 @@
      ========================================================= */
   function handleBBDeath(target, killer, activeHeroes) {
     const w = S.bbWave;
-    // #12 自爆 BB 臨死炸傷前排
+    // v1.25 #5 自爆 BB 臨死炸傷前排多隻英雄＋重扣 25 體力，推動返店消費循環！
     if (target.variant === "bomber" && S.shieldLeft <= 0) {
-      activeHeroes.slice(0, 3).forEach(fh => { fh.hp = Math.max(1, fh.hp - Math.round(target.atk * 1.4)); });
+      const frontSlice = [...activeHeroes].sort((a, b) => (b.bx || 0) - (a.bx || 0)).slice(0, 5);
+      frontSlice.forEach(fh => {
+        fh.hp = Math.max(1, fh.hp - Math.round(target.atk * 1.55));
+        fh.stamina = Math.max(0, (fh.stamina ?? 100) - 25);
+        if (fh.hp <= heroMaxHp(fh) * 0.35 || fh.stamina <= 18) sendHeroToStore(fh);
+      });
+      triggerCamShake();
+      pushFx({ kind: "ring", x: (target.x || 55) / 100, y: 0.55, col: "#f97316", life: 0.45, maxLife: 0.45, maxR: 95 });
+      spawnBattleFloat(target.x, "💥自爆 -25體力!", "dmg");
     }
+    // v1.25 #10 高風險高回報：隨波數紀元同步放大金幣、EXP、BB 材料
+    const riskMult = 1 + Math.floor(w / 10) * 0.35;
+    const isSpecial = ["spitter", "leaper", "siege"].includes(target.variant);
     const isMutant = target.variant && target.variant !== "norm";
-    const goldGain = Math.round((6 + w * 3.8) * (target.raidBoss ? 14 : target.boss ? 7 : isMutant ? 2.2 : 1));
+    const goldGain = Math.round((6 + w * 4.2) * riskMult * (target.raidBoss ? 16 : target.boss ? 8 : isSpecial ? 2.8 : isMutant ? 2.3 : 1));
     const arenaMult = S.floors.some(f => f.typeId === "arena") ? 1.4 : 1.0;
-    const expGain = Math.round((5 + w * 2.5 + w * w * 0.14) * (target.boss ? 6 : isMutant ? 2.0 : 1) * arenaMult);
-    const lootBase = target.raidBoss ? 10 : target.boss ? 5 : isMutant ? (Math.random() < 0.5 ? 2 : 1) : (killer.classId === "assassin" ? (Math.random() < 0.25 ? 1 : 0) : (Math.random() < 0.12 ? 1 : 0));
+    const expGain = Math.round((5 + w * 2.8 + w * w * 0.16) * riskMult * (target.boss ? 6.5 : isSpecial ? 2.6 : isMutant ? 2.1 : 1) * arenaMult);
+    const lootBase = target.raidBoss ? Math.round(12 * riskMult) : target.boss ? Math.round(6 * riskMult) : isSpecial ? (2 + (Math.random() < 0.5 ? 1 : 0)) : isMutant ? (Math.random() < 0.6 ? 2 : 1) : (killer.classId === "assassin" ? (Math.random() < 0.25 ? 1 : 0) : (Math.random() < 0.12 ? 1 : 0));
     const lootDrop = (activeEvent && activeEvent.id === "surge") ? lootBase * 2 : lootBase;
 
     killer.gold += goldGain;
@@ -1925,11 +2751,14 @@
       }
     });
 
-    S.bbKills++; S.waveKills++;
+    S.bbKills++;
+    if (!target.isSummon) S.waveKills++;
     if (target.raidBoss) {
       const isCertBoss = (w % WAVES_PER_BRANCH === 0);
-      S.tickets += isCertBoss ? 5 : 2;
-      S.materials += isCertBoss ? 12 : 6;
+      const p2Bonus = target.phase2 ? 1 : 0;
+      const riskMat = Math.round((isCertBoss ? 12 : 6) * (1 + Math.floor(w / 10) * 0.35) * (target.phase2 ? 1.5 : 1));
+      S.tickets += (isCertBoss ? 5 : 2) + p2Bonus;
+      S.materials += riskMat;
       bossRaidTimer = 0;
       showToast(isCertBoss
         ? `👑 通過 Wave ${w} 分店認證大 Boss！解鎖新分店上限＋送 🎫×5 + 12🦴！`
@@ -1969,7 +2798,7 @@
       const targets = bbs.slice(0, 3);
       targets.forEach(b => {
         const dmg = Math.round(baseAtk * 2.4);
-        b.hp -= dmg; spawnBattleFloat(b.x, "🌪️-" + fmtNum(dmg), "skill");
+        const dealt = applyDamageToBB(b, dmg, { pierce: 0.25 }); spawnBattleFloat(b.x, "🌪️-" + fmtNum(dealt), "skill");
         if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
       });
     } else if (h.classId === "assassin") {
@@ -1983,7 +2812,7 @@
       const mult = h.classId === "mage" ? 2.5 : 1.9;
       [...bbs].forEach(b => {
         const dmg = Math.round(baseAtk * mult);
-        b.hp -= dmg; spawnBattleFloat(b.x, (h.classId === "mage" ? "☄️-" : "🌧️-") + fmtNum(dmg), "skill");
+        const dealt = applyDamageToBB(b, dmg, { pierce: h.classId === "assassin" ? 0.45 : 0.25 }); spawnBattleFloat(b.x, (h.classId === "mage" ? "☄️-" : "🌧️-") + fmtNum(dealt), "skill");
         if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
       });
     } else if (h.classId === "cleric") {
@@ -2026,6 +2855,51 @@
       }
     }
 
+    // v1.21: 每秒結算【法師魔蝕 (🟣扣BB最大血)】與【BB王喪屍病毒 (☣️扣英雄最大血)】！
+    S.heroes.forEach(h => { if ((h.virusImmune || 0) > 0) h.virusImmune = Math.max(0, h.virusImmune - dt); if ((h.shredTimer || 0) > 0) { h.shredTimer = Math.max(0, h.shredTimer - dt); if (h.shredTimer <= 0) h.shred = 0; } });
+    dotTimer += dt;
+    if (dotTimer >= 1.0) {
+      dotTimer -= 1.0;
+      const activeForDot = S.heroes.filter(h => h.status === "battle");
+      const mageCredit = activeForDot.find(h => h.classId === "mage") || activeForDot[0] || S.heroes[0];
+      // #10 黑貓雙蝕共鳴：每層魔蝕 1.0% -> 最高 1.5%/秒
+      const blackLv = S.staff.black?.lv || 1;
+      const corrodePerStack = Math.min(0.015, 0.01 + (blackLv - 1) * 0.0005);
+      for (let i = bbs.length - 1; i >= 0; i--) {
+        const b = bbs[i];
+        if ((b.corrode || 0) > 0) {
+          b.corrodeTimer = Math.max(0, (b.corrodeTimer || 0) - 1);
+          // v1.25 #3 高波數魔蝕抗性（Wave 15 起每 10 波 +10% 抗性，最高 50%；Boss 上限 1.8%/s）
+          const corrodeRes = S.bbWave >= 15 ? Math.min(0.50, Math.floor((S.bbWave - 5) / 10) * 0.10) : 0;
+          const rawPct = b.corrode * corrodePerStack * (1 - corrodeRes);
+          const effPct = b.boss ? Math.min(0.018, rawPct) : rawPct;
+          const dotDmg = Math.max(1, Math.round(b.maxHp * effPct));
+          applyDamageToBB(b, dotDmg, { trueDmg: true });
+          if (i < 4 || b.boss) spawnBattleFloat(b.x, `🟣-${(effPct * 100).toFixed(1)}%`, "skill");
+          if (b.hp <= 0) {
+            if (mageCredit) handleBBDeath(b, mageCredit, activeForDot);
+            else bbs.splice(i, 1);
+            continue;
+          }
+          if (b.corrodeTimer <= 0) b.corrode = 0;
+        }
+      }
+      // #3/#4/#9 BB 王病毒每秒扣前排英雄 1%/層 最大血量（鍊金實驗室每星減傷 10%）
+      const alchFl = S.floors.find(f => f.typeId === "alchemy");
+      const virusDmgMult = alchFl ? (1 - alchFl.stars * 0.10) : 1.0;
+      for (const h of activeForDot) {
+        if ((h.virus || 0) > 0) {
+          h.virusTimer = Math.max(0, (h.virusTimer || 0) - 1);
+          const vPct = h.virus * 0.01 * virusDmgMult;
+          const vDmg = Math.max(1, Math.round(heroMaxHp(h) * vPct));
+          h.hp = Math.max(1, h.hp - vDmg);
+          spawnBattleFloat(h.bx || 40, `☣️-${(vPct * 100).toFixed(1)}%`, "dmg");
+          if (h.virusTimer <= 0) h.virus = 0;
+          if (h.hp <= heroMaxHp(h) * 0.35) sendHeroToStore(h);
+        }
+      }
+    }
+
     // Bank / Fort / Alchemy periodic floor perks every 5s
     bankTimer += dt;
     if (bankTimer >= 5.0) {
@@ -2043,7 +2917,8 @@
         const avgAtk = S.heroes.length > 0 ? S.heroes.reduce((a, h) => a + heroAtk(h), 0) / S.heroes.length : 20;
         const volleyDmg = Math.max(10, Math.round(avgAtk * (0.8 + armoryFl.stars * 0.35)));
         const beforeA = bbs.length;
-        bbs.forEach(b => { b.hp -= volleyDmg; spawnBattleFloat(b.x, `🏹-${fmtNum(volleyDmg)}`, "skill"); });
+        const fortTargets = [...bbs.filter(b => b.variant === "siege"), ...bbs.filter(b => b.variant !== "siege")];
+        fortTargets.forEach(b => { const dealt = applyDamageToBB(b, b.variant === "siege" ? volleyDmg * 1.8 : volleyDmg, { pierce: 0.35 }); spawnBattleFloat(b.x, `🏹-${fmtNum(dealt)}`, "skill"); });
         bbs = bbs.filter(b => b.hp > 0);
         const killedA = beforeA - bbs.length;
         if (killedA > 0) {
@@ -2126,7 +3001,17 @@
 
     // 1) BB SIEGE COMBAT
     fillFrontlineFromReserve();
-    // v1.19: 每秒出現 20 隻 BB，每 Wave 共 200 隻！
+    // v1.22 防卡死自癒：場上冇 BB 時，夠 200 殺即進下一波，否則同步 waveSpawned 繼續出剩餘 BB！
+    if (bbs.length === 0 && S.waveSpawned >= BB_PER_WAVE) {
+      if (S.waveKills >= BB_PER_WAVE) {
+        S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave);
+        S.waveKills = 0; S.waveSpawned = 0;
+        S.gateHp = Math.min(getMaxGateHp(), S.gateHp + 15);
+      } else {
+        S.waveSpawned = Math.max(0, S.waveKills);
+      }
+    }
+    // 每秒出現 20 隻 BB，每 Wave 共 200 隻！
     bbSpawnTimer += dt * BB_SPAWN_PER_SEC;
     while (bbSpawnTimer >= 1 && S.waveSpawned < BB_PER_WAVE) {
       bbSpawnTimer -= 1;
@@ -2168,30 +3053,75 @@
           bbs.slice(0, 12).forEach(o => { o.hp = Math.min(o.maxHp, o.hp + Math.round(o.maxHp * 0.08)); });
         }
       }
-      // #13 領主每 8 秒咆哮：加速全場 BB 兼震傷城門
+      const waveEra = getWaveEra(S.bbWave);
+      // #13/#8 領主每 8 秒咆哮（二階段縮短至 4.5 秒）：加速全場 BB 兼震傷城門
       if (b.raidBoss) {
         b.roarTimer -= dt;
         if (b.roarTimer <= 0) {
-          b.roarTimer = 8;
+          b.roarTimer = b.phase2 ? 4.5 : 8;
           bbs.forEach(o => { o.x = Math.max(stopLine, o.x - 10); });
-          if (S.shieldLeft <= 0) S.gateHp = Math.max(1, S.gateHp - Math.max(2, Math.round(10 / (1 + (S.gateLv - 1) * 0.15))));
-          spawnBattleFloat(b.x, "👹 喪屍咆哮！", "skill");
+          if (S.shieldLeft <= 0) S.gateHp = Math.max(1, S.gateHp - Math.max(2, Math.round((b.phase2 ? 15 : 10) / (1 + (S.gateLv - 1) * 0.15))));
+          triggerCamShake();
+          spawnBattleFloat(b.x, b.phase2 ? "🔥 狂暴咆哮！" : "👹 喪屍咆哮！", "skill");
         }
       }
 
-      const myStop = stopLine + (i % 3) * 3.5;
-      const spdMult = b.variant === "runner" ? 2.1 : 1.0;
+      // v1.25 #4/#9 依變異決定停步位置：攻城車站遠處、噴射站中遠、飛撲可突入後排
+      const myStop = b.variant === "siege" ? (76 + (b.id % 10))
+                   : b.variant === "spitter" ? Math.min(86, stopLine + 18 + (i % 3) * 2)
+                   : b.variant === "leaper" ? Math.max(18, stopLine - 16)
+                   : (stopLine + (i % 3) * 3.5);
+      const spdMult = b.variant === "runner" ? 2.1 : b.variant === "leaper" ? 1.85 : b.variant === "siege" ? 0.65 : 1.0;
       if (b.x > myStop) { b.x -= (10 + Math.min(8, S.bbWave * 0.3)) * spdMult * dt; if (b.x < myStop) b.x = myStop; }
       else {
         b.atkTimer -= dt;
         if (b.atkTimer <= 0) {
-          b.atkTimer = 1.2;
+          b.atkTimer = b.variant === "siege" ? 2.6 : b.variant === "spitter" ? 1.65 : 1.15;
           if (S.shieldLeft <= 0) {
-            if (frontHero) {
-              const cands = activeHeroes.filter(h => (frontHero.bx - (h.bx || 0)) <= 6);
-              const th = cands[Math.floor(Math.random() * cands.length)] || frontHero;
-              th.hp = Math.max(1, th.hp - Math.max(2, b.atk - Math.floor(heroDef(th) * 0.55)));
-              if (th.hp <= heroMaxHp(th) * 0.32) sendHeroToStore(th);
+            // v1.25 #9 攻城投石 BB：無視前排直接轟擊百貨城門！
+            if (b.variant === "siege") {
+              const gateDmg = Math.max(2, Math.round((7 + S.bbWave * 0.45) / (1 + ((S.gateLv || 1) - 1) * 0.18)));
+              S.gateHp = Math.max(0, S.gateHp - gateDmg);
+              pushFx({ kind: "proj", sx: b.x / 100, sy: 0.45, tx: 0.06, ty: 0.55, col: "#f59e0b", life: 0.35, maxLife: 0.35, w: 5, glow: true });
+              spawnBattleFloat(10, `🪨城門-${gateDmg}`, "dmg");
+              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp(); bbs = []; break; }
+            } else if (frontHero) {
+              // v1.25 #4 劇毒噴射專打法師/弓手；暗影飛撲專切牧師/後排！
+              let th = null;
+              if (b.variant === "spitter") {
+                const ranged = activeHeroes.filter(h => h.classId === "mage" || h.classId === "archer");
+                th = ranged.length ? ranged[Math.floor(Math.random() * ranged.length)] : frontHero;
+              } else if (b.variant === "leaper") {
+                const supports = activeHeroes.filter(h => h.classId === "cleric" || h.classId === "mage" || h.classId === "archer");
+                th = supports.length ? supports[Math.floor(Math.random() * supports.length)] : frontHero;
+              } else {
+                const cands = activeHeroes.filter(h => (frontHero.bx - (h.bx || 0)) <= 6);
+                th = cands[Math.floor(Math.random() * cands.length)] || frontHero;
+              }
+              // v1.25 #6 圍攻撕裂：前排被大量 BB 圍攻時，每多 4 隻疊 1 層撕裂（每層降防 5%，最多降 50%）
+              if (b.variant !== "spitter" && b.variant !== "leaper") {
+                const engaged = bbs.filter(o => o.x <= stopLine + 12).length;
+                const shredStacks = Math.min(10, Math.floor(engaged / 4));
+                if (shredStacks > (th.shred || 0)) th.shred = shredStacks;
+                if (shredStacks > 0) th.shredTimer = 5;
+              }
+              const effDef = Math.floor(heroDef(th) * (1 - (th.shred || 0) * 0.05) * 0.55);
+              const dealt = Math.max(2, b.atk - effDef);
+              th.hp = Math.max(1, th.hp - dealt);
+              if (b.variant === "spitter") pushFx({ kind: "proj", sx: b.x / 100, sy: 0.5, tx: (th.bx || 24) / 100, ty: 0.55, col: "#84cc16", life: 0.28, maxLife: 0.28, w: 3.5, glow: true });
+              if (b.variant === "leaper") spawnBattleFloat(th.bx || 20, "🦇切後排!", "dmg");
+              // v1.25 #7 嗜血紀元：BB 咬人回血 6% 最大血量
+              if (waveEra.vamp && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + Math.round(b.maxHp * 0.06));
+              // #3/#4/#7 BB 王／領主、劇毒噴射手、或劇毒紀元菁英傳染喪屍病毒！
+              const canInfect = b.boss || (b.variant === "spitter" && Math.random() < 0.35) || (waveEra.toxic && b.variant !== "norm" && Math.random() < 0.25);
+              if (canInfect && (th.virusImmune || 0) <= 0) {
+                const alchFl = S.floors.find(f => f.typeId === "alchemy");
+                const durMult = alchFl ? (1 - alchFl.stars * 0.10) : 1.0;
+                th.virus = Math.min(5, (th.virus || 0) + 1);
+                th.virusTimer = Math.max(4, 12 * durMult);
+                spawnBattleFloat(th.bx || 40, `☣️病毒×${th.virus}`, "skill");
+              }
+              if (th.hp <= heroMaxHp(th) * 0.35 || (th.virus || 0) >= 4) sendHeroToStore(th);
             } else {
               const gateDmg = Math.max(1, Math.round((b.boss ? 14 : 6) / (1 + ((S.gateLv || 1) - 1) * 0.15)));
               S.gateHp = Math.max(0, S.gateHp - gateDmg);
@@ -2237,14 +3167,35 @@
         h.atkTimer = d.atkCd / spdBonus;
         h.stamina = Math.max(0, h.stamina - 1.6);
         if (h.classId === "cleric") {
-          const hurt = activeHeroes.reduce((a, b) => (a.hp / heroMaxHp(a) < b.hp / heroMaxHp(b) ? a : b));
-          if (hurt && hurt.hp < heroMaxHp(hurt)) hurt.hp = Math.min(heroMaxHp(hurt), hurt.hp + Math.round(heroAtk(h) * 0.95));
+          // #5 牧師治療並優先淨化中毒隊友 1 層病毒！
+          const infected = activeHeroes.find(a => (a.virus || 0) > 0);
+          const hurt = infected || activeHeroes.reduce((a, b) => (a.hp / heroMaxHp(a) < b.hp / heroMaxHp(b) ? a : b));
+          if (hurt) {
+            if (hurt.hp < heroMaxHp(hurt)) hurt.hp = Math.min(heroMaxHp(hurt), hurt.hp + Math.round(heroAtk(h) * 0.95));
+            if ((hurt.virus || 0) > 0) hurt.virus--;
+          }
         }
         if (bbs.length > 0) {
-          const target = bbs.reduce((a, b) => (a.x < b.x ? a : b));
-          const dmg = Math.max(1, heroAtk(h));
-          target.hp -= dmg;
-          spawnBattleFloat(target.x, "-" + fmtNum(dmg), "dmg");
+          // v1.25 #9 弓手與刺客優先點殺「攻城投石 BB」保護城門！
+          let target = null;
+          if (h.classId === "archer" || h.classId === "assassin") {
+            target = bbs.find(b => b.variant === "siege") || bbs.find(b => b.variant === "spitter");
+          }
+          if (!target) target = bbs.reduce((a, b) => (a.x < b.x ? a : b));
+          const critRate = (h.classId === "assassin" || h.classId === "archer") ? 0.30 : 0.15;
+          const isCrit = Math.random() < critRate;
+          const rawDmg = Math.max(1, Math.round(heroAtk(h) * (isCrit ? 1.6 : 1)));
+          const pierce = (h.classId === "assassin" ? 0.40 : 0) + (isCrit ? 0.35 : 0);
+          const dmg = applyDamageToBB(target, rawDmg, { pierce: Math.min(0.85, pierce) });
+          recordSectDmg(h.classId, dmg);
+          spawnAttackFx(h, target.x, target.laneY);
+          // #1/#2 法師普攻掛上「魔蝕」（普通法師最高 3 層，每秒扣 BB 1% 最大血！）
+          if (h.classId === "mage") {
+            const cap = isSectLeader(h) ? 5 : 3;
+            target.corrode = Math.min(cap, Math.max(target.corrode || 0, (target.corrode || 0) + 1));
+            target.corrodeTimer = 8;
+          }
+          spawnBattleFloat(target.x, (isCrit ? "💥-" : "-") + fmtNum(dmg), isCrit ? "skill" : "dmg");
           if (target.hp <= 0) handleBBDeath(target, h, activeHeroes);
         }
       }
@@ -2314,6 +3265,12 @@
                   S.materials += matGain; h.loot = 0;
                   spawnFloatText(fl.floorNum, `收購BB戰利品 -${fmtMoney(actualPay)} (+${matGain}🦴)`, "buy");
                 }
+              }
+              if ((h.virus || 0) > 0) {
+                h.virus = 0; h.virusTimer = 0; h.shred = 0; h.shredTimer = 0;
+                sale = Math.round(sale * 2.0);
+                cls = "vip"; prefix = "💊解毒×2 +";
+                spawnFloatText(fl.floorNum, "💊 注射解毒血清！", "gear");
               }
               if (isSectLeader(h)) { sale = Math.round(sale * 5.0); cls = "vip"; prefix = "👑幫主×5 +"; }
               else if (h.rarity === "SSR") sale = Math.round(sale * 1.6);
@@ -2423,7 +3380,7 @@
       const shop = getShopDef(fl.typeId), st = fl.catId ? getStaffDef(fl.catId) : null, sp = fl.assistantId ? getSpiritDef(fl.assistantId) : null;
       const best = isStaffBestMatch(fl, fl.catId), combo = getFloorCombo(fl), bond = hasPartnerBond(fl), isMax = fl.stars >= MAX_FLOOR_STARS;
       const row = document.createElement("div");
-      row.className = "floor-row" + (S.selectedFloor === fl.floorNum ? " selected" : "") + (justBuilt === fl.floorNum ? " just-built" : "");
+      row.className = "floor-row star-" + Math.min(5, Math.max(1, fl.stars)) + (S.selectedFloor === fl.floorNum ? " selected" : "") + (justBuilt === fl.floorNum ? " just-built" : "");
       row.dataset.floor = fl.floorNum;
       row.onclick = () => selectFloor(fl.floorNum);
 
@@ -2509,15 +3466,18 @@
         const jitterX = (k % 3) * 2.8 - (k > 0 ? 1.4 : 0);
         const jitterY = ((k % 4) * 11) % 34;
         const left = Math.max(4, Math.min(76, (Number.isFinite(h.bx) ? h.bx : d.baseX) + jitterX)).toFixed(1);
-        const bottom = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
+        const baseBot = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
+        const bottom = sleepMode ? Math.round(baseBot * 3.1 + 10) : baseBot;
         const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
-        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
+        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${(h.virus||0) > 0 ? "☣️" : ""}${(h.shred||0) >= 4 ? "🩸" : ""}${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
       });
       const bossBbs = bbs.filter(b => b.boss);
       const normBbs = bbs.filter(b => !b.boss).slice(0, 34);
       [...normBbs, ...bossBbs].forEach((b, idx) => {
-        const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), bottom = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13);
-        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : "🧟"}</div><div class="unit-name">${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
+        const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), rawBot = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13), bottom = sleepMode ? Math.round(rawBot * 3.2 + 12) : rawBot;
+        const shPct = (b.shield > 0 && b.maxHp > 0) ? Math.min(100, Math.round(b.shield / b.maxHp * 100)) : 0;
+        const bbIcon = b.boss ? (b.phase2 ? "😈" : "👹") : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : b.variant === "spitter" ? "🤮" : b.variant === "leaper" ? "🦇" : b.variant === "siege" ? "🪨" : "🧟";
+        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""} ${b.phase2 ? "phase2" : ""} ${b.variant === "siege" ? "siege" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i>${shPct > 0 ? `<span class="shield-fill" style="width:${shPct}%"></span>` : ""}</div><div class="unit-sprite">${bbIcon}</div><div class="unit-name">${(b.corrode||0) > 0 ? "🟣" : ""}${shPct > 0 ? "🔮" : ""}${b.raidBoss ? (b.phase2 ? "🔥狂暴領主" : "BB領主") : b.boss ? "BB王" : b.variant === "siege" ? "攻城" : ""}</div></div>`;
       });
       if (bbs.length > 34) {
         bHtml += `<div style="position:absolute;right:8px;top:6px;background:rgba(220,38,38,0.88);color:#fff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;z-index:99;">🧟 場上喪屍潮 ×${bbs.length}</div>`;
@@ -2534,7 +3494,8 @@
     $("#hudCraft").textContent = fmtNum(S.craftedStock);
     $("#hudFloors").textContent = `${S.floors.length}/${MAX_FLOORS}F`;
     $("#hudWave").textContent = "Wave " + S.bbWave;
-    $("#siegeWavePill").textContent = `Wave ${S.bbWave} (${S.waveKills}/${BB_PER_WAVE})` + (bossRaidTimer > 0 ? ` ${Math.ceil(bossRaidTimer)}s` : "");
+    const eraNow = getWaveEra(S.bbWave);
+    $("#siegeWavePill").textContent = `Wave ${S.bbWave} · ${eraNow.label} (${S.waveKills}/${BB_PER_WAVE})` + (bossRaidTimer > 0 ? ` ${Math.ceil(bossRaidTimer)}s` : "");
     const maxG = getMaxGateHp();
     const gPct = Math.max(0, Math.min(100, Math.round(S.gateHp / maxG * 100)));
     $("#gateHpFill").style.width = gPct + "%";
@@ -2568,6 +3529,25 @@
     $("#btnPause").textContent = S.paused ? "▶️" : "⏸️";
     $("#btnSound").textContent = S.soundOn ? "🔊" : "🔇";
     updateAddFloorBanner();
+    // v1.24 Sleep Topbar & Dynamic Weather / Boss Warning Bar
+    const hasRaid = bbs.some(b => b.raidBoss);
+    const warnEl = $("#bossWarnBar");
+    if (warnEl) warnEl.classList.toggle("active", sleepMode && hasRaid);
+    const arenaEl = document.querySelector(".siege-arena");
+    if (arenaEl) {
+      arenaEl.classList.toggle("weather-boss", sleepMode && hasRaid);
+      arenaEl.classList.toggle("weather-fever", sleepMode && S.feverLeft > 0);
+    }
+    if (sleepMode) {
+      $("#slMoney").textContent = fmtMoney(S.money);
+      $("#slRate").textContent = fmtMoney(getCurrentRatePerSec()) + "/s";
+      $("#slFloors").textContent = `${S.floors.length}/${MAX_FLOORS}F`;
+      $("#slWave").textContent = `W${S.bbWave} (${S.waveKills}/${BB_PER_WAVE})`;
+      const mm = String(Math.floor(sleepElapsed / 60)).padStart(2, "0");
+      const ss = String(Math.floor(sleepElapsed % 60)).padStart(2, "0");
+      $("#slTimer").textContent = `${mm}:${ss}`;
+      $("#btnSlSpeed").textContent = `⚡ ${S.speed}×`;
+    }
   }
 
   /* =========================================================
@@ -2708,7 +3688,7 @@
           <span class="cat-name"><span class="rar rar-${h.rarity}">${h.rarity}</span>${d.icon} ${h.promoted ? d.advName : d.name} <span style="font-size:10.5px;color:#0284c7;">Lv.${h.lv}</span>${isSectLeader(h) ? `<span class="leader-badge">👑幫主</span>` : isSectVice(h) ? `<span class="vice-badge">副幫主</span>` : ""}${h.apprenticeUid ? `<span style="font-size:9.5px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:4px;">🎓師傅</span>` : h.mentorUid ? `<span style="font-size:9.5px;background:#dcfce7;color:#15803d;padding:0 4px;border-radius:4px;">🌱徒弟</span>` : ""}${(h.lineageGen||1) > 1 ? `<span style="font-size:9.5px;color:#7c3aed;">第${h.lineageGen}代</span>` : ""}</span>
           ${stBadge}
         </div>
-        ${h.hasSkill ? `<div class="skill-chip">✨ 技能：${d.skill.name}${h.masterySkill ? " 【師門奧義+25%】" : ""}（${d.skill.desc}）</div>` : ""}
+        ${(h.virus||0) > 0 ? `<div class="skill-chip" style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5;">☣️ 喪屍病毒 ×${h.virus}層（每秒扣最大血，返店解毒！）</div>` : ""}${h.hasSkill ? `<div class="skill-chip">✨ 技能：${d.skill.name}${h.masterySkill ? " 【師門奧義+25%】" : ""}（${d.skill.desc}）</div>` : ""}
         <div class="hero-bars" style="grid-template-columns:repeat(3,1fr);">
           <div class="bar-mini">HP ${fmtNum(h.hp)}/${fmtNum(maxHp)}<div class="bar-track"><i style="width:${hpPct}%;background:#22c55e;"></i></div></div>
           <div class="bar-mini">⚡體力 ${Math.round(h.stamina ?? 100)}%<div class="bar-track"><i style="width:${Math.round(h.stamina ?? 100)}%;background:#f59e0b;"></i></div></div>
@@ -2734,7 +3714,7 @@
     const topC = hv.acc[0]    ? fmtGearName(hv.acc[0])    : "無";
     const activePairs = S.heroes.filter(h => h.apprenticeUid).length;
     const sectLine = HERO_CLASSES.map(c => `${c.icon}第${(S.sectGen&&S.sectGen[c.id])||1}代`).join(" ");
-    const vaultBanner = `<div class="card" style="background:#fffbeb;border-color:#f59e0b;">
+    const vaultBanner = `<div class="card" style="border-color:#f59e0b;">
       <div class="card-title" style="margin-bottom:3px;"><span>🎓 師徒傳承 & 祖傳神裝庫</span><span class="muted">活躍師徒：${activePairs} 對</span></div>
       <div class="muted">每職業最多 5 位師傅（Lv.15+ 按等級排序自動收徒）（+20% EXP／同場+25%／請客+30%／臨終直傳神裝與20%等級）<br/>門派輩分(每代+5%戰力)：${sectLine}<br/>🔒 神裝不可出售（只傳下一代）：⚔️${hv.weapon.length}(${topW}) ｜ 🛡️${hv.armor.length}(${topA}) ｜ 💍${hv.acc.length}(${topC})</div>
     </div>`;
@@ -2790,6 +3770,7 @@
         ${mkT("autoAssign",  "📍 自動指派店長與小精靈")}
         ${mkT("buildFloors", "🏗️ 自動加建樓層（想自己3選1可關）")}
         ${mkT("autoBranch",  "🏙️ 滿 20 層自動開新分店（每間+25%）")}
+        ${mkT("autoSleep",   "🌙 閒置 60 秒自動進入休眠激戰模式")}
         ${mkT("upgradeStars","⭐ 自動升星 (1–5★) & 鎮店之寶")}
         ${mkT("autoCraft",   "⚒️ 自動打造神裝 & 自動拍賣")}
         ${mkT("autoSkills",  "🐾 自動放 6 貓天台支援大招")}
@@ -2950,28 +3931,31 @@
     const awaken = S.branchIdx || 0;
     const awakenMult = 1 + awaken;
     const cdRed = awaken * 3;
-    if (id === "black") {
+    if (id === "black") { spawnCatBeamFx(0, "#c084fc");
       S.skillCds.black = Math.max(8, 25 - cdRed);
       const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2) * awakenMult);
       const beforeN = bbs.length;
-      bbs.forEach(b => { b.hp -= dmg; spawnBattleFloat(b.x, `🔥-${fmtNum(dmg)}`, "skill"); });
+      bbs.forEach(b => { const dealt = applyDamageToBB(b, dmg, { pierce: 0.5 }); b.corrode = Math.max(b.corrode || 0, 3); b.corrodeTimer = 8; spawnBattleFloat(b.x, `🔥-${fmtNum(dealt)}`, "skill"); });
       bbs = bbs.filter(b => b.hp > 0);
       const killedN = beforeN - bbs.length;
       if (killedN > 0) {
         S.bbKills += killedN; S.waveKills += killedN;
         if (S.waveKills >= BB_PER_WAVE && bbs.length === 0) { S.bbWave++; S.maxWave = Math.max(S.maxWave, S.bbWave); S.waveKills = 0; S.waveSpawned = 0; }
       }
-    } else if (id === "orange") {
+    } else if (id === "orange") { spawnCatBeamFx(1, "#fde047");
       S.skillCds.orange = Math.max(8, 25 - cdRed);
       S.heroes.forEach(h => { h.hp = heroMaxHp(h); h.stamina = Math.min(100, (h.stamina ?? 100) + 40 + awaken * 15); });
       S.gateHp = Math.min(100, S.gateHp + 25 + awaken * 10);
-    } else if (id === "white") {
+    } else if (id === "white") { spawnCatBeamFx(3, "#38bdf8");
       S.skillCds.white = Math.max(10, 30 - cdRed);
       S.shieldLeft = 10 + Math.min(8, awaken * 2);
-    } else if (id === "iron") {
+    } else if (id === "iron") { spawnCatBeamFx(5, "#fb7185");
       S.skillCds.iron = Math.max(10, 30 - cdRed);
       const dmg = Math.round(145 * Math.pow(1.25, S.bbWave - 1) * awakenMult);
-      if (bbs[0]) { bbs[0].hp -= dmg; spawnBattleFloat(bbs[0].x, `🦾-${fmtNum(dmg)}`, "skill"); }
+      if (bbs[0]) {
+        bbs[0].hp -= dmg; spawnBattleFloat(bbs[0].x, `🦾-${fmtNum(dmg)}`, "skill");
+        if (bbs[0].hp <= 0) { bbs.shift(); S.bbKills++; S.waveKills++; }
+      }
       S.feverCharge = Math.min(100, S.feverCharge + 35 + awaken * 10);
     }
     if (!isAuto) updateHudDom();
@@ -3166,6 +4150,31 @@
     };
     $("#btnPause").onclick = () => { S.paused = !S.paused; updateHudDom(); };
     $("#btnSound").onclick = () => { S.soundOn = !S.soundOn; updateHudDom(); saveState(); };
+    function applyTheme() {
+      const isLiq = (S.theme || "liquid") === "liquid";
+      document.body.classList.toggle("theme-liquid", isLiq);
+      const tb = $("#btnTheme");
+      if (tb) tb.textContent = isLiq ? "🪞" : "☀️";
+    }
+    $("#btnTheme").onclick = () => {
+      S.theme = (S.theme || "liquid") === "liquid" ? "classic" : "liquid";
+      applyTheme();
+    $("#btnSleep").onclick = () => setSleepMode(true);
+    $("#btnExitSleep").onclick = () => setSleepMode(false);
+    $("#btnSlSpeed").onclick = () => $("#btnSpeed").onclick();
+    $("#btnSlLock").onclick = () => { sleepLocked = true; $("#sleepLockVeil").classList.add("locked"); };
+    $("#btnUnlockSleep").onclick = () => { sleepLocked = false; $("#sleepLockVeil").classList.remove("locked"); };
+    document.querySelectorAll("[data-sfilter]").forEach(btn => {
+      btn.onclick = () => {
+        sleepFilter = btn.dataset.sfilter;
+        document.querySelectorAll("[data-sfilter]").forEach(b => b.classList.toggle("active", b.dataset.sfilter === sleepFilter));
+        renderSleepHeroDock();
+      };
+    });
+    ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { idleSec = 0; }, { passive: true })); saveState();
+      showToast(S.theme === "liquid" ? "🪞 已切換為 Liquid Metal 液態金屬主題" : "☀️ 已切換為暖木經典主題");
+    };
+    applyTheme();
     $("#addFloorBanner").onclick = openBuildModal;
     $("#modalClose").onclick = () => $("#buildModal").classList.remove("open");
     $("#buildModal").onclick = e => { if (e.target === $("#buildModal")) $("#buildModal").classList.remove("open"); };
@@ -3212,10 +4221,26 @@
       lastTs = now;
       stepSim(rawDt);
       renderLiveEntitiesDom();
+      renderFxCanvas(rawDt);
+      dpsAcc += rawDt;
+      if (dpsAcc >= 0.5) {
+        dpsAcc = 0;
+        dpsIdx = (dpsIdx + 1) % dpsBuckets.length;
+        for (const k of Object.keys(dpsBuckets[dpsIdx])) dpsBuckets[dpsIdx][k] = 0;
+      }
+      if (sleepMode) sleepElapsed += rawDt;
+      else if (S.auto.autoSleep) {
+        idleSec += rawDt;
+        if (idleSec >= 60) { idleSec = 0; setSleepMode(true); }
+      }
       uiAcc += rawDt;
       if (uiAcc >= 0.25) { uiAcc = 0; updateHudDom(); }
       heroAcc += rawDt;
-      if (heroAcc >= 0.9) { heroAcc = 0; if (S.activeTab === "heroes") renderHeroesTab($("#panelBody")); }
+      if (heroAcc >= 0.9) {
+        heroAcc = 0;
+        if (sleepMode) renderSleepHeroDock();
+        else if (S.activeTab === "heroes") renderHeroesTab($("#panelBody"));
+      }
       saveAcc += rawDt;
       if (saveAcc >= 3) { saveAcc = 0; saveState(); }
     }

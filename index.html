@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>六貓百貨公司 v1.24 — 休眠激戰模式 × 華麗戰鬥特效 × 英雄面板</title>
+<title>六貓百貨公司 v1.25 — 休眠激戰模式 × 華麗戰鬥特效 × 英雄面板</title>
 <style>
   :root {
     --bg-panel: #fffdf8;
@@ -344,6 +344,10 @@
   .unit-bar { width: 32px; height: 4px; background: rgba(15,23,42,0.75); border-radius: 999px; overflow: hidden; margin-bottom: 2px; }
   .unit-bar i { display: block; height: 100%; background: #22c55e; }
   .unit.bb .unit-bar i { background: #ef4444; }
+  .unit.bb.phase2 .unit-sprite { filter: drop-shadow(0 0 8px #ef4444) drop-shadow(0 0 14px #f97316); transform: scale(1.12); }
+  .unit.bb.siege .unit-sprite { filter: drop-shadow(0 0 5px #f59e0b); }
+  .unit-bar { position: relative; }
+  .unit-bar .shield-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #38bdf8, #a855f7); opacity: 0.92; border-radius: 99px; pointer-events: none; }
   .unit.boss .unit-bar { width: 46px; height: 5px; }
   .unit-sprite { font-size: 21px; line-height: 1; }
   .unit.boss .unit-sprite { font-size: 30px; filter: drop-shadow(0 0 8px #ef4444); }
@@ -1181,9 +1185,9 @@
 (() => {
   "use strict";
 
-  const VERSION = "v1.24";
-  const SAVE_KEY = "cat_dept_store_v1_24";
-  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_23", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
+  const VERSION = "v1.25";
+  const SAVE_KEY = "cat_dept_store_v1_25";
+  const OLD_SAVE_KEYS = ["cat_dept_store_latest", "cat_dept_store_v1_24", "cat_dept_store_v1_23", "cat_dept_store_v1_22", "cat_dept_store_v1_21", "cat_dept_store_v1_20", "cat_dept_store_v1_19", "cat_dept_store_v1_18", "cat_dept_store_v1_17", "cat_dept_store_v1_16", "cat_dept_store_v1_15", "cat_dept_store_v1_14", "cat_dept_store_v1_13", "cat_dept_store_v1_12", "cat_dept_store_v1_11", "cat_dept_store_v1_10", "cat_dept_store_v1_9", "cat_dept_store_v1_8", "cat_dept_store_v1_7", "cat_dept_store_v1_6", "cat_dept_store_v1_5", "cat_dept_store_v1_4", "cat_dept_store_v1_3", "cat_dept_store_v1_2", "cat_dept_store_v1_1", "cat_dept_store_v1_0"];
 
   const MAX_FLOORS = 20;
   const MAX_FLOOR_STARS = 5;
@@ -1847,12 +1851,12 @@
       bbs.forEach(b => { b.x = Math.min(94, b.x + 16); });
     } else if (h.classId === "warrior") {
       const dmg = Math.round(power * 5.0);
-      bbs.slice(0, 30).forEach(b => { b.hp -= dmg; if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
+      bbs.slice(0, 30).forEach(b => { applyDamageToBB(b, dmg, { pierce: 0.5 }); if (b.hp <= 0) handleBBDeath(b, h, activeHeroes); });
     } else if (h.classId === "assassin") {
       const target = bbs.find(b => b.boss) || bbs[0];
       if (target) {
         const dmg = Math.round(power * 8.0);
-        target.hp -= dmg; h.loot += 3;
+        applyDamageToBB(target, dmg, { pierce: 0.65 }); h.loot += 3;
         spawnBattleFloat(target.x, `👑-${fmtNum(dmg)}`, "skill");
         if (target.hp <= 0) handleBBDeath(target, h, activeHeroes);
       }
@@ -1860,7 +1864,7 @@
       const mult = h.classId === "mage" ? 5.5 : 4.2;
       const dmg = Math.round(power * mult);
       [...bbs].forEach(b => {
-        b.hp -= dmg;
+        applyDamageToBB(b, dmg, { pierce: 0.5 });
         if (h.classId === "mage") { b.corrode = 5; b.corrodeTimer = 10; } // #2 奧術幫主疊滿 5 層魔蝕！
         if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
       });
@@ -2302,6 +2306,85 @@
   function recordIncome(amount) { S.money += amount; if (amount > 0) { S.totalEarned += amount; earnBuckets[bucketIdx] += amount; } }
   const getCurrentRatePerSec = () => earnBuckets.reduce((a, b) => a + b, 0) / 5;
 
+  // v1.25 #7 每 10 Wave「屍潮紀元」詞綴進化
+  function getWaveEra(w) {
+    if (w >= 50) return { id: "void",   label: "🔮 虛空紀元", iron: true, toxic: true, vamp: true, voidShield: true };
+    if (w >= 30) return { id: "vamp",   label: "🩸 嗜血紀元", iron: true, toxic: true, vamp: true, voidShield: false };
+    if (w >= 20) return { id: "toxic",  label: "☣️ 劇毒紀元", iron: true, toxic: true, vamp: false, voidShield: false };
+    if (w >= 10) return { id: "iron",   label: "🛡️ 鐵甲紀元", iron: true, toxic: false, vamp: false, voidShield: false };
+    return { id: "init", label: "🧟 初始屍潮", iron: false, toxic: false, vamp: false, voidShield: false };
+  }
+
+  // v1.25 #2 BB 硬化護甲減傷率（隨波數遞增 + 鐵甲紀元 + 裝甲變異）
+  function getBBReduction(b) {
+    const w = S.bbWave || 1;
+    const era = getWaveEra(w);
+    let dr = Math.min(0.45, Math.floor(w / 10) * 0.05);
+    if (era.iron) dr += 0.10;
+    if (b.variant === "armor") dr += 0.25;
+    if (b.raidBoss) dr += 0.12;
+    else if (b.boss) dr += 0.06;
+    return Math.min(0.78, dr);
+  }
+
+  // v1.25 統一結算對 BB 傷害（支援護甲減傷、破甲/暴擊、虛空白盾、領主半血二階段狂暴！）
+  function applyDamageToBB(b, rawDmg, opts = {}) {
+    if (!b || b.hp <= 0) return 0;
+    let dmg = Math.max(1, rawDmg);
+    if (!opts.trueDmg) {
+      let dr = getBBReduction(b);
+      if (opts.pierce) dr *= (1 - opts.pierce);
+      dmg = Math.max(1, Math.round(dmg * (1 - dr)));
+    }
+    if ((b.shield || 0) > 0) {
+      const absorbed = Math.min(b.shield, dmg);
+      b.shield -= absorbed;
+      dmg -= absorbed;
+    }
+    if (dmg > 0) b.hp -= dmg;
+
+    // v1.25 #8 領主 Boss「半血狂暴二階段」：清魔蝕 + 15% 護盾 + 擊退前排 + 召喚 20 隻菁英護衛 + 咆哮加速！
+    if (b.raidBoss && !b.phase2 && b.hp > 0 && b.hp <= b.maxHp * 0.5) {
+      b.phase2 = true;
+      b.corrode = 0; b.corrodeTimer = 0;
+      b.shield = Math.max(b.shield || 0, Math.round(b.maxHp * 0.15));
+      b.atk = Math.round(b.atk * 1.35);
+      b.roarTimer = Math.min(b.roarTimer || 4, 2.5);
+      S.heroes.filter(x => x.status === "battle").forEach(fh => {
+        const cd = getClassDef(fh.classId);
+        fh.bx = Math.max(cd.baseX, (fh.bx || cd.baseX) - 12);
+      });
+      for (let k = 0; k < 20; k++) {
+        spawnEliteSummon(S.bbWave, b.x);
+      }
+      triggerCamShake();
+      pushFx({ kind: "ring", x: (b.x || 78) / 100, y: 0.5, col: "#ef4444", life: 0.75, maxLife: 0.75, maxR: 220 });
+      spawnBattleFloat(b.x, "🔥 二階段狂暴！召喚20護衛！", "skill");
+      showToast(`🔥 第 ${S.bbWave} 波領主進入【半血狂暴二階段】！清除魔蝕並召喚 20 隻菁英護衛！`);
+    }
+    return dmg;
+  }
+
+  // v1.25 領主二階段召喚護衛（isSummon=true，不影響 200 隻波次計數）
+  function spawnEliteSummon(w, originX) {
+    const pool = w >= 5 ? ["armor", "runner", "bomber", "shaman", "spitter", "leaper"] : ["armor", "runner", "bomber", "shaman"];
+    const variant = pool[Math.floor(Math.random() * pool.length)];
+    const era = getWaveEra(w);
+    const hpExp = Math.pow(1.33, Math.min(85, w - 1)) * (1 + Math.max(0, w - 86) * 0.25);
+    const hp = Math.round(36 * hpExp * (variant === "armor" ? 2.2 : 1.25));
+    const atkExp = Math.pow(1.18, Math.min(80, w - 1)) * (1 + Math.max(0, w - 81) * 0.15);
+    const atk = Math.round(8 * atkExp * 1.15);
+    const shield = era.voidShield ? Math.round(hp * 0.20) : 0;
+    bbs.push({
+      id: nextId++, x: Math.min(97, Math.max(60, (originX || 86) + (Math.random() * 12 - 4))),
+      laneY: 6 + Math.floor(Math.random() * 42),
+      hp, maxHp: hp, shield, maxShield: shield, atk,
+      atkTimer: 0.9, roarTimer: 8, healTimer: 3,
+      corrode: 0, corrodeTimer: 0, phase2: false,
+      boss: false, raidBoss: false, variant, isSummon: true
+    });
+  }
+
   function spawnBB() {
     if (S.waveSpawned >= BB_PER_WAVE) return;
     S.waveSpawned++;
@@ -2310,29 +2393,36 @@
     const isMiniBoss = (isLastOfWave && !isRaidBoss);
     const isBoss = isRaidBoss || isMiniBoss;
     const w = S.bbWave;
+    const era = getWaveEra(w);
 
-    // #12 200 隻大軍混入 4 種變異菁英 BB（Wave 2+）
+    // v1.25 #4/#9 7 種變異菁英 BB（裝甲、疾跑、自爆、薩滿、劇毒噴射、暗影飛撲、攻城投石）
     let variant = "norm";
     if (!isBoss && w >= 2) {
       const r = Math.random();
       if (r < 0.08) variant = "armor";
-      else if (r < 0.16) variant = "runner";
-      else if (r < 0.22) variant = "bomber";
-      else if (r < 0.27) variant = "shaman";
+      else if (r < 0.15) variant = "runner";
+      else if (r < 0.21) variant = "bomber";
+      else if (r < 0.26) variant = "shaman";
+      else if (w >= 3 && r < 0.33) variant = "spitter";
+      else if (w >= 5 && r < 0.39) variant = "leaper";
+      else if (w >= 4 && S.waveSpawned >= 40 && r < 0.44) variant = "siege";
     }
-    const varHpMult = variant === "armor" ? 2.8 : variant === "shaman" ? 1.6 : variant === "bomber" ? 1.3 : 1.0;
-    const varAtkMult = variant === "bomber" ? 1.6 : variant === "runner" ? 1.25 : 1.0;
+    const varHpMult = variant === "armor" ? 2.9 : variant === "siege" ? 2.4 : variant === "shaman" ? 1.7 : variant === "bomber" ? 1.35 : variant === "spitter" ? 1.25 : variant === "leaper" ? 1.2 : 1.0;
+    const varAtkMult = variant === "bomber" ? 1.65 : variant === "siege" ? 1.5 : variant === "leaper" ? 1.3 : variant === "runner" ? 1.25 : variant === "spitter" ? 1.15 : 1.0;
 
-    // #5/#11 BB 全面變強（更高基礎血量與 1.32^Wave 成長！）
-    const hp = Math.round(45 * Math.pow(1.32, w - 1) * (isRaidBoss ? 10.0 : isMiniBoss ? 5.0 : varHpMult));
-    const atk = Math.round((7 + w * 2.8) * (isRaidBoss ? 2.0 : isMiniBoss ? 1.5 : varAtkMult));
+    // v1.25 #1 BB 攻擊力指數成長 8 * 1.18^(w-1) + 血量 1.33^(w-1) + 虛空紀元白盾
+    const hpExp = Math.pow(1.33, Math.min(85, w - 1)) * (1 + Math.max(0, w - 86) * 0.25);
+    const atkExp = Math.pow(1.18, Math.min(80, w - 1)) * (1 + Math.max(0, w - 81) * 0.15);
+    const hp = Math.round(48 * hpExp * (isRaidBoss ? 12.0 : isMiniBoss ? 5.5 : varHpMult));
+    const atk = Math.round(8 * atkExp * (isRaidBoss ? 2.2 : isMiniBoss ? 1.65 : varAtkMult));
+    const shield = era.voidShield ? Math.round(hp * 0.20) : 0;
     const laneY = isBoss ? 22 : (6 + (S.waveSpawned * 13) % 42);
-    if (isRaidBoss) { bossRaidTimer = 45; showToast(`👹 第 ${w} 波巨型 BB 領主壓軸登場！`); }
+    if (isRaidBoss) { bossRaidTimer = 50; showToast(`👹 第 ${w} 波巨型 BB 領主壓軸登場！【${era.label}】`); }
     bbs.push({
-      id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, atk,
-      atkTimer: 0.85, roarTimer: 8, healTimer: 3,
-      corrode: 0, corrodeTimer: 0,
-      boss: isBoss, raidBoss: isRaidBoss, variant
+      id: nextId++, x: 92 + (S.waveSpawned % 6), laneY, hp, maxHp: hp, shield, maxShield: shield, atk,
+      atkTimer: variant === "siege" ? 2.4 : 0.85, roarTimer: 8, healTimer: 3,
+      corrode: 0, corrodeTimer: 0, phase2: false,
+      boss: isBoss, raidBoss: isRaidBoss, variant, isSummon: false
     });
   }
 
@@ -2605,15 +2695,26 @@
      ========================================================= */
   function handleBBDeath(target, killer, activeHeroes) {
     const w = S.bbWave;
-    // #12 自爆 BB 臨死炸傷前排
+    // v1.25 #5 自爆 BB 臨死炸傷前排多隻英雄＋重扣 25 體力，推動返店消費循環！
     if (target.variant === "bomber" && S.shieldLeft <= 0) {
-      activeHeroes.slice(0, 3).forEach(fh => { fh.hp = Math.max(1, fh.hp - Math.round(target.atk * 1.4)); });
+      const frontSlice = [...activeHeroes].sort((a, b) => (b.bx || 0) - (a.bx || 0)).slice(0, 5);
+      frontSlice.forEach(fh => {
+        fh.hp = Math.max(1, fh.hp - Math.round(target.atk * 1.55));
+        fh.stamina = Math.max(0, (fh.stamina ?? 100) - 25);
+        if (fh.hp <= heroMaxHp(fh) * 0.35 || fh.stamina <= 18) sendHeroToStore(fh);
+      });
+      triggerCamShake();
+      pushFx({ kind: "ring", x: (target.x || 55) / 100, y: 0.55, col: "#f97316", life: 0.45, maxLife: 0.45, maxR: 95 });
+      spawnBattleFloat(target.x, "💥自爆 -25體力!", "dmg");
     }
+    // v1.25 #10 高風險高回報：隨波數紀元同步放大金幣、EXP、BB 材料
+    const riskMult = 1 + Math.floor(w / 10) * 0.35;
+    const isSpecial = ["spitter", "leaper", "siege"].includes(target.variant);
     const isMutant = target.variant && target.variant !== "norm";
-    const goldGain = Math.round((6 + w * 3.8) * (target.raidBoss ? 14 : target.boss ? 7 : isMutant ? 2.2 : 1));
+    const goldGain = Math.round((6 + w * 4.2) * riskMult * (target.raidBoss ? 16 : target.boss ? 8 : isSpecial ? 2.8 : isMutant ? 2.3 : 1));
     const arenaMult = S.floors.some(f => f.typeId === "arena") ? 1.4 : 1.0;
-    const expGain = Math.round((5 + w * 2.5 + w * w * 0.14) * (target.boss ? 6 : isMutant ? 2.0 : 1) * arenaMult);
-    const lootBase = target.raidBoss ? 10 : target.boss ? 5 : isMutant ? (Math.random() < 0.5 ? 2 : 1) : (killer.classId === "assassin" ? (Math.random() < 0.25 ? 1 : 0) : (Math.random() < 0.12 ? 1 : 0));
+    const expGain = Math.round((5 + w * 2.8 + w * w * 0.16) * riskMult * (target.boss ? 6.5 : isSpecial ? 2.6 : isMutant ? 2.1 : 1) * arenaMult);
+    const lootBase = target.raidBoss ? Math.round(12 * riskMult) : target.boss ? Math.round(6 * riskMult) : isSpecial ? (2 + (Math.random() < 0.5 ? 1 : 0)) : isMutant ? (Math.random() < 0.6 ? 2 : 1) : (killer.classId === "assassin" ? (Math.random() < 0.25 ? 1 : 0) : (Math.random() < 0.12 ? 1 : 0));
     const lootDrop = (activeEvent && activeEvent.id === "surge") ? lootBase * 2 : lootBase;
 
     killer.gold += goldGain;
@@ -2650,11 +2751,14 @@
       }
     });
 
-    S.bbKills++; S.waveKills++;
+    S.bbKills++;
+    if (!target.isSummon) S.waveKills++;
     if (target.raidBoss) {
       const isCertBoss = (w % WAVES_PER_BRANCH === 0);
-      S.tickets += isCertBoss ? 5 : 2;
-      S.materials += isCertBoss ? 12 : 6;
+      const p2Bonus = target.phase2 ? 1 : 0;
+      const riskMat = Math.round((isCertBoss ? 12 : 6) * (1 + Math.floor(w / 10) * 0.35) * (target.phase2 ? 1.5 : 1));
+      S.tickets += (isCertBoss ? 5 : 2) + p2Bonus;
+      S.materials += riskMat;
       bossRaidTimer = 0;
       showToast(isCertBoss
         ? `👑 通過 Wave ${w} 分店認證大 Boss！解鎖新分店上限＋送 🎫×5 + 12🦴！`
@@ -2694,7 +2798,7 @@
       const targets = bbs.slice(0, 3);
       targets.forEach(b => {
         const dmg = Math.round(baseAtk * 2.4);
-        b.hp -= dmg; spawnBattleFloat(b.x, "🌪️-" + fmtNum(dmg), "skill");
+        const dealt = applyDamageToBB(b, dmg, { pierce: 0.25 }); spawnBattleFloat(b.x, "🌪️-" + fmtNum(dealt), "skill");
         if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
       });
     } else if (h.classId === "assassin") {
@@ -2708,7 +2812,7 @@
       const mult = h.classId === "mage" ? 2.5 : 1.9;
       [...bbs].forEach(b => {
         const dmg = Math.round(baseAtk * mult);
-        b.hp -= dmg; spawnBattleFloat(b.x, (h.classId === "mage" ? "☄️-" : "🌧️-") + fmtNum(dmg), "skill");
+        const dealt = applyDamageToBB(b, dmg, { pierce: h.classId === "assassin" ? 0.45 : 0.25 }); spawnBattleFloat(b.x, (h.classId === "mage" ? "☄️-" : "🌧️-") + fmtNum(dealt), "skill");
         if (b.hp <= 0) handleBBDeath(b, h, activeHeroes);
       });
     } else if (h.classId === "cleric") {
@@ -2752,7 +2856,7 @@
     }
 
     // v1.21: 每秒結算【法師魔蝕 (🟣扣BB最大血)】與【BB王喪屍病毒 (☣️扣英雄最大血)】！
-    S.heroes.forEach(h => { if ((h.virusImmune || 0) > 0) h.virusImmune = Math.max(0, h.virusImmune - dt); });
+    S.heroes.forEach(h => { if ((h.virusImmune || 0) > 0) h.virusImmune = Math.max(0, h.virusImmune - dt); if ((h.shredTimer || 0) > 0) { h.shredTimer = Math.max(0, h.shredTimer - dt); if (h.shredTimer <= 0) h.shred = 0; } });
     dotTimer += dt;
     if (dotTimer >= 1.0) {
       dotTimer -= 1.0;
@@ -2765,10 +2869,12 @@
         const b = bbs[i];
         if ((b.corrode || 0) > 0) {
           b.corrodeTimer = Math.max(0, (b.corrodeTimer || 0) - 1);
-          const rawPct = b.corrode * corrodePerStack;
-          const effPct = b.boss ? Math.min(0.025, rawPct) : rawPct;
+          // v1.25 #3 高波數魔蝕抗性（Wave 15 起每 10 波 +10% 抗性，最高 50%；Boss 上限 1.8%/s）
+          const corrodeRes = S.bbWave >= 15 ? Math.min(0.50, Math.floor((S.bbWave - 5) / 10) * 0.10) : 0;
+          const rawPct = b.corrode * corrodePerStack * (1 - corrodeRes);
+          const effPct = b.boss ? Math.min(0.018, rawPct) : rawPct;
           const dotDmg = Math.max(1, Math.round(b.maxHp * effPct));
-          b.hp -= dotDmg;
+          applyDamageToBB(b, dotDmg, { trueDmg: true });
           if (i < 4 || b.boss) spawnBattleFloat(b.x, `🟣-${(effPct * 100).toFixed(1)}%`, "skill");
           if (b.hp <= 0) {
             if (mageCredit) handleBBDeath(b, mageCredit, activeForDot);
@@ -2811,7 +2917,8 @@
         const avgAtk = S.heroes.length > 0 ? S.heroes.reduce((a, h) => a + heroAtk(h), 0) / S.heroes.length : 20;
         const volleyDmg = Math.max(10, Math.round(avgAtk * (0.8 + armoryFl.stars * 0.35)));
         const beforeA = bbs.length;
-        bbs.forEach(b => { b.hp -= volleyDmg; spawnBattleFloat(b.x, `🏹-${fmtNum(volleyDmg)}`, "skill"); });
+        const fortTargets = [...bbs.filter(b => b.variant === "siege"), ...bbs.filter(b => b.variant !== "siege")];
+        fortTargets.forEach(b => { const dealt = applyDamageToBB(b, b.variant === "siege" ? volleyDmg * 1.8 : volleyDmg, { pierce: 0.35 }); spawnBattleFloat(b.x, `🏹-${fmtNum(dealt)}`, "skill"); });
         bbs = bbs.filter(b => b.hp > 0);
         const killedA = beforeA - bbs.length;
         if (killedA > 0) {
@@ -2946,31 +3053,68 @@
           bbs.slice(0, 12).forEach(o => { o.hp = Math.min(o.maxHp, o.hp + Math.round(o.maxHp * 0.08)); });
         }
       }
-      // #13 領主每 8 秒咆哮：加速全場 BB 兼震傷城門
+      const waveEra = getWaveEra(S.bbWave);
+      // #13/#8 領主每 8 秒咆哮（二階段縮短至 4.5 秒）：加速全場 BB 兼震傷城門
       if (b.raidBoss) {
         b.roarTimer -= dt;
         if (b.roarTimer <= 0) {
-          b.roarTimer = 8;
+          b.roarTimer = b.phase2 ? 4.5 : 8;
           bbs.forEach(o => { o.x = Math.max(stopLine, o.x - 10); });
-          if (S.shieldLeft <= 0) S.gateHp = Math.max(1, S.gateHp - Math.max(2, Math.round(10 / (1 + (S.gateLv - 1) * 0.15))));
-          spawnBattleFloat(b.x, "👹 喪屍咆哮！", "skill");
+          if (S.shieldLeft <= 0) S.gateHp = Math.max(1, S.gateHp - Math.max(2, Math.round((b.phase2 ? 15 : 10) / (1 + (S.gateLv - 1) * 0.15))));
+          triggerCamShake();
+          spawnBattleFloat(b.x, b.phase2 ? "🔥 狂暴咆哮！" : "👹 喪屍咆哮！", "skill");
         }
       }
 
-      const myStop = stopLine + (i % 3) * 3.5;
-      const spdMult = b.variant === "runner" ? 2.1 : 1.0;
+      // v1.25 #4/#9 依變異決定停步位置：攻城車站遠處、噴射站中遠、飛撲可突入後排
+      const myStop = b.variant === "siege" ? (76 + (b.id % 10))
+                   : b.variant === "spitter" ? Math.min(86, stopLine + 18 + (i % 3) * 2)
+                   : b.variant === "leaper" ? Math.max(18, stopLine - 16)
+                   : (stopLine + (i % 3) * 3.5);
+      const spdMult = b.variant === "runner" ? 2.1 : b.variant === "leaper" ? 1.85 : b.variant === "siege" ? 0.65 : 1.0;
       if (b.x > myStop) { b.x -= (10 + Math.min(8, S.bbWave * 0.3)) * spdMult * dt; if (b.x < myStop) b.x = myStop; }
       else {
         b.atkTimer -= dt;
         if (b.atkTimer <= 0) {
-          b.atkTimer = 1.2;
+          b.atkTimer = b.variant === "siege" ? 2.6 : b.variant === "spitter" ? 1.65 : 1.15;
           if (S.shieldLeft <= 0) {
-            if (frontHero) {
-              const cands = activeHeroes.filter(h => (frontHero.bx - (h.bx || 0)) <= 6);
-              const th = cands[Math.floor(Math.random() * cands.length)] || frontHero;
-              th.hp = Math.max(1, th.hp - Math.max(2, b.atk - Math.floor(heroDef(th) * 0.55)));
-              // #3/#4 BB 王／領主傳染喪屍病毒（每秒扣最大血 1%/層，最高 5 層；護盾與免疫可擋！）
-              if (b.boss && (th.virusImmune || 0) <= 0) {
+            // v1.25 #9 攻城投石 BB：無視前排直接轟擊百貨城門！
+            if (b.variant === "siege") {
+              const gateDmg = Math.max(2, Math.round((7 + S.bbWave * 0.45) / (1 + ((S.gateLv || 1) - 1) * 0.18)));
+              S.gateHp = Math.max(0, S.gateHp - gateDmg);
+              pushFx({ kind: "proj", sx: b.x / 100, sy: 0.45, tx: 0.06, ty: 0.55, col: "#f59e0b", life: 0.35, maxLife: 0.35, w: 5, glow: true });
+              spawnBattleFloat(10, `🪨城門-${gateDmg}`, "dmg");
+              if (S.gateHp <= 0) { S.bbWave = Math.max(1, S.bbWave - 1); S.waveKills = 0; S.waveSpawned = 0; S.gateHp = getMaxGateHp(); bbs = []; break; }
+            } else if (frontHero) {
+              // v1.25 #4 劇毒噴射專打法師/弓手；暗影飛撲專切牧師/後排！
+              let th = null;
+              if (b.variant === "spitter") {
+                const ranged = activeHeroes.filter(h => h.classId === "mage" || h.classId === "archer");
+                th = ranged.length ? ranged[Math.floor(Math.random() * ranged.length)] : frontHero;
+              } else if (b.variant === "leaper") {
+                const supports = activeHeroes.filter(h => h.classId === "cleric" || h.classId === "mage" || h.classId === "archer");
+                th = supports.length ? supports[Math.floor(Math.random() * supports.length)] : frontHero;
+              } else {
+                const cands = activeHeroes.filter(h => (frontHero.bx - (h.bx || 0)) <= 6);
+                th = cands[Math.floor(Math.random() * cands.length)] || frontHero;
+              }
+              // v1.25 #6 圍攻撕裂：前排被大量 BB 圍攻時，每多 4 隻疊 1 層撕裂（每層降防 5%，最多降 50%）
+              if (b.variant !== "spitter" && b.variant !== "leaper") {
+                const engaged = bbs.filter(o => o.x <= stopLine + 12).length;
+                const shredStacks = Math.min(10, Math.floor(engaged / 4));
+                if (shredStacks > (th.shred || 0)) th.shred = shredStacks;
+                if (shredStacks > 0) th.shredTimer = 5;
+              }
+              const effDef = Math.floor(heroDef(th) * (1 - (th.shred || 0) * 0.05) * 0.55);
+              const dealt = Math.max(2, b.atk - effDef);
+              th.hp = Math.max(1, th.hp - dealt);
+              if (b.variant === "spitter") pushFx({ kind: "proj", sx: b.x / 100, sy: 0.5, tx: (th.bx || 24) / 100, ty: 0.55, col: "#84cc16", life: 0.28, maxLife: 0.28, w: 3.5, glow: true });
+              if (b.variant === "leaper") spawnBattleFloat(th.bx || 20, "🦇切後排!", "dmg");
+              // v1.25 #7 嗜血紀元：BB 咬人回血 6% 最大血量
+              if (waveEra.vamp && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + Math.round(b.maxHp * 0.06));
+              // #3/#4/#7 BB 王／領主、劇毒噴射手、或劇毒紀元菁英傳染喪屍病毒！
+              const canInfect = b.boss || (b.variant === "spitter" && Math.random() < 0.35) || (waveEra.toxic && b.variant !== "norm" && Math.random() < 0.25);
+              if (canInfect && (th.virusImmune || 0) <= 0) {
                 const alchFl = S.floors.find(f => f.typeId === "alchemy");
                 const durMult = alchFl ? (1 - alchFl.stars * 0.10) : 1.0;
                 th.virus = Math.min(5, (th.virus || 0) + 1);
@@ -3032,9 +3176,17 @@
           }
         }
         if (bbs.length > 0) {
-          const target = bbs.reduce((a, b) => (a.x < b.x ? a : b));
-          const dmg = Math.max(1, heroAtk(h));
-          target.hp -= dmg;
+          // v1.25 #9 弓手與刺客優先點殺「攻城投石 BB」保護城門！
+          let target = null;
+          if (h.classId === "archer" || h.classId === "assassin") {
+            target = bbs.find(b => b.variant === "siege") || bbs.find(b => b.variant === "spitter");
+          }
+          if (!target) target = bbs.reduce((a, b) => (a.x < b.x ? a : b));
+          const critRate = (h.classId === "assassin" || h.classId === "archer") ? 0.30 : 0.15;
+          const isCrit = Math.random() < critRate;
+          const rawDmg = Math.max(1, Math.round(heroAtk(h) * (isCrit ? 1.6 : 1)));
+          const pierce = (h.classId === "assassin" ? 0.40 : 0) + (isCrit ? 0.35 : 0);
+          const dmg = applyDamageToBB(target, rawDmg, { pierce: Math.min(0.85, pierce) });
           recordSectDmg(h.classId, dmg);
           spawnAttackFx(h, target.x, target.laneY);
           // #1/#2 法師普攻掛上「魔蝕」（普通法師最高 3 層，每秒扣 BB 1% 最大血！）
@@ -3043,7 +3195,7 @@
             target.corrode = Math.min(cap, Math.max(target.corrode || 0, (target.corrode || 0) + 1));
             target.corrodeTimer = 8;
           }
-          spawnBattleFloat(target.x, "-" + fmtNum(dmg), "dmg");
+          spawnBattleFloat(target.x, (isCrit ? "💥-" : "-") + fmtNum(dmg), isCrit ? "skill" : "dmg");
           if (target.hp <= 0) handleBBDeath(target, h, activeHeroes);
         }
       }
@@ -3115,7 +3267,7 @@
                 }
               }
               if ((h.virus || 0) > 0) {
-                h.virus = 0; h.virusTimer = 0;
+                h.virus = 0; h.virusTimer = 0; h.shred = 0; h.shredTimer = 0;
                 sale = Math.round(sale * 2.0);
                 cls = "vip"; prefix = "💊解毒×2 +";
                 spawnFloatText(fl.floorNum, "💊 注射解毒血清！", "gear");
@@ -3317,13 +3469,15 @@
         const baseBot = Math.min(54, d.laneY + (k === 0 ? 0 : jitterY - 6));
         const bottom = sleepMode ? Math.round(baseBot * 3.1 + 10) : baseBot;
         const sleepy = (h.stamina ?? 100) < 35 ? "💤" : "";
-        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${(h.virus||0) > 0 ? "☣️" : ""}${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
+        bHtml += `<div class="unit hero" style="left:${left}%;bottom:${bottom}px;z-index:${60-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${d.icon}</div><div class="unit-name">${(h.virus||0) > 0 ? "☣️" : ""}${(h.shred||0) >= 4 ? "🩸" : ""}${isSectLeader(h) ? "👑" : ""}${sleepy}${h.apprenticeUid ? "🎓" : h.mentorUid ? "🌱" : ""}${d.name}${h.lv}</div></div>`;
       });
       const bossBbs = bbs.filter(b => b.boss);
       const normBbs = bbs.filter(b => !b.boss).slice(0, 34);
       [...normBbs, ...bossBbs].forEach((b, idx) => {
         const pct = Math.max(0, Math.min(100, Math.round(b.hp / b.maxHp * 100))), rawBot = Number.isFinite(b.laneY) ? b.laneY : (8 + (idx % 3) * 13), bottom = sleepMode ? Math.round(rawBot * 3.2 + 12) : rawBot;
-        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i></div><div class="unit-sprite">${b.boss ? "👹" : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : "🧟"}</div><div class="unit-name">${(b.corrode||0) > 0 ? "🟣" : ""}${b.raidBoss ? "BB領主" : b.boss ? "BB王" : ""}</div></div>`;
+        const shPct = (b.shield > 0 && b.maxHp > 0) ? Math.min(100, Math.round(b.shield / b.maxHp * 100)) : 0;
+        const bbIcon = b.boss ? (b.phase2 ? "😈" : "👹") : b.variant === "armor" ? "🛡️" : b.variant === "runner" ? "⚡" : b.variant === "bomber" ? "💥" : b.variant === "shaman" ? "🧙" : b.variant === "spitter" ? "🤮" : b.variant === "leaper" ? "🦇" : b.variant === "siege" ? "🪨" : "🧟";
+        bHtml += `<div class="unit bb ${b.boss ? "boss" : ""} ${b.phase2 ? "phase2" : ""} ${b.variant === "siege" ? "siege" : ""}" style="left:${b.x.toFixed(1)}%;bottom:${bottom}px;z-index:${55-bottom};"><div class="unit-bar"><i style="width:${pct}%"></i>${shPct > 0 ? `<span class="shield-fill" style="width:${shPct}%"></span>` : ""}</div><div class="unit-sprite">${bbIcon}</div><div class="unit-name">${(b.corrode||0) > 0 ? "🟣" : ""}${shPct > 0 ? "🔮" : ""}${b.raidBoss ? (b.phase2 ? "🔥狂暴領主" : "BB領主") : b.boss ? "BB王" : b.variant === "siege" ? "攻城" : ""}</div></div>`;
       });
       if (bbs.length > 34) {
         bHtml += `<div style="position:absolute;right:8px;top:6px;background:rgba(220,38,38,0.88);color:#fff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;z-index:99;">🧟 場上喪屍潮 ×${bbs.length}</div>`;
@@ -3340,7 +3494,8 @@
     $("#hudCraft").textContent = fmtNum(S.craftedStock);
     $("#hudFloors").textContent = `${S.floors.length}/${MAX_FLOORS}F`;
     $("#hudWave").textContent = "Wave " + S.bbWave;
-    $("#siegeWavePill").textContent = `Wave ${S.bbWave} (${S.waveKills}/${BB_PER_WAVE})` + (bossRaidTimer > 0 ? ` ${Math.ceil(bossRaidTimer)}s` : "");
+    const eraNow = getWaveEra(S.bbWave);
+    $("#siegeWavePill").textContent = `Wave ${S.bbWave} · ${eraNow.label} (${S.waveKills}/${BB_PER_WAVE})` + (bossRaidTimer > 0 ? ` ${Math.ceil(bossRaidTimer)}s` : "");
     const maxG = getMaxGateHp();
     const gPct = Math.max(0, Math.min(100, Math.round(S.gateHp / maxG * 100)));
     $("#gateHpFill").style.width = gPct + "%";
@@ -3780,7 +3935,7 @@
       S.skillCds.black = Math.max(8, 25 - cdRed);
       const dmg = Math.round(85 * Math.pow(1.25, S.bbWave - 1) * (1 + (S.staff.black?.lv || 1) * 0.2) * awakenMult);
       const beforeN = bbs.length;
-      bbs.forEach(b => { b.hp -= dmg; b.corrode = Math.max(b.corrode || 0, 3); b.corrodeTimer = 8; spawnBattleFloat(b.x, `🔥-${fmtNum(dmg)}`, "skill"); });
+      bbs.forEach(b => { const dealt = applyDamageToBB(b, dmg, { pierce: 0.5 }); b.corrode = Math.max(b.corrode || 0, 3); b.corrodeTimer = 8; spawnBattleFloat(b.x, `🔥-${fmtNum(dealt)}`, "skill"); });
       bbs = bbs.filter(b => b.hp > 0);
       const killedN = beforeN - bbs.length;
       if (killedN > 0) {
