@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>光明六貓戰記 — Black Cat Shining Force III v1.0</title>
+<title>光明六貓戰記 — Black Cat Shining Force III v1.1</title>
 <style>
   :root {
     --sf-blue-top: #1d408c;
@@ -246,7 +246,7 @@
 <div id="app">
   <header class="top-hud">
     <div class="title-block">
-      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.0</span></div>
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.1</span></div>
       <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
       <span class="gold-pill" id="goldPill">💰 120G</span>
     </div>
@@ -272,7 +272,7 @@
       <div class="u-head">
         <div class="u-port" id="uPort"></div>
         <div>
-          <div class="u-name" id="uName">黑貓 · 劍聖領袖</div>
+          <div class="u-name" id="uName">黑貓 · 暗影大魔導</div>
           <div class="u-sub" id="uSub">LV.1 ｜ 熟練 Lv.1</div>
         </div>
       </div>
@@ -347,7 +347,8 @@
 
 <script>
 (() => {
-  const SAVE_KEY = "black_cat_sf3_v1_0";
+  const SAVE_KEY = "black_cat_sf3_v1_1";
+  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_0"];
   const $ = s => document.querySelector(s);
 
   /* =========================================================
@@ -437,46 +438,53 @@
 
   const CAT_DEFS = [
     {
-      id: "black", name: "黑貓", title: "劍聖領袖", weaponName: "星輝長劍", specialName: "暗影烈風斬",
-      minRange: 1, maxRange: 1, move: 5, baseHp: 38, baseMp: 14, baseAtk: 17, baseDef: 10, baseAgi: 16,
-      growth: { hp: 5, mp: 2, atk: 3, def: 2, agi: 2 },
-      spells: [{ id: "shadowSlash", name: "⚔️ 暗影劍氣", mp: 5, minR: 1, maxR: 2, aoe: 0, power: 1.45, kind: "dmg", col: "#a855f7" }]
+      id: "black", name: "黑貓", title: "暗影大魔導", weaponName: "星輝魔杖", specialName: "暗影流星爆",
+      minRange: 1, maxRange: 2, move: 5, baseHp: 32, baseMp: 34, baseAtk: 17, baseDef: 8, baseAgi: 16,
+      growth: { hp: 4, mp: 6, atk: 3, def: 1, agi: 2 },
+      spells: [
+        { id: "blaze1", name: "🔥 烈焰術 Lv.1 (單體)",     mp: 4,  minR: 1, maxR: 3, aoe: 0, power: 1.45, kind: "dmg", col: "#fb923c" },
+        { id: "blaze2", name: "🔥 烈焰爆裂 Lv.2 (十字5格)",  mp: 7,  minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", col: "#f97316" },
+        { id: "blaze3", name: "🌋 煉獄火海 Lv.3 (大範圍13格)", mp: 11, minR: 1, maxR: 3, aoe: 2, power: 1.45, kind: "dmg", col: "#ef4444" }
+      ]
     },
     {
-      id: "orange", name: "橙貓", title: "聖騎騎士", weaponName: "烈陽長槍", specialName: "烈陽破陣衝鋒",
-      minRange: 1, maxRange: 2, move: 6, baseHp: 42, baseMp: 10, baseAtk: 16, baseDef: 11, baseAgi: 14,
-      growth: { hp: 6, mp: 1, atk: 3, def: 2, agi: 2 },
-      spells: [{ id: "sunCharge", name: "🔥 烈陽突刺", mp: 5, minR: 1, maxR: 2, aoe: 0, power: 1.5, kind: "dmg", col: "#f59e0b" }]
+      id: "orange", name: "橙貓", title: "聖光大祭司", weaponName: "烈陽聖杖", specialName: "烈陽審判光",
+      minRange: 1, maxRange: 2, move: 5, baseHp: 35, baseMp: 32, baseAtk: 13, baseDef: 9, baseAgi: 15,
+      growth: { hp: 4, mp: 5, atk: 2, def: 2, agi: 2 },
+      spells: [
+        { id: "heal1", name: "💚 治癒術 Lv.1 (單體大補)",   mp: 4,  minR: 0, maxR: 3, aoe: 0, power: 28, kind: "heal", col: "#4ade80" },
+        { id: "aura1", name: "🌟 聖光靈氣 Lv.1 (十字5格補)", mp: 8,  minR: 0, maxR: 3, aoe: 1, power: 22, kind: "heal", col: "#fde047" },
+        { id: "aura2", name: "☀️ 聖域大靈氣 Lv.2 (13格群補)", mp: 12, minR: 0, maxR: 3, aoe: 2, power: 26, kind: "heal", col: "#fef08a" }
+      ]
     },
     {
-      id: "grey", name: "灰貓", title: "神射手", weaponName: "蒼穹長弓", specialName: "星塵流星矢",
-      minRange: 2, maxRange: 3, move: 5, baseHp: 30, baseMp: 12, baseAtk: 16, baseDef: 7, baseAgi: 18,
+      id: "grey", name: "灰貓", title: "蒼穹神射手", weaponName: "蒼穹長弓", specialName: "星塵流星矢",
+      minRange: 2, maxRange: 3, move: 5, baseHp: 31, baseMp: 14, baseAtk: 17, baseDef: 8, baseAgi: 18,
       growth: { hp: 4, mp: 2, atk: 3, def: 1, agi: 3 },
-      spells: [{ id: "starRain", name: "🏹 星塵箭雨", mp: 6, minR: 2, maxR: 3, aoe: 1, power: 1.15, kind: "dmg", col: "#38bdf8" }]
+      spells: [{ id: "starRain", name: "🏹 星塵箭雨 (十字5格)", mp: 6, minR: 2, maxR: 3, aoe: 1, power: 1.2, kind: "dmg", col: "#38bdf8" }]
     },
     {
-      id: "white", name: "白貓", title: "聖光祭司", weaponName: "聖潔法杖", specialName: "天罰聖光柱",
-      minRange: 1, maxRange: 2, move: 5, baseHp: 32, baseMp: 24, baseAtk: 11, baseDef: 8, baseAgi: 15,
-      growth: { hp: 4, mp: 4, atk: 2, def: 2, agi: 2 },
+      id: "white", name: "白貓", title: "聖劍騎士", weaponName: "聖光長劍", specialName: "白銀聖光斬",
+      minRange: 1, maxRange: 1, move: 6, baseHp: 44, baseMp: 14, baseAtk: 18, baseDef: 12, baseAgi: 15,
+      growth: { hp: 6, mp: 2, atk: 3, def: 2, agi: 2 },
       spells: [
-        { id: "heal", name: "💚 治癒術", mp: 4, minR: 0, maxR: 3, aoe: 0, power: 24, kind: "heal", col: "#4ade80" },
-        { id: "aura", name: "🌟 聖光靈氣", mp: 9, minR: 0, maxR: 2, aoe: 1, power: 18, kind: "heal", col: "#fde047" }
+        { id: "holySlash", name: "⚔️ 聖劍連斬 (破甲)", mp: 5, minR: 1, maxR: 2, aoe: 0, power: 1.55, kind: "dmg", col: "#93c5fd" }
       ]
     },
     {
-      id: "mech", name: "機械貓", title: "秘法魔導", weaponName: "量子魔杖", specialName: "超載電漿爆",
-      minRange: 1, maxRange: 2, move: 4, baseHp: 28, baseMp: 28, baseAtk: 15, baseDef: 7, baseAgi: 13,
-      growth: { hp: 3, mp: 5, atk: 3, def: 1, agi: 2 },
+      id: "mech", name: "機械貓", title: "機甲雷射砲手", weaponName: "量子脈衝砲", specialName: "超載電漿爆",
+      minRange: 1, maxRange: 2, move: 5, baseHp: 34, baseMp: 20, baseAtk: 16, baseDef: 10, baseAgi: 14,
+      growth: { hp: 4, mp: 3, atk: 3, def: 2, agi: 2 },
       spells: [
-        { id: "blaze", name: "🔥 烈焰爆裂(十字)", mp: 6, minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", col: "#f97316" },
-        { id: "freeze", name: "❄️ 極寒冰柱", mp: 8, minR: 1, maxR: 3, aoe: 0, power: 1.75, kind: "dmg", col: "#38bdf8" }
+        { id: "plasma",  name: "⚡ 電漿貫穿砲 (單體高傷)", mp: 6, minR: 1, maxR: 3, aoe: 0, power: 1.7, kind: "dmg", col: "#38bdf8" },
+        { id: "railAoe", name: "💣 磁軌爆破 (十字5格)",   mp: 8, minR: 1, maxR: 3, aoe: 1, power: 1.3, kind: "dmg", col: "#a855f7" }
       ]
     },
     {
-      id: "iron", name: "IRON", title: "重裝將軍", weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
-      minRange: 1, maxRange: 1, move: 4, baseHp: 52, baseMp: 10, baseAtk: 18, baseDef: 16, baseAgi: 10,
+      id: "iron", name: "IRON", title: "重裝鋼鐵將軍", weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
+      minRange: 1, maxRange: 1, move: 4, baseHp: 54, baseMp: 12, baseAtk: 18, baseDef: 16, baseAgi: 10,
       growth: { hp: 7, mp: 1, atk: 3, def: 3, agi: 1 },
-      spells: [{ id: "quake", name: "🌋 鐵壁震地(周圍)", mp: 5, minR: 0, maxR: 1, aoe: 1, power: 1.25, kind: "dmg", col: "#fb7185" }]
+      spells: [{ id: "quake", name: "🌋 鐵壁震地 (周圍5格)", mp: 5, minR: 0, maxR: 1, aoe: 1, power: 1.3, kind: "dmg", col: "#fb7185" }]
     }
   ];
 
@@ -619,12 +627,34 @@
   }
   function loadSave() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      let raw = localStorage.getItem(SAVE_KEY);
+      let migrated = false;
+      if (!raw) {
+        for (const k of OLD_SAVE_KEYS) {
+          const old = localStorage.getItem(k);
+          if (old) { raw = old; migrated = true; break; }
+        }
+      }
       if (!raw) return defaultSave();
       const d = JSON.parse(raw);
       const base = defaultSave();
       Object.assign(base, d);
-      CAT_DEFS.forEach(c => { base.roster[c.id] = Object.assign(base.roster[c.id], d.roster?.[c.id] || {}); });
+      CAT_DEFS.forEach(c => {
+        const prev = d.roster?.[c.id];
+        if (prev) {
+          if (migrated) {
+            const lvUp = Math.max(0, (prev.lv || 1) - 1);
+            base.roster[c.id] = {
+              lv: prev.lv || 1, exp: prev.exp || 0,
+              weaponLv: prev.weaponLv || 1, masteryXp: prev.masteryXp || 0, masteryLv: prev.masteryLv || 1,
+              hp: c.baseHp + lvUp * c.growth.hp, mp: c.baseMp + lvUp * c.growth.mp,
+              atk: c.baseAtk + lvUp * c.growth.atk, def: c.baseDef + lvUp * c.growth.def, agi: c.baseAgi + lvUp * c.growth.agi
+            };
+          } else {
+            base.roster[c.id] = Object.assign(base.roster[c.id], prev);
+          }
+        }
+      });
       base.bonds = d.bonds || {};
       return base;
     } catch { return defaultSave(); }
@@ -1045,7 +1075,7 @@
       attacker.mp = Math.max(0, attacker.mp - spell.mp);
       const targets = units.filter(u => u.team === attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
       sfxHeal();
-      fxRings.push({ x: tx, y: ty, col: spell.col, t: 0 });
+      fxRings.push({ x: tx, y: ty, col: spell.col, t: 0, scale: 1 + (spell.aoe || 0) * 0.65 });
       targets.forEach(t => {
         const healAmt = Math.round(spell.power + attacker.lv * 3);
         t.hp = Math.min(t.maxHp, t.hp + healAmt);
@@ -1066,7 +1096,7 @@
     if (spell) {
       attacker.mp = Math.max(0, attacker.mp - spell.mp);
       victims = units.filter(u => u.team !== attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
-      fxRings.push({ x: tx, y: ty, col: spell.col, t: 0 });
+      fxRings.push({ x: tx, y: ty, col: spell.col, t: 0, scale: 1 + (spell.aoe || 0) * 0.65 });
     } else {
       const mainT = unitAt(tx, ty);
       if (mainT) victims.push(mainT);
@@ -1332,31 +1362,54 @@
     const enemies = units.filter(e => e.team === "bb" && e.hp > 0);
     if (!enemies.length) { nextTurn(); return; }
 
-    // White Cat heals low HP ally if possible
-    const healSp = u.spells.find(s => s.kind === "heal" && u.mp >= s.mp);
-    if (healSp) {
-      const hurtCat = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.65).sort((a, b) => a.hp - b.hp)[0];
-      if (hurtCat) {
-        for (const k of reach.keys()) {
-          const [mx, my] = k.split(",").map(Number);
-          if (manhattan(mx, my, hurtCat.x, hurtCat.y) <= healSp.maxR) {
-            u.x = mx; u.y = my;
-            setTimeout(() => executeAction(u, hurtCat.x, hurtCat.y, healSp), 240);
-            return;
+    // v1.1 橙貓（補師）智能選擇 Area Heal（聖光靈氣）或單體治癒！
+    const hurtCats = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.72).sort((a, b) => a.hp - b.hp);
+    const healSpells = u.spells.filter(s => s.kind === "heal" && u.mp >= s.mp);
+    if (healSpells.length && hurtCats.length) {
+      const aoeHeals = healSpells.filter(s => s.aoe > 0).sort((a, b) => b.aoe - a.aoe);
+      if (hurtCats.length >= 2 && aoeHeals.length) {
+        let bestH = null, bestCount = 1;
+        for (const sp of aoeHeals) {
+          for (const k of reach.keys()) {
+            const [mx, my] = k.split(",").map(Number);
+            for (const hc of hurtCats) {
+              if (manhattan(mx, my, hc.x, hc.y) > sp.maxR) continue;
+              const cnt = hurtCats.filter(o => manhattan(o.x, o.y, hc.x, hc.y) <= sp.aoe).length;
+              if (cnt > bestCount) { bestCount = cnt; bestH = { mx, my, tx: hc.x, ty: hc.y, sp }; }
+            }
           }
+        }
+        if (bestH) {
+          u.x = bestH.mx; u.y = bestH.my;
+          setTimeout(() => executeAction(u, bestH.tx, bestH.ty, bestH.sp), 240);
+          return;
+        }
+      }
+      const singleHeal = healSpells[0];
+      const hurtCat = hurtCats[0];
+      for (const k of reach.keys()) {
+        const [mx, my] = k.split(",").map(Number);
+        if (manhattan(mx, my, hurtCat.x, hurtCat.y) <= singleHeal.maxR) {
+          u.x = mx; u.y = my;
+          setTimeout(() => executeAction(u, hurtCat.x, hurtCat.y, singleHeal), 240);
+          return;
         }
       }
     }
 
-    const dmgSp = u.spells.find(s => s.kind === "dmg" && u.mp >= s.mp);
+    // v1.1 黑貓（大魔導）智能選擇 Area Fire（烈焰爆裂/煉獄火海）炸最多 BB！
+    const dmgSpells = u.spells.filter(s => s.kind === "dmg" && u.mp >= s.mp);
     let bestMove = { x: u.x, y: u.y }, bestTarget = null, bestSpell = null, bestScore = -1e9;
     for (const k of reach.keys()) {
       const [mx, my] = k.split(",").map(Number);
       for (const e of enemies) {
         const d = manhattan(mx, my, e.x, e.y);
-        if (dmgSp && d >= dmgSp.minR && d <= dmgSp.maxR) {
-          const score = 1250 - e.hp + (e.boss ? 120 : 0);
-          if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = e; bestSpell = dmgSp; }
+        for (const sp of dmgSpells) {
+          if (d >= sp.minR && d <= sp.maxR) {
+            const hitCnt = sp.aoe > 0 ? enemies.filter(o => manhattan(o.x, o.y, e.x, e.y) <= sp.aoe).length : 1;
+            const score = 1220 + hitCnt * 180 + (sp.power * 60) - e.hp + (e.boss ? 120 : 0);
+            if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = e; bestSpell = sp; }
+          }
         }
         if (d >= u.minR && d <= u.maxR) {
           const score = 1100 - e.hp + (e.boss ? 100 : 0) + TERRAIN[stage.map[my][mx]].def;
@@ -1530,8 +1583,16 @@
           ? { fill: `rgba(74,222,128,${pulse})`, stroke: "#86efac" }
           : { fill: `rgba(239,68,68,${pulse})`, stroke: "#fca5a5" };
       }
+      // v1.1 SF3 經典範圍魔法預覽（Area Fire 烈焰紅橘 / Area Heal 聖光翠金）
+      if (phase === "target" && selectedSpell && selectedSpell.aoe > 0 && hoveredTile && targetSet.has(tileKey(hoveredTile.x, hoveredTile.y))) {
+        if (manhattan(c.x, c.y, hoveredTile.x, hoveredTile.y) <= selectedSpell.aoe) {
+          ov = selectedSpell.kind === "heal"
+            ? { fill: "rgba(74,222,128,0.58)", stroke: "#fef08a" }
+            : { fill: "rgba(249,115,22,0.62)", stroke: "#fef08a" };
+        }
+      }
       if (hoveredTile && hoveredTile.x === c.x && hoveredTile.y === c.y) {
-        ov = { fill: "rgba(254,240,138,0.34)", stroke: "#fde047" };
+        ov = { fill: "rgba(254,240,138,0.42)", stroke: "#fde047" };
       }
       drawIsoTile(c.x, c.y, terr, ov);
     }
@@ -1602,7 +1663,7 @@
       const p = gridToIso(f.x, f.y, 14);
       ctx.save();
       ctx.strokeStyle = f.col; ctx.lineWidth = 3.5; ctx.globalAlpha = 1 - f.t;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, tileW * (0.4 + f.t * 1.3), tileH * (0.4 + f.t * 1.3), 0, 0, Math.PI * 2); ctx.stroke();
+      const sc = f.scale || 1; ctx.beginPath(); ctx.ellipse(p.x, p.y, tileW * (0.4 + f.t * 1.3) * sc, tileH * (0.4 + f.t * 1.3) * sc, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
