@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>光明六貓戰記 — Black Cat Shining Force III v1.0</title>
+<style>
+  :root {
+    --sf-blue-top: #1d408c;
+    --sf-blue-mid: #10265c;
+    --sf-blue-bot: #091536;
+    --sf-gold: #f5c542;
+    --sf-gold-soft: #fde68a;
+    --sf-silver: #cbd5e1;
+    --sf-border: #93c5fd;
+    --sf-text: #f8fafc;
+    --sf-muted: #93b4e8;
+    --sf-hp: #22c55e;
+    --sf-mp: #38bdf8;
+    --sf-exp: #facc15;
+    --sf-red: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 15%, #172554 0%, #090d1f 62%, #040610 100%);
+    color: var(--sf-text);
+    font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+
+  /* Classic Shining Force III Beveled Royal Blue RPG Panel */
+  .sf-win {
+    background: linear-gradient(180deg, rgba(29,64,140,0.95) 0%, rgba(16,38,92,0.96) 55%, rgba(9,21,54,0.98) 100%);
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 2px #0f172a,
+      inset 0 0 0 2px rgba(245,197,66,0.55),
+      inset 0 2px 10px rgba(147,197,253,0.28),
+      0 10px 26px rgba(0,0,0,0.62);
+  }
+  .sf-btn {
+    background: linear-gradient(180deg, #2552b0 0%, #132c68 100%);
+    border: 1.5px solid #cbd5e1;
+    color: #fff; font-weight: 800; font-size: 12px;
+    padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 8px rgba(0,0,0,0.4);
+    transition: transform 0.1s ease, filter 0.12s ease;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .sf-btn:hover { filter: brightness(1.12); }
+  .sf-btn:active { transform: scale(0.95); }
+  .sf-btn.gold {
+    background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+    border-color: #fef08a; color: #1e1b4b;
+  }
+  .sf-btn.active {
+    background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+    border-color: #bbf7d0;
+  }
+  .sf-btn:disabled { opacity: 0.42; pointer-events: none; }
+
+  #app {
+    display: flex; flex-direction: column; width: 100%; height: 100%; position: relative;
+  }
+
+  /* TOP BAR: Stage title, Turn Order Timeline, Controls */
+  .top-hud {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 6px 10px; z-index: 20;
+    background: linear-gradient(180deg, rgba(10,20,52,0.96), rgba(9,17,44,0.85));
+    border-bottom: 2px solid rgba(245,197,66,0.45);
+  }
+  .title-block { display: flex; align-items: center; gap: 8px; }
+  .title-badge {
+    font-size: 14px; font-weight: 900; letter-spacing: 0.5px;
+    color: var(--sf-gold-soft); text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  }
+  .stage-pill {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: rgba(245,197,66,0.16); border: 1px solid rgba(245,197,66,0.65); color: #fef08a;
+  }
+  .gold-pill {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: rgba(34,197,94,0.16); border: 1px solid rgba(134,239,172,0.55); color: #bbf7d0;
+  }
+  .ctrl-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+  /* Agility Turn Order Bar */
+  .turn-bar {
+    display: flex; align-items: center; gap: 5px; padding: 4px 10px;
+    background: rgba(7,14,36,0.82); border-bottom: 1px solid rgba(147,197,253,0.28);
+    overflow-x: auto; z-index: 18;
+  }
+  .turn-lbl { font-size: 10px; font-weight: 900; color: var(--sf-gold); white-space: nowrap; margin-right: 2px; }
+  .turn-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 7px;
+    font-size: 11px; font-weight: 800; white-space: nowrap;
+    background: rgba(30,58,138,0.65); border: 1px solid rgba(147,197,253,0.45);
+    transition: transform 0.15s ease;
+  }
+  .turn-chip.enemy { background: rgba(127,29,29,0.7); border-color: rgba(252,165,165,0.55); color: #fecaca; }
+  .turn-chip.current {
+    background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #fef08a;
+    color: #1e1b4b; transform: scale(1.06); box-shadow: 0 0 10px rgba(245,197,66,0.6);
+  }
+  .turn-chip svg { width: 16px; height: 16px; }
+
+  /* MAIN 2.5D ISOMETRIC CANVAS STAGE */
+  .stage-wrap {
+    flex: 1; position: relative; overflow: hidden; min-height: 0;
+  }
+  #isoCanvas {
+    width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none;
+  }
+
+  /* FLOATING TOP-LEFT TERRAIN & UNIT INSPECTOR */
+  .unit-card {
+    position: absolute; left: 10px; top: 10px; width: 230px; max-width: calc(100% - 20px);
+    padding: 8px 10px; z-index: 15; pointer-events: none;
+  }
+  .u-head { display: flex; align-items: center; gap: 8px; }
+  .u-port {
+    width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0;
+    background: radial-gradient(circle, rgba(59,130,246,0.45), rgba(15,23,42,0.9));
+    border: 1.5px solid var(--sf-gold); display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  .u-port svg { width: 38px; height: 38px; }
+  .u-name { font-size: 13px; font-weight: 900; color: #fef08a; line-height: 1.15; }
+  .u-sub { font-size: 10px; color: var(--sf-muted); font-weight: 700; margin-top: 1px; }
+  .bar-row { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 10px; font-weight: 800; }
+  .bar-track { flex: 1; height: 7px; border-radius: 99px; background: rgba(0,0,0,0.55); overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+  .u-stats { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; font-size: 10px; color: #e2e8f0; font-weight: 700; }
+  .u-bond { margin-top: 4px; font-size: 10px; color: #fde68a; font-weight: 800; }
+
+  .terrain-badge {
+    position: absolute; right: 10px; top: 10px; padding: 6px 10px; z-index: 15;
+    font-size: 11px; font-weight: 800; pointer-events: none; text-align: right;
+  }
+  .terrain-badge .t-sub { font-size: 10px; color: var(--sf-muted); font-weight: 700; }
+
+  /* SHINING FORCE III 4-WAY ICON WHEEL MENU */
+  .sf-wheel {
+    position: absolute; right: 14px; bottom: 14px; z-index: 25;
+    padding: 10px; display: none; flex-direction: column; align-items: center; gap: 6px;
+    min-width: 196px;
+  }
+  .sf-wheel.open { display: flex; animation: popIn 0.16s ease-out; }
+  @keyframes popIn { from { transform: scale(0.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .wheel-title { font-size: 11px; font-weight: 900; color: var(--sf-gold-soft); letter-spacing: 0.5px; }
+  .wheel-cross {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%;
+  }
+  .wheel-btn {
+    padding: 9px 10px; border-radius: 9px; border: 1.5px solid #cbd5e1;
+    background: linear-gradient(180deg, #2552b0, #122962); color: #fff;
+    font-weight: 900; font-size: 12px; cursor: pointer; text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 10px rgba(0,0,0,0.4);
+    transition: transform 0.1s;
+  }
+  .wheel-btn:active { transform: scale(0.94); }
+  .wheel-btn.sel {
+    background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fef08a; color: #1e1b4b;
+  }
+  .wheel-btn:disabled { opacity: 0.35; pointer-events: none; }
+  .spell-list { display: none; flex-direction: column; gap: 5px; width: 100%; margin-top: 2px; }
+  .spell-list.open { display: flex; }
+
+  /* DIALOGUE / BATTLE LOG BAR AT BOTTOM LEFT */
+  .msg-bar {
+    position: absolute; left: 10px; bottom: 14px; max-width: calc(100% - 225px); min-width: 210px;
+    padding: 8px 12px; z-index: 20; font-size: 12px; font-weight: 800; line-height: 1.35;
+    color: #f8fafc; pointer-events: none;
+  }
+  .msg-bar .cursor { display: inline-block; color: var(--sf-gold); animation: blink 0.8s infinite; margin-left: 4px; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* DRAMATIC SHINING FORCE III BATTLE CUT-IN STAGE */
+  .cutin-overlay {
+    position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+    background: rgba(3,7,20,0.72); backdrop-filter: blur(4px); padding: 12px;
+  }
+  .cutin-overlay.open { display: flex; }
+  .cutin-box {
+    width: min(640px, 100%); overflow: hidden; position: relative;
+  }
+  .cutin-canvas { width: 100%; height: 270px; display: block; background: #09132e; }
+  .cutin-banner {
+    position: absolute; left: 0; right: 0; top: 14px; text-align: center;
+    font-size: 18px; font-weight: 900; letter-spacing: 1px; color: #fef08a;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.95), 0 0 18px rgba(245,158,66,0.9);
+    opacity: 0; transform: scale(1.25); transition: all 0.22s ease; pointer-events: none;
+  }
+  .cutin-banner.show { opacity: 1; transform: scale(1); }
+  .cutin-footer {
+    padding: 9px 14px; background: linear-gradient(180deg, #132d6b, #091536);
+    border-top: 2px solid rgba(245,197,66,0.65);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 13px; font-weight: 800;
+  }
+  .exp-wrap { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #fde68a; }
+  .exp-track { width: 110px; height: 8px; background: rgba(0,0,0,0.6); border-radius: 99px; overflow: hidden; border: 1px solid rgba(254,240,138,0.6); }
+  .exp-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fef08a); transition: width 0.45s ease; }
+
+  /* HQ CAMP / STAGE SELECT / VICTORY MODAL */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center;
+    background: rgba(3,8,24,0.82); backdrop-filter: blur(5px); padding: 12px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    width: min(760px, 100%); max-height: 90vh; overflow-y: auto; padding: 14px 16px;
+  }
+  .modal-h {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    border-bottom: 1.5px solid rgba(245,197,66,0.5); padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .modal-title { font-size: 17px; font-weight: 900; color: var(--sf-gold-soft); }
+  .camp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; }
+  .cat-camp-card {
+    padding: 9px; border-radius: 9px; background: rgba(9,20,52,0.78);
+    border: 1.5px solid rgba(147,197,253,0.45);
+  }
+  .stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; margin-top: 10px; }
+  .stage-card {
+    padding: 9px; border-radius: 9px; background: rgba(15,32,78,0.85);
+    border: 1.5px solid rgba(245,197,66,0.5); cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .stage-card:hover { transform: translateY(-2px); border-color: #fef08a; }
+  .stage-card.locked { opacity: 0.45; pointer-events: none; }
+
+  @media (max-width: 640px) {
+    .unit-card { width: 185px; padding: 6px 8px; }
+    .u-port { width: 34px; height: 34px; }
+    .u-port svg { width: 30px; height: 30px; }
+    .msg-bar { max-width: calc(100% - 196px); min-width: 140px; font-size: 11px; padding: 6px 8px; }
+    .sf-wheel { min-width: 172px; right: 8px; bottom: 8px; padding: 8px; }
+    .cutin-canvas { height: 220px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top-hud">
+    <div class="title-block">
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.0</span></div>
+      <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
+      <span class="gold-pill" id="goldPill">💰 120G</span>
+    </div>
+    <div class="ctrl-row">
+      <button class="sf-btn" id="btnRotL" title="逆時針旋轉 90°">↺ 旋轉</button>
+      <button class="sf-btn" id="btnRotR" title="順時針旋轉 90°">↻ 旋轉</button>
+      <button class="sf-btn" id="btnAnim" title="切換完整特寫 / 快速戰場演出">🎬 特寫:開</button>
+      <button class="sf-btn" id="btnAuto" title="AI 自動指揮六貓作戰">🤖 自動:關</button>
+      <button class="sf-btn gold" id="btnCamp">🏰 軍團營地</button>
+      <button class="sf-btn" id="btnSfx">🔊</button>
+    </div>
+  </header>
+
+  <div class="turn-bar" id="turnBar">
+    <span class="turn-lbl">⏱️ 敏捷行動順序</span>
+  </div>
+
+  <main class="stage-wrap">
+    <canvas id="isoCanvas"></canvas>
+
+    <!-- Selected / Active Unit Inspector -->
+    <div class="sf-win unit-card" id="unitCard">
+      <div class="u-head">
+        <div class="u-port" id="uPort"></div>
+        <div>
+          <div class="u-name" id="uName">黑貓 · 劍聖領袖</div>
+          <div class="u-sub" id="uSub">LV.1 ｜ 熟練 Lv.1</div>
+        </div>
+      </div>
+      <div class="bar-row"><span>HP</span><div class="bar-track"><div class="bar-fill" id="uHpBar" style="width:100%;background:var(--sf-hp);"></div></div><span id="uHpTxt">34/34</span></div>
+      <div class="bar-row"><span>MP</span><div class="bar-track"><div class="bar-fill" id="uMpBar" style="width:100%;background:var(--sf-mp);"></div></div><span id="uMpTxt">12/12</span></div>
+      <div class="bar-row"><span>EX</span><div class="bar-track"><div class="bar-fill" id="uExpBar" style="width:0%;background:var(--sf-exp);"></div></div><span id="uExpTxt">0/100</span></div>
+      <div class="u-stats" id="uStats"></div>
+      <div class="u-bond" id="uBond"></div>
+    </div>
+
+    <!-- Hovered / Active Terrain Info -->
+    <div class="sf-win terrain-badge" id="terrainBadge">
+      <div id="tName">🌿 草原地格</div>
+      <div class="t-sub" id="tDesc">防禦 +0% ｜ 移動消耗 1</div>
+    </div>
+
+    <!-- Bottom Left Dialogue / Hint Window -->
+    <div class="sf-win msg-bar" id="msgBar">
+      <span id="msgText">輪到黑貓行動！點擊藍色地格移動，或直接點擊黑貓原地作戰。</span><span class="cursor">▼</span>
+    </div>
+
+    <!-- Bottom Right SF3 4-Way Icon Wheel -->
+    <div class="sf-win sf-wheel" id="sfWheel">
+      <div class="wheel-title" id="wheelTitle">⚔️ 行動指令輪盤</div>
+      <div class="wheel-cross">
+        <button class="wheel-btn" id="cmdAttack">⚔️ 攻擊</button>
+        <button class="wheel-btn" id="cmdMagic">✨ 魔法</button>
+        <button class="wheel-btn" id="cmdItem">🧪 藥草</button>
+        <button class="wheel-btn" id="cmdWait">🛡️ 待機</button>
+      </div>
+      <div class="spell-list" id="spellList"></div>
+      <button class="sf-btn" id="cmdUndo" style="width:100%;justify-content:center;">↩️ 撤銷移動</button>
+    </div>
+  </main>
+</div>
+
+<!-- DRAMATIC SF3 BATTLE CUT-IN STAGE -->
+<div class="cutin-overlay" id="cutinOverlay">
+  <div class="sf-win cutin-box">
+    <canvas class="cutin-canvas" id="cutinCanvas" width="640" height="270"></canvas>
+    <div class="cutin-banner" id="cutinBanner">⚡ 武器必殺：暗影烈風斬！</div>
+    <div class="cutin-footer">
+      <div id="cutinText">黑貓發動攻擊！</div>
+      <div class="exp-wrap">
+        <span>EXP</span>
+        <div class="exp-track"><div class="exp-fill" id="cutinExpFill" style="width:0%"></div></div>
+        <span id="cutinExpTxt">+25</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HQ CAMP & STAGE SELECT MODAL -->
+<div class="modal-bg" id="campModal">
+  <div class="sf-win modal-card">
+    <div class="modal-h">
+      <div class="modal-title" id="campTitle">🏰 光明六貓軍團營地（整備與鍛造）</div>
+      <button class="sf-btn" id="btnCloseCamp">✖ 繼續戰鬥</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:12px;">
+      <div id="campSummary">💰 軍資：120G ｜ 🧪 藥草庫存：6 ｜ 友情羈絆會隨並肩作戰自動成長！</div>
+      <div style="display:flex;gap:6px;">
+        <button class="sf-btn gold" id="btnBuyHerb">🧪 購買藥草×3 (45G)</button>
+        <button class="sf-btn" id="btnResetSave" style="background:linear-gradient(180deg,#991b1b,#7f1d1d);">🗑️ 重開存檔</button>
+      </div>
+    </div>
+    <div class="camp-grid" id="campRoster"></div>
+    <div style="margin-top:14px;font-size:13px;font-weight:900;color:#fde68a;">🗺️ 選擇戰役關卡（共 5 章）</div>
+    <div class="stage-grid" id="stageGrid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SAVE_KEY = "black_cat_sf3_v1_0";
+  const $ = s => document.querySelector(s);
+
+  /* =========================================================
+     1. 六貓原版 SVG（與《六貓百貨公司》100% 一致）
+     ========================================================= */
+  function catFigSvg(id) {
+    const MAIN = {
+      black : { body: "#1e1b4b", head: "#0f172a", eye: "#facc15" },
+      orange: { body: "#c2410c", head: "#ea580c", eye: "#ffffff" },
+      grey  : { body: "#475569", head: "#94a3b8", eye: "#ffffff" },
+      white : { body: "#e2e8f0", head: "#f8fafc", eye: "#0f172a" },
+      mech  : { body: "#0ea5e9", head: "#38bdf8", eye: "#fde047" },
+      iron  : { body: "#be123c", head: "#e11d48", eye: "#e0f2fe" }
+    };
+    const C = MAIN[id] || { body: "#475569", head: "#94a3b8", eye: "#ffffff" };
+    const base =
+      '<ellipse cx="0" cy="8" rx="14" ry="16" fill="' + C.body + '"/>' +
+      '<circle cx="0" cy="-8" r="13" fill="' + C.head + '"/>' +
+      '<path d="M-11-16 L-6-28 L-1-19 Z M11-16 L6-28 L1-19 Z" fill="' + C.head + '"/>';
+    let extra = "";
+    if (id === "black") extra =
+      '<path d="M-15-20 L15-20 L2-42 Z" fill="#6d28d9"/><rect x="-14" y="-22" width="28" height="4" fill="#f8fafc"/>' +
+      '<circle cx="2" cy="-42" r="3.2" fill="#f8fafc"/><path d="M16 20 L20-18" stroke="#d97706" stroke-width="3" fill="none"/>' +
+      '<circle cx="20" cy="-20" r="5" fill="#38bdf8"/>';
+    else if (id === "orange") extra =
+      '<path d="M-15-20 L15-20 L2-44 Z" fill="#fde047"/><path d="M16 20 L22-16" stroke="#d97706" stroke-width="3" fill="none"/>' +
+      '<circle cx="22" cy="-18" r="6" fill="#fde047"/>';
+    else if (id === "grey") extra =
+      '<path d="M-14-19 L14-19 L-4-38 Z" fill="#10b981"/><rect x="-14" y="-22" width="28" height="3.5" fill="#f43f5e"/>' +
+      '<rect x="-13" y="-21" width="26" height="3.5" fill="#f8fafc"/><circle cx="-4" cy="-38" r="3" fill="#fff"/>' +
+      '<path d="M-14.1-15.9 A12 12 0 0 1 -14.1 7.9" stroke="#38bdf8" stroke-width="2.5" fill="none"/>';
+    else if (id === "white") extra =
+      '<circle cx="16" cy="4" r="9" fill="#38bdf8" stroke="#f8fafc" stroke-width="2"/>' +
+      '<path d="M-11-19 L11-19 L0-33 Z" fill="#e11d48"/><rect x="-12" y="-21" width="24" height="3" fill="#f8fafc"/>' +
+      '<circle cx="0" cy="-33" r="2.8" fill="#f8fafc"/>';
+    else if (id === "mech") extra = '<rect x="-9" y="-11" width="18" height="6" fill="#0f172a"/>';
+    else if (id === "iron") extra = '<circle cx="0" cy="-7" r="8.5" fill="#fbbf24"/><circle cx="0" cy="6" r="4.2" fill="#38bdf8"/>';
+
+    const eyes = (id === "iron")
+      ? '<rect x="-6" y="-9" width="4" height="2.5" fill="#e0f2fe"/><rect x="2" y="-9" width="4" height="2.5" fill="#e0f2fe"/>'
+      : '<circle cx="-4.5" cy="-8" r="2.2" fill="' + C.eye + '"/><circle cx="4.5" cy="-8" r="2.2" fill="' + C.eye + '"/>';
+    return '<svg viewBox="-30 -50 60 78" xmlns="http://www.w3.org/2000/svg">' + base + extra + eyes + '</svg>';
+  }
+
+  // Pre-render 6 cat SVGs into Image objects for crisp 60fps Canvas drawing
+  const CAT_IMGS = {};
+  ["black", "orange", "grey", "white", "mech", "iron"].forEach(id => {
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(catFigSvg(id));
+    CAT_IMGS[id] = img;
+  });
+
+  /* =========================================================
+     2. WEB AUDIO SYNTH (SF3 Cursor, Slash, Magic, Level Up)
+     ========================================================= */
+  let audioCtx = null, sfxOn = true;
+  function tone(freq, dur = 0.08, type = "triangle", vol = 0.12, delay = 0) {
+    if (!sfxOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch {}
+  }
+  const sfxCursor = () => tone(740, 0.045, "square", 0.06);
+  const sfxConfirm = () => { tone(587, 0.06, "triangle", 0.1); tone(880, 0.09, "triangle", 0.1, 0.05); };
+  const sfxHit = () => { tone(160, 0.12, "sawtooth", 0.16); tone(95, 0.16, "square", 0.12, 0.04); };
+  const sfxSpecial = () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.11, "sawtooth", 0.12, i * 0.05)); };
+  const sfxHeal = () => { [523, 659, 784, 987].forEach((f, i) => tone(f, 0.12, "sine", 0.11, i * 0.06)); };
+  const sfxLevelUp = () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.16, "triangle", 0.14, i * 0.08)); };
+
+  /* =========================================================
+     3. TERRAIN, HERO TEMPLATES, ENEMIES & 5 CAMPAIGN STAGES
+     ========================================================= */
+  const TERRAIN = [
+    { id: 0, name: "🌿 草原", cost: 1, def: 0,  rangedBonus: 0,    top: "#3b8c52", sideL: "#276138", sideR: "#1c4a2a", h: 10, desc: "標準地形 ｜ 移動 1" },
+    { id: 1, name: "🧱 石磚路", cost: 1, def: 5,  rangedBonus: 0,    top: "#7c8ba1", sideL: "#526075", sideR: "#3b4657", h: 12, desc: "防禦 +5% ｜ 移動 1" },
+    { id: 2, name: "⛰️ 高地石台", cost: 1, def: 20, rangedBonus: 0.15, top: "#b48a5a", sideL: "#825d36", sideR: "#5e4123", h: 24, desc: "防禦 +20% · 遠程傷 +15%" },
+    { id: 3, name: "🏰 城牆岩柱", cost: 99, def: 0, rangedBonus: 0,    top: "#475569", sideL: "#334155", sideR: "#1e293b", h: 38, desc: "障礙物（不可通行）" },
+    { id: 4, name: "☠️ 毒沼澤", cost: 2, def: -10, rangedBonus: 0,   top: "#5b3b75", sideL: "#3d2452", sideR: "#281538", h: 6,  desc: "移動 2 ｜ 防-10% · 回合扣6%血" },
+    { id: 5, name: "✨ 聖泉祭壇", cost: 1, def: 15, rangedBonus: 0,    top: "#22a6b3", sideL: "#157a85", sideR: "#0e5961", h: 14, desc: "防禦 +15% · 回合回15%血+4MP" }
+  ];
+
+  const CAT_DEFS = [
+    {
+      id: "black", name: "黑貓", title: "劍聖領袖", weaponName: "星輝長劍", specialName: "暗影烈風斬",
+      minRange: 1, maxRange: 1, move: 5, baseHp: 38, baseMp: 14, baseAtk: 17, baseDef: 10, baseAgi: 16,
+      growth: { hp: 5, mp: 2, atk: 3, def: 2, agi: 2 },
+      spells: [{ id: "shadowSlash", name: "⚔️ 暗影劍氣", mp: 5, minR: 1, maxR: 2, aoe: 0, power: 1.45, kind: "dmg", col: "#a855f7" }]
+    },
+    {
+      id: "orange", name: "橙貓", title: "聖騎騎士", weaponName: "烈陽長槍", specialName: "烈陽破陣衝鋒",
+      minRange: 1, maxRange: 2, move: 6, baseHp: 42, baseMp: 10, baseAtk: 16, baseDef: 11, baseAgi: 14,
+      growth: { hp: 6, mp: 1, atk: 3, def: 2, agi: 2 },
+      spells: [{ id: "sunCharge", name: "🔥 烈陽突刺", mp: 5, minR: 1, maxR: 2, aoe: 0, power: 1.5, kind: "dmg", col: "#f59e0b" }]
+    },
+    {
+      id: "grey", name: "灰貓", title: "神射手", weaponName: "蒼穹長弓", specialName: "星塵流星矢",
+      minRange: 2, maxRange: 3, move: 5, baseHp: 30, baseMp: 12, baseAtk: 16, baseDef: 7, baseAgi: 18,
+      growth: { hp: 4, mp: 2, atk: 3, def: 1, agi: 3 },
+      spells: [{ id: "starRain", name: "🏹 星塵箭雨", mp: 6, minR: 2, maxR: 3, aoe: 1, power: 1.15, kind: "dmg", col: "#38bdf8" }]
+    },
+    {
+      id: "white", name: "白貓", title: "聖光祭司", weaponName: "聖潔法杖", specialName: "天罰聖光柱",
+      minRange: 1, maxRange: 2, move: 5, baseHp: 32, baseMp: 24, baseAtk: 11, baseDef: 8, baseAgi: 15,
+      growth: { hp: 4, mp: 4, atk: 2, def: 2, agi: 2 },
+      spells: [
+        { id: "heal", name: "💚 治癒術", mp: 4, minR: 0, maxR: 3, aoe: 0, power: 24, kind: "heal", col: "#4ade80" },
+        { id: "aura", name: "🌟 聖光靈氣", mp: 9, minR: 0, maxR: 2, aoe: 1, power: 18, kind: "heal", col: "#fde047" }
+      ]
+    },
+    {
+      id: "mech", name: "機械貓", title: "秘法魔導", weaponName: "量子魔杖", specialName: "超載電漿爆",
+      minRange: 1, maxRange: 2, move: 4, baseHp: 28, baseMp: 28, baseAtk: 15, baseDef: 7, baseAgi: 13,
+      growth: { hp: 3, mp: 5, atk: 3, def: 1, agi: 2 },
+      spells: [
+        { id: "blaze", name: "🔥 烈焰爆裂(十字)", mp: 6, minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", col: "#f97316" },
+        { id: "freeze", name: "❄️ 極寒冰柱", mp: 8, minR: 1, maxR: 3, aoe: 0, power: 1.75, kind: "dmg", col: "#38bdf8" }
+      ]
+    },
+    {
+      id: "iron", name: "IRON", title: "重裝將軍", weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
+      minRange: 1, maxRange: 1, move: 4, baseHp: 52, baseMp: 10, baseAtk: 18, baseDef: 16, baseAgi: 10,
+      growth: { hp: 7, mp: 1, atk: 3, def: 3, agi: 1 },
+      spells: [{ id: "quake", name: "🌋 鐵壁震地(周圍)", mp: 5, minR: 0, maxR: 1, aoe: 1, power: 1.25, kind: "dmg", col: "#fb7185" }]
+    }
+  ];
+
+  const BB_TYPES = {
+    grunt  : { name: "BB 喪屍兵",   icon: "🧟", hp: 28, atk: 13, def: 6,  agi: 11, move: 4, minR: 1, maxR: 1, exp: 34, gold: 22 },
+    runner : { name: "疾跑 BB",     icon: "⚡", hp: 24, atk: 14, def: 5,  agi: 17, move: 6, minR: 1, maxR: 1, exp: 38, gold: 26 },
+    armor  : { name: "裝甲重衛 BB", icon: "🛡️", hp: 46, atk: 15, def: 13, agi: 8,  move: 3, minR: 1, maxR: 1, exp: 48, gold: 34 },
+    spitter: { name: "劇毒噴射 BB", icon: "🤮", hp: 26, atk: 15, def: 5,  agi: 13, move: 4, minR: 2, maxR: 3, exp: 42, gold: 30 },
+    shaman : { name: "屍王薩滿",    icon: "🧙", hp: 32, atk: 14, def: 7,  agi: 12, move: 4, minR: 1, maxR: 2, exp: 50, gold: 38, healer: true },
+    cleave : { name: "裂地巨屍",    icon: "🌋", hp: 44, atk: 18, def: 9,  agi: 9,  move: 4, minR: 1, maxR: 1, exp: 56, gold: 44, cleave: true },
+    pusher : { name: "蠻牛衝鋒 BB", icon: "🦏", hp: 42, atk: 17, def: 10, agi: 12, move: 5, minR: 1, maxR: 1, exp: 54, gold: 42, pusher: true },
+    boss   : { name: "BB 魔皇領主", icon: "👹", hp: 115, atk: 24, def: 14, agi: 14, move: 4, minR: 1, maxR: 2, exp: 100, gold: 160, boss: true, cleave: true }
+  };
+
+  // 5 Handcrafted 12x10 Maps
+  const STAGES = [
+    {
+      id: 1, name: "第1章 · 城門外草原", sub: "擊退進逼城門的 BB 先鋒隊", scale: 1.0, rewardGold: 80,
+      map: [
+        [0,0,0,1,1,0,0,2,2,0,0,0],
+        [0,0,1,1,0,0,0,2,0,0,3,0],
+        [0,1,1,0,0,5,0,0,0,0,0,0],
+        [0,1,0,0,0,0,0,0,4,4,0,0],
+        [1,1,0,2,2,0,0,0,0,0,0,0],
+        [1,0,0,2,0,0,3,0,0,1,1,0],
+        [0,0,0,0,0,0,0,0,1,1,0,0],
+        [0,0,4,0,0,5,0,1,1,0,0,0],
+        [0,0,0,0,0,0,1,1,0,0,2,0],
+        [0,0,0,0,0,1,1,0,0,2,2,0]
+      ],
+      spawns: [[1,7],[2,8],[0,8],[1,9],[2,9],[3,8]],
+      enemies: [
+        { type: "grunt", x: 7, y: 1 }, { type: "grunt", x: 8, y: 2 },
+        { type: "runner", x: 9, y: 4 }, { type: "grunt", x: 6, y: 3 },
+        { type: "armor", x: 9, y: 1 }
+      ]
+    },
+    {
+      id: 2, name: "第2章 · 古石橋攻防戰", sub: "搶佔高地與橋頭，提防劇毒噴射手", scale: 1.25, rewardGold: 130,
+      map: [
+        [4,4,4,4,4,1,1,4,4,4,4,4],
+        [4,2,2,0,0,1,1,0,0,2,2,4],
+        [0,2,0,0,3,1,1,3,0,0,2,0],
+        [0,0,0,5,0,1,1,0,0,0,0,0],
+        [0,0,3,0,0,1,1,0,0,3,0,0],
+        [0,0,0,0,0,1,1,0,5,0,0,0],
+        [0,2,0,0,3,1,1,3,0,0,2,0],
+        [4,2,2,0,0,1,1,0,0,2,2,4],
+        [4,4,0,0,1,1,1,1,0,0,4,4],
+        [4,4,0,0,1,1,1,1,0,0,4,4]
+      ],
+      spawns: [[4,8],[5,8],[6,8],[4,9],[5,9],[6,9]],
+      enemies: [
+        { type: "armor", x: 5, y: 2 }, { type: "armor", x: 6, y: 2 },
+        { type: "spitter", x: 2, y: 1 }, { type: "spitter", x: 9, y: 1 },
+        { type: "runner", x: 5, y: 4 }, { type: "grunt", x: 6, y: 4 }
+      ]
+    },
+    {
+      id: 3, name: "第3章 · 廢棄教堂夜戰", sub: "突破屍王薩滿與蠻牛推前陣線", scale: 1.5, rewardGold: 190,
+      map: [
+        [3,3,1,1,1,5,5,1,1,1,3,3],
+        [3,0,1,2,0,1,1,0,2,1,0,3],
+        [0,0,1,0,0,1,1,0,0,1,0,0],
+        [0,4,1,0,3,1,1,3,0,1,4,0],
+        [0,4,1,0,0,0,0,0,0,1,4,0],
+        [0,0,1,2,0,5,5,0,2,1,0,0],
+        [0,0,1,0,0,1,1,0,0,1,0,0],
+        [3,0,1,0,3,1,1,3,0,1,0,3],
+        [3,0,1,1,1,1,1,1,1,1,0,3],
+        [3,3,0,0,1,1,1,1,0,0,3,3]
+      ],
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies: [
+        { type: "shaman", x: 5, y: 0 }, { type: "shaman", x: 6, y: 0 },
+        { type: "pusher", x: 5, y: 3 }, { type: "pusher", x: 6, y: 3 },
+        { type: "spitter", x: 3, y: 1 }, { type: "spitter", x: 8, y: 1 },
+        { type: "runner", x: 2, y: 4 }
+      ]
+    },
+    {
+      id: 4, name: "第4章 · 黑曜石要塞", sub: "裂地巨屍與重甲衛隊全面壓境", scale: 1.8, rewardGold: 260,
+      map: [
+        [3,2,2,1,1,1,1,1,1,2,2,3],
+        [3,2,0,1,4,4,4,4,1,0,2,3],
+        [0,0,0,1,0,5,5,0,1,0,0,0],
+        [0,3,0,1,0,2,2,0,1,0,3,0],
+        [0,3,0,1,1,1,1,1,1,0,3,0],
+        [0,0,0,4,0,0,0,0,4,0,0,0],
+        [0,2,0,0,0,3,3,0,0,0,2,0],
+        [0,2,2,1,1,1,1,1,1,2,2,0],
+        [0,0,0,1,5,1,1,5,1,0,0,0],
+        [0,0,0,0,1,1,1,1,0,0,0,0]
+      ],
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies: [
+        { type: "cleave", x: 5, y: 0 }, { type: "cleave", x: 6, y: 0 },
+        { type: "armor", x: 3, y: 2 }, { type: "armor", x: 8, y: 2 },
+        { type: "pusher", x: 5, y: 4 }, { type: "shaman", x: 6, y: 2 },
+        { type: "spitter", x: 1, y: 0 }, { type: "spitter", x: 10, y: 0 }
+      ]
+    },
+    {
+      id: 5, name: "最終章 · BB 魔皇王座", sub: "六貓友情合擊！討伐巨型 BB 魔皇領主", scale: 2.1, rewardGold: 500,
+      map: [
+        [3,3,2,2,1,5,5,1,2,2,3,3],
+        [3,2,2,1,1,2,2,1,1,2,2,3],
+        [0,0,1,1,4,1,1,4,1,1,0,0],
+        [0,0,1,0,0,1,1,0,0,1,0,0],
+        [4,0,1,3,0,1,1,0,3,1,0,4],
+        [4,0,1,0,0,5,5,0,0,1,0,4],
+        [0,0,1,2,0,1,1,0,2,1,0,0],
+        [0,0,1,1,1,1,1,1,1,1,0,0],
+        [0,0,0,1,1,1,1,1,1,0,0,0],
+        [0,0,0,0,1,1,1,1,0,0,0,0]
+      ],
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies: [
+        { type: "boss", x: 5, y: 1 },
+        { type: "cleave", x: 3, y: 2 }, { type: "cleave", x: 8, y: 2 },
+        { type: "pusher", x: 5, y: 3 }, { type: "shaman", x: 6, y: 0 },
+        { type: "spitter", x: 2, y: 1 }, { type: "spitter", x: 9, y: 1 },
+        { type: "armor", x: 6, y: 3 }
+      ]
+    }
+  ];
+
+  /* =========================================================
+     4. PERSISTENT CAMPAIGN STATE (AUTO-SAVE)
+     ========================================================= */
+  function defaultSave() {
+    const roster = {};
+    CAT_DEFS.forEach(c => {
+      roster[c.id] = {
+        lv: 1, exp: 0, weaponLv: 1, masteryXp: 0, masteryLv: 1,
+        hp: c.baseHp, mp: c.baseMp, atk: c.baseAtk, def: c.baseDef, agi: c.baseAgi
+      };
+    });
+    return { gold: 120, herbs: 6, unlockedStage: 1, currentStage: 1, roster, bonds: {} };
+  }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultSave();
+      const d = JSON.parse(raw);
+      const base = defaultSave();
+      Object.assign(base, d);
+      CAT_DEFS.forEach(c => { base.roster[c.id] = Object.assign(base.roster[c.id], d.roster?.[c.id] || {}); });
+      base.bonds = d.bonds || {};
+      return base;
+    } catch { return defaultSave(); }
+  }
+  let SAVE = loadSave();
+  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch {} };
+
+  function bondKey(a, b) { return a < b ? `${a}_${b}` : `${b}_${a}`; }
+  function getBondPts(a, b) { return SAVE.bonds[bondKey(a, b)] || 0; }
+  function getBondLevel(pts) { return pts >= 60 ? 3 : pts >= 25 ? 2 : pts >= 8 ? 1 : 0; }
+  function bondLabel(lv) { return ["", "夥伴", "摯友", "靈魂伴侶"][lv] || ""; }
+  function addBond(a, b, pts = 4) {
+    const k = bondKey(a, b);
+    SAVE.bonds[k] = Math.min(100, (SAVE.bonds[k] || 0) + pts);
+  }
+
+  /* =========================================================
+     5. LIVE BATTLE ENGINE STATE
+     ========================================================= */
+  let stage = STAGES[0];
+  let units = [];
+  let turnOrder = [];
+  let activeUnit = null;
+  let phase = "idle"; // move | menu | target | busy | over
+  let camRot = 0; // 0,1,2,3 (90-deg isometric rotations!)
+  let fullAnim = true;
+  let autoBattle = false;
+  let moveTiles = new Map(); // "x,y" -> dist
+  let targetTiles = []; // [{x,y}]
+  let selectedSpell = null;
+  let preMovePos = null;
+  let hoveredTile = null;
+  let animTime = 0;
+  let floats = []; // floating damage/heal texts on isometric canvas
+  let fxRings = []; // quick battlefield spells/slashes
+
+  function tileKey(x, y) { return `${x},${y}`; }
+  function unitAt(x, y) { return units.find(u => u.hp > 0 && u.x === x && u.y === y); }
+  function inBounds(x, y) { return y >= 0 && y < stage.map.length && x >= 0 && x < stage.map[0].length; }
+  function manhattan(x1, y1, x2, y2) { return Math.abs(x1 - x2) + Math.abs(y1 - y2); }
+
+  function getAdjacentBondBonus(u) {
+    if (!u || u.team !== "cat") return { atkPct: 0, defPct: 0, critPct: 0, partners: [] };
+    let atkPct = 0, defPct = 0, critPct = 0;
+    const partners = [];
+    units.filter(o => o.team === "cat" && o.hp > 0 && o.id !== u.id && manhattan(u.x, u.y, o.x, o.y) === 1).forEach(o => {
+      const lv = getBondLevel(getBondPts(u.catId, o.catId));
+      const bonus = lv === 3 ? [0.20, 0.20, 0.18] : lv === 2 ? [0.14, 0.14, 0.10] : lv === 1 ? [0.08, 0.08, 0.05] : [0.04, 0.04, 0.02];
+      atkPct += bonus[0]; defPct += bonus[1]; critPct += bonus[2];
+      partners.push({ unit: o, lv });
+    });
+    return { atkPct: Math.min(0.45, atkPct), defPct: Math.min(0.45, defPct), critPct: Math.min(0.45, critPct), partners };
+  }
+
+  function startStage(stageId) {
+    stage = STAGES.find(s => s.id === stageId) || STAGES[0];
+    SAVE.currentStage = stage.id;
+    persist();
+    units = [];
+    floats = []; fxRings = [];
+    let uid = 1;
+
+    CAT_DEFS.forEach((def, idx) => {
+      const r = SAVE.roster[def.id];
+      const sp = stage.spawns[idx] || [idx % 5, 8];
+      const wBonus = (r.weaponLv - 1) * 4;
+      units.push({
+        uid: uid++, team: "cat", catId: def.id, name: def.name, title: def.title,
+        weaponName: def.weaponName + (r.weaponLv > 1 ? `+${r.weaponLv - 1}` : ""),
+        specialName: def.specialName, spells: def.spells,
+        lv: r.lv, exp: r.exp, masteryLv: r.masteryLv, masteryXp: r.masteryXp,
+        maxHp: r.hp, hp: r.hp, maxMp: r.mp, mp: r.mp,
+        atk: r.atk + wBonus, def: r.def, agi: r.agi,
+        move: def.move, minR: def.minRange, maxR: def.maxRange,
+        x: sp[0], y: sp[1], rx: sp[0], ry: sp[1], guarding: false
+      });
+    });
+
+    stage.enemies.forEach((e, idx) => {
+      const t = BB_TYPES[e.type];
+      const sc = stage.scale;
+      const maxHp = Math.round(t.hp * sc);
+      units.push({
+        uid: uid++, team: "bb", bbType: e.type, icon: t.icon, name: t.name, title: t.boss ? "最終領主" : "BB 軍團",
+        maxHp, hp: maxHp, maxMp: 20, mp: 20,
+        atk: Math.round(t.atk * sc), def: Math.round(t.def * sc), agi: t.agi + (idx % 3),
+        move: t.move, minR: t.minR, maxR: t.maxR,
+        expValue: t.exp, goldValue: Math.round(t.gold * sc),
+        healer: !!t.healer, cleave: !!t.cleave, pusher: !!t.pusher, boss: !!t.boss,
+        x: e.x, y: e.y, rx: e.x, ry: e.y, guarding: false
+      });
+    });
+
+    $("#stagePill").textContent = stage.name;
+    $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
+    buildTurnQueue();
+    nextTurn();
+  }
+
+  function buildTurnQueue() {
+    turnOrder = units.filter(u => u.hp > 0).sort((a, b) => (b.agi + Math.random() * 0.6) - (a.agi + Math.random() * 0.6));
+  }
+
+  function renderTurnBar() {
+    const bar = $("#turnBar");
+    let html = '<span class="turn-lbl">⏱️ 敏捷行動順序</span>';
+    const preview = [activeUnit, ...turnOrder].filter(u => u && u.hp > 0).slice(0, 9);
+    preview.forEach((u, idx) => {
+      const cls = `turn-chip ${u.team === "bb" ? "enemy" : ""} ${idx === 0 ? "current" : ""}`;
+      const ico = u.team === "cat" ? catFigSvg(u.catId) : `<span>${u.icon}</span>`;
+      html += `<div class="${cls}">${ico}<span>${u.name}</span></div>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  function setMsg(txt) { $("#msgText").textContent = txt; }
+
+  function updateInspector(u) {
+    if (!u) return;
+    $("#uPort").innerHTML = u.team === "cat" ? catFigSvg(u.catId) : `<span>${u.icon}</span>`;
+    $("#uName").textContent = `${u.name} · ${u.title}`;
+    $("#uSub").textContent = u.team === "cat"
+      ? `LV.${u.lv} ｜ ${u.weaponName} (熟練Lv.${u.masteryLv})`
+      : `${u.boss ? "👹 王級" : "🧟 敵軍"} ｜ 射程 ${u.minR}~${u.maxR}`;
+    $("#uHpBar").style.width = Math.max(0, Math.round(u.hp / u.maxHp * 100)) + "%";
+    $("#uHpTxt").textContent = `${u.hp}/${u.maxHp}`;
+    $("#uMpBar").style.width = Math.max(0, Math.round(u.mp / Math.max(1, u.maxMp) * 100)) + "%";
+    $("#uMpTxt").textContent = `${u.mp}/${u.maxMp}`;
+    $("#uExpBar").style.width = u.team === "cat" ? `${u.exp}%` : "0%";
+    $("#uExpTxt").textContent = u.team === "cat" ? `${u.exp}/100` : "--";
+
+    const bond = getAdjacentBondBonus(u);
+    const atkTxt = bond.atkPct > 0 ? `${u.atk}<span style="color:#fde047;">+${Math.round(u.atk*bond.atkPct)}</span>` : u.atk;
+    const defTxt = bond.defPct > 0 ? `${u.def}<span style="color:#fde047;">+${Math.round(u.def*bond.defPct)}</span>` : u.def;
+    $("#uStats").innerHTML = `<span>⚔️攻 ${atkTxt}</span><span>🛡️防 ${defTxt}</span><span>💨敏 ${u.agi}</span><span>👟移 ${u.move}</span>`;
+    if (bond.partners.length) {
+      $("#uBond").textContent = "💛 友情光環：" + bond.partners.map(p => `${p.unit.name}(${bondLabel(p.lv) || "初遇"})`).join("·");
+    } else {
+      $("#uBond").textContent = u.team === "cat" ? "💡 靠近隊友作戰可觸發 SF3 友情加成" : "";
+    }
+    updateTerrainBadge(u.x, u.y);
+  }
+
+  function updateTerrainBadge(x, y) {
+    if (!inBounds(x, y)) return;
+    const t = TERRAIN[stage.map[y][x]];
+    $("#tName").textContent = t.name;
+    $("#tDesc").textContent = t.desc;
+  }
+
+  function computeMoveTiles(u) {
+    const res = new Map();
+    const q = [{ x: u.x, y: u.y, d: 0 }];
+    res.set(tileKey(u.x, u.y), 0);
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    while (q.length) {
+      q.sort((a, b) => a.d - b.d);
+      const cur = q.shift();
+      for (const [dx, dy] of dirs) {
+        const nx = cur.x + dx, ny = cur.y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const terr = TERRAIN[stage.map[ny][nx]];
+        if (terr.cost >= 99) continue;
+        const occ = unitAt(nx, ny);
+        if (occ && occ.team !== u.team) continue; // Cannot pass through enemies
+        const nd = cur.d + terr.cost;
+        if (nd <= u.move && (!res.has(tileKey(nx, ny)) || nd < res.get(tileKey(nx, ny)))) {
+          res.set(tileKey(nx, ny), nd);
+          q.push({ x: nx, y: ny, d: nd });
+        }
+      }
+    }
+    // Remove tiles occupied by allies (except own starting tile)
+    for (const k of [...res.keys()]) {
+      const [x, y] = k.split(",").map(Number);
+      const occ = unitAt(x, y);
+      if (occ && occ.uid !== u.uid) res.delete(k);
+    }
+    return res;
+  }
+
+  function computeRangeTiles(cx, cy, minR, maxR) {
+    const list = [];
+    for (let y = 0; y < stage.map.length; y++) {
+      for (let x = 0; x < stage.map[0].length; x++) {
+        const d = manhattan(cx, cy, x, y);
+        if (d >= minR && d <= maxR) list.push({ x, y });
+      }
+    }
+    return list;
+  }
+
+  function applyTileTurnEffect(u) {
+    const terr = TERRAIN[stage.map[u.y][u.x]];
+    if (terr.id === 4) {
+      const dmg = Math.max(2, Math.round(u.maxHp * 0.06));
+      u.hp = Math.max(1, u.hp - dmg);
+      spawnFloat(u.x, u.y, `☠️-${dmg}`, "#c084fc");
+    } else if (terr.id === 5) {
+      const heal = Math.max(3, Math.round(u.maxHp * 0.15));
+      u.hp = Math.min(u.maxHp, u.hp + heal);
+      u.mp = Math.min(u.maxMp, u.mp + 4);
+      spawnFloat(u.x, u.y, `✨+${heal}`, "#4ade80");
+    }
+  }
+
+  function checkBattleEnd() {
+    const catsAlive = units.some(u => u.team === "cat" && u.hp > 0);
+    const bbsAlive = units.some(u => u.team === "bb" && u.hp > 0);
+    if (!bbsAlive) {
+      phase = "over";
+      SAVE.gold += stage.rewardGold;
+      if (stage.id >= SAVE.unlockedStage && stage.id < STAGES.length) SAVE.unlockedStage = stage.id + 1;
+      syncCatsToSave();
+      persist();
+      sfxLevelUp();
+      setMsg(`🏆 戰役勝利！獲得軍資 +${stage.rewardGold}G！打開軍團營地強化武器或挑戰下一章！`);
+      setTimeout(() => openCamp(`🏆 ${stage.name} 勝利！（+${stage.rewardGold}G）`), 950);
+      return true;
+    }
+    if (!catsAlive) {
+      phase = "over";
+      syncCatsToSave();
+      persist();
+      setMsg("💀 六貓軍團暫時撤退！於營地重整裝備後再次挑戰！");
+      setTimeout(() => openCamp("💀 戰敗撤退 — 整備再戰"), 950);
+      return true;
+    }
+    return false;
+  }
+
+  function syncCatsToSave() {
+    units.filter(u => u.team === "cat").forEach(u => {
+      const r = SAVE.roster[u.catId];
+      if (!r) return;
+      r.lv = u.lv; r.exp = u.exp; r.masteryLv = u.masteryLv; r.masteryXp = u.masteryXp;
+      r.hp = u.maxHp; r.mp = u.maxMp;
+      const wBonus = (r.weaponLv - 1) * 4;
+      r.atk = u.atk - wBonus; r.def = u.def; r.agi = u.agi;
+    });
+  }
+
+  function nextTurn() {
+    if (checkBattleEnd()) return;
+    hideWheel();
+    selectedSpell = null; targetTiles = [];
+    while (turnOrder.length === 0 || turnOrder[0].hp <= 0) {
+      if (turnOrder.length === 0) buildTurnQueue();
+      else turnOrder.shift();
+    }
+    activeUnit = turnOrder.shift();
+    activeUnit.guarding = false;
+    applyTileTurnEffect(activeUnit);
+    renderTurnBar();
+    updateInspector(activeUnit);
+
+    if (activeUnit.team === "cat") {
+      preMovePos = { x: activeUnit.x, y: activeUnit.y };
+      moveTiles = computeMoveTiles(activeUnit);
+      phase = "move";
+      setMsg(`輪到【${activeUnit.name}】行動！點擊藍格移動（或點自己原地行動）。`);
+      if (autoBattle) setTimeout(() => runCatAI(activeUnit), 320);
+    } else {
+      moveTiles.clear();
+      phase = "busy";
+      setMsg(`敵軍【${activeUnit.name}】正在行動...`);
+      setTimeout(() => runEnemyAI(activeUnit), 420);
+    }
+  }
+
+  /* =========================================================
+     6. SF3 4-WAY COMMAND WHEEL & TARGETING
+     ========================================================= */
+  function openWheel() {
+    phase = "menu";
+    moveTiles.clear();
+    targetTiles = [];
+    selectedSpell = null;
+    $("#wheelTitle").textContent = `⚔️ ${activeUnit.name} 的指令`;
+    const targetsInAtk = computeRangeTiles(activeUnit.x, activeUnit.y, activeUnit.minR, activeUnit.maxR)
+      .some(p => { const o = unitAt(p.x, p.y); return o && o.team === "bb"; });
+    $("#cmdAttack").disabled = !targetsInAtk;
+    $("#cmdMagic").disabled = !activeUnit.spells.some(sp => activeUnit.mp >= sp.mp);
+    $("#cmdItem").disabled = SAVE.herbs <= 0 || activeUnit.hp >= activeUnit.maxHp;
+    $("#cmdItem").textContent = `🧪 藥草(${SAVE.herbs})`;
+    $("#spellList").classList.remove("open");
+    $("#sfWheel").classList.add("open");
+    setMsg(`請選擇【${activeUnit.name}】的行動指令！`);
+  }
+  function hideWheel() { $("#sfWheel").classList.remove("open"); $("#spellList").classList.remove("open"); }
+
+  $("#cmdAttack").onclick = () => {
+    sfxCursor();
+    selectedSpell = null;
+    targetTiles = computeRangeTiles(activeUnit.x, activeUnit.y, activeUnit.minR, activeUnit.maxR);
+    phase = "target";
+    hideWheel();
+    setMsg(`請點擊紅格內的 BB 發動【${activeUnit.weaponName}】攻擊！（點空白處取消）`);
+  };
+
+  $("#cmdMagic").onclick = () => {
+    sfxCursor();
+    const list = $("#spellList");
+    list.innerHTML = "";
+    activeUnit.spells.forEach(sp => {
+      const b = document.createElement("button");
+      b.className = "sf-btn";
+      b.style.justifyContent = "space-between";
+      b.disabled = activeUnit.mp < sp.mp;
+      b.innerHTML = `<span>${sp.name}</span><span style="color:#7dd3fc;">${sp.mp}MP</span>`;
+      b.onclick = () => {
+        sfxConfirm();
+        selectedSpell = sp;
+        targetTiles = computeRangeTiles(activeUnit.x, activeUnit.y, sp.minR, sp.maxR);
+        phase = "target";
+        hideWheel();
+        setMsg(`請點擊目標格施放【${sp.name}】！`);
+      };
+      list.appendChild(b);
+    });
+    list.classList.toggle("open");
+  };
+
+  $("#cmdItem").onclick = () => {
+    if (SAVE.herbs <= 0) return;
+    SAVE.herbs--;
+    const heal = Math.round(activeUnit.maxHp * 0.55);
+    activeUnit.hp = Math.min(activeUnit.maxHp, activeUnit.hp + heal);
+    sfxHeal();
+    spawnFloat(activeUnit.x, activeUnit.y, `🧪+${heal}`, "#4ade80");
+    persist();
+    hideWheel();
+    phase = "busy";
+    setTimeout(nextTurn, 420);
+  };
+
+  $("#cmdWait").onclick = () => {
+    sfxConfirm();
+    activeUnit.guarding = true;
+    spawnFloat(activeUnit.x, activeUnit.y, "🛡️ 防禦", "#93c5fd");
+    hideWheel();
+    phase = "busy";
+    setTimeout(nextTurn, 320);
+  };
+
+  $("#cmdUndo").onclick = () => {
+    sfxCursor();
+    if (preMovePos) { activeUnit.x = preMovePos.x; activeUnit.y = preMovePos.y; }
+    hideWheel();
+    moveTiles = computeMoveTiles(activeUnit);
+    phase = "move";
+    updateInspector(activeUnit);
+    setMsg(`已撤銷移動！請重新選擇【${activeUnit.name}】的移動位置。`);
+  };
+
+  /* =========================================================
+     7. COMBAT RESOLUTION + DRAMATIC SF3 CUT-IN ANIMATION
+     ========================================================= */
+  function calcDamage(attacker, defender, mult = 1.0, isMagic = false) {
+    const bondA = getAdjacentBondBonus(attacker);
+    const bondD = getAdjacentBondBonus(defender);
+    const terrA = TERRAIN[stage.map[attacker.y][attacker.x]];
+    const terrD = TERRAIN[stage.map[defender.y][defender.x]];
+    const rangedHigh = (attacker.maxR >= 2 && terrA.rangedBonus > 0) ? (1 + terrA.rangedBonus) : 1.0;
+
+    let atk = attacker.atk * (1 + bondA.atkPct) * mult * rangedHigh;
+    let def = defender.def * (1 + bondD.defPct) * (1 + terrD.def / 100) * (defender.guarding ? 1.25 : 1.0);
+    if (isMagic) def *= 0.45;
+
+    // Weapon Mastery Special trigger for Cats!
+    let isSpecial = false;
+    if (attacker.team === "cat" && !isMagic) {
+      const specChance = 0.14 + (attacker.masteryLv - 1) * 0.10 + bondA.critPct;
+      if (Math.random() < specChance) {
+        isSpecial = true;
+        atk *= 1.62;
+        def *= 0.55;
+      }
+    }
+    const raw = Math.max(3, Math.round((atk - def * 0.62) * (0.93 + Math.random() * 0.14)));
+    return { dmg: raw, isSpecial };
+  }
+
+  function grantExpAndMastery(cat, expGain, didWeaponAttack) {
+    if (!cat || cat.team !== "cat") return { leveled: false, startExp: 0, endExp: 0 };
+    const startExp = cat.exp;
+    cat.exp += expGain;
+    let leveled = false;
+    if (didWeaponAttack) {
+      cat.masteryXp += 18;
+      if (cat.masteryLv < 3 && cat.masteryXp >= cat.masteryLv * 50) {
+        cat.masteryXp = 0; cat.masteryLv++;
+        spawnFloat(cat.x, cat.y, `⚔️熟練Lv.${cat.masteryLv}!`, "#fde047");
+      }
+    }
+    // Build Friendship with adjacent cats!
+    units.filter(o => o.team === "cat" && o.hp > 0 && o.uid !== cat.uid && manhattan(cat.x, cat.y, o.x, o.y) === 1)
+      .forEach(o => addBond(cat.catId, o.catId, 5));
+
+    while (cat.exp >= 100) {
+      cat.exp -= 100; cat.lv++; leveled = true;
+      const g = CAT_DEFS.find(c => c.id === cat.catId).growth;
+      cat.maxHp += g.hp; cat.hp = Math.min(cat.maxHp, cat.hp + g.hp);
+      cat.maxMp += g.mp; cat.mp = Math.min(cat.maxMp, cat.mp + g.mp);
+      cat.atk += g.atk; cat.def += g.def; cat.agi += g.agi;
+    }
+    syncCatsToSave();
+    persist();
+    return { leveled, startExp, endExp: cat.exp };
+  }
+
+  async function executeAction(attacker, tx, ty, spell) {
+    phase = "busy";
+    hideWheel();
+    targetTiles = [];
+
+    if (spell && spell.kind === "heal") {
+      attacker.mp = Math.max(0, attacker.mp - spell.mp);
+      const targets = units.filter(u => u.team === attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
+      sfxHeal();
+      fxRings.push({ x: tx, y: ty, col: spell.col, t: 0 });
+      targets.forEach(t => {
+        const healAmt = Math.round(spell.power + attacker.lv * 3);
+        t.hp = Math.min(t.maxHp, t.hp + healAmt);
+        spawnFloat(t.x, t.y, `💚+${healAmt}`, "#4ade80");
+        if (attacker.team === "cat" && t.uid !== attacker.uid) addBond(attacker.catId, t.catId, 6);
+      });
+      if (attacker.team === "cat") {
+        const r = grantExpAndMastery(attacker, 22, false);
+        if (r.leveled) { sfxLevelUp(); spawnFloat(attacker.x, attacker.y, `🌟 LV.${attacker.lv}!`, "#fde047"); }
+      }
+      setMsg(`✨ ${attacker.name} 施放了【${spell.name}】！`);
+      setTimeout(nextTurn, 620);
+      return;
+    }
+
+    // Offensive Attack or Spell
+    let victims = [];
+    if (spell) {
+      attacker.mp = Math.max(0, attacker.mp - spell.mp);
+      victims = units.filter(u => u.team !== attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
+      fxRings.push({ x: tx, y: ty, col: spell.col, t: 0 });
+    } else {
+      const mainT = unitAt(tx, ty);
+      if (mainT) victims.push(mainT);
+      // BB Cleave normal attack hits adjacent cats too!
+      if (attacker.cleave && mainT) {
+        units.filter(u => u.team !== attacker.team && u.hp > 0 && u.uid !== mainT.uid && manhattan(u.x, u.y, mainT.x, mainT.y) === 1)
+          .slice(0, 2).forEach(v => victims.push(v));
+      }
+    }
+    if (!victims.length) { nextTurn(); return; }
+
+    const primary = victims[0];
+    const { dmg, isSpecial } = calcDamage(attacker, primary, spell ? spell.power : 1.0, !!spell);
+
+    // Apply primary + AOE damage
+    let totalExp = 0, killedAny = false;
+    victims.forEach((v, idx) => {
+      const d = idx === 0 ? dmg : Math.max(2, Math.round(dmg * 0.78));
+      v.hp = Math.max(0, v.hp - d);
+      spawnFloat(v.x, v.y, `${isSpecial && idx === 0 ? "⚡" : ""}-${d}`, idx === 0 ? "#fde047" : "#fb923c");
+      if (v.hp <= 0) {
+        killedAny = true;
+        if (v.team === "bb") { SAVE.gold += v.goldValue; totalExp += v.expValue; }
+      } else if (v.team === "bb") {
+        totalExp += 16;
+      }
+    });
+
+    // Pusher BB knocks back surviving target 1 tile!
+    if (attacker.pusher && primary.hp > 0) {
+      const dx = Math.sign(primary.x - attacker.x), dy = Math.sign(primary.y - attacker.y);
+      const nx = primary.x + dx, ny = primary.y + dy;
+      if (inBounds(nx, ny) && TERRAIN[stage.map[ny][nx]].cost < 99 && !unitAt(nx, ny)) {
+        primary.x = nx; primary.y = ny;
+        spawnFloat(nx, ny, "🦏 擊退!", "#38bdf8");
+      }
+    }
+
+    // Counterattack check (single-target melee/range match if defender survived)
+    let counterDmg = 0;
+    if (!spell && primary.hp > 0) {
+      const dist = manhattan(attacker.x, attacker.y, primary.x, primary.y);
+      if (dist >= primary.minR && dist <= primary.maxR && Math.random() < 0.35) {
+        counterDmg = Math.max(2, Math.round(calcDamage(primary, attacker, 0.65, false).dmg));
+        attacker.hp = Math.max(0, attacker.hp - counterDmg);
+        spawnFloat(attacker.x, attacker.y, `↩️-${counterDmg}`, "#f87171");
+      }
+    }
+
+    const expRes = attacker.team === "cat" ? grantExpAndMastery(attacker, Math.min(99, Math.max(15, totalExp)), !spell) : null;
+    $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
+
+    if (fullAnim) {
+      await playCutIn(attacker, primary, dmg, isSpecial, spell, counterDmg, expRes, killedAny);
+    } else {
+      if (isSpecial) sfxSpecial(); else sfxHit();
+      if (expRes?.leveled) { sfxLevelUp(); spawnFloat(attacker.x, attacker.y, `🌟 LV.${attacker.lv}!`, "#fde047"); }
+      await new Promise(r => setTimeout(r, 460));
+    }
+    nextTurn();
+  }
+
+  /* =========================================================
+     8. SHINING FORCE III DRAMATIC BATTLE CUT-IN STAGE (CANVAS)
+     ========================================================= */
+  function playCutIn(att, def, dmg, isSpecial, spell, counterDmg, expRes, killed) {
+    return new Promise(resolve => {
+      const ov = $("#cutinOverlay"), cv = $("#cutinCanvas"), ctx = cv.getContext("2d");
+      const banner = $("#cutinBanner"), txt = $("#cutinText");
+      const expFill = $("#cutinExpFill"), expTxt = $("#cutinExpTxt");
+
+      ov.classList.add("open");
+      if (isSpecial) {
+        banner.textContent = `⚡ 武器必殺：${att.specialName}！`;
+        banner.classList.add("show");
+        sfxSpecial();
+      } else if (spell) {
+        banner.textContent = `✨ ${spell.name}！`;
+        banner.classList.add("show");
+        sfxSpecial();
+      } else {
+        banner.classList.remove("show");
+        sfxHit();
+      }
+
+      txt.textContent = `${att.name} 對 ${def.name} 造成 ${dmg} 點傷害${killed ? "（擊破！）" : counterDmg ? ` ｜ ${def.name} 反擊 -${counterDmg}！` : "！"}`;
+      if (expRes) {
+        expFill.style.width = expRes.startExp + "%";
+        expTxt.textContent = expRes.leveled ? "🌟 LEVEL UP!" : `EXP ${expRes.endExp}/100`;
+        setTimeout(() => {
+          expFill.style.width = (expRes.leveled ? 100 : expRes.endExp) + "%";
+          if (expRes.leveled) sfxLevelUp();
+        }, 260);
+      } else {
+        expFill.style.width = "0%"; expTxt.textContent = "敵軍行動";
+      }
+
+      const start = performance.now();
+      const dur = isSpecial ? 1280 : 960;
+      const attIsCat = att.team === "cat";
+
+      function frame(now) {
+        const p = Math.min(1, (now - start) / dur);
+        const W = cv.width, H = cv.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // Saturn-style dramatic sunset/night sky + perspective checkered battle floor
+        const sky = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+        sky.addColorStop(0, isSpecial ? "#3b0764" : "#0b1942");
+        sky.addColorStop(1, isSpecial ? "#7c2d12" : "#1d4ed8");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.62);
+
+        // Speed lines during Weapon Special!
+        if (isSpecial) {
+          ctx.strokeStyle = "rgba(254,240,138,0.28)"; ctx.lineWidth = 2;
+          for (let i = 0; i < 18; i++) {
+            const y = ((i * 23 + now * 0.4) % (H * 0.62));
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+          }
+        }
+
+        // Perspective ground floor
+        const grd = ctx.createLinearGradient(0, H * 0.6, 0, H);
+        grd.addColorStop(0, "#1e3a2f"); grd.addColorStop(1, "#0f1f19");
+        ctx.fillStyle = grd; ctx.fillRect(0, H * 0.6, W, H * 0.4);
+        ctx.strokeStyle = "rgba(147,197,253,0.22)"; ctx.lineWidth = 1.5;
+        for (let i = -6; i <= 6; i++) {
+          ctx.beginPath(); ctx.moveTo(W / 2 + i * 32, H * 0.6); ctx.lineTo(W / 2 + i * 95, H); ctx.stroke();
+        }
+        for (let j = 1; j <= 4; j++) {
+          const y = H * 0.6 + j * j * 6.5;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+
+        // Shake on impact (p around 0.45..0.65)
+        const hitPhase = p > 0.42 && p < 0.65;
+        const shakeX = hitPhase ? (Math.random() - 0.5) * (isSpecial ? 14 : 7) : 0;
+        ctx.save(); ctx.translate(shakeX, 0);
+
+        // Lunge motion
+        const lunge = p < 0.45 ? Math.sin((p / 0.45) * Math.PI * 0.5) * 140 : Math.max(0, 140 * (1 - (p - 0.45) * 2.2));
+        const attX = (attIsCat ? W * 0.72 - lunge : W * 0.28 + lunge);
+        const defX = (attIsCat ? W * 0.28 : W * 0.72);
+        const baseY = H * 0.64;
+
+        // Ground shadows
+        ctx.fillStyle = "rgba(0,0,0,0.48)";
+        ctx.beginPath(); ctx.ellipse(attX, baseY + 40, 42, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(defX, baseY + 40, 42, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Draw Defender (flash white on impact, fade if killed)
+        ctx.save();
+        if (killed && p > 0.58) ctx.globalAlpha = Math.max(0, 1 - (p - 0.58) * 2.5);
+        drawBigActor(ctx, def, defX, baseY, hitPhase);
+        ctx.restore();
+
+        // Draw Attacker
+        drawBigActor(ctx, att, attX, baseY - (p < 0.45 ? Math.sin((p / 0.45) * Math.PI) * 24 : 0), false);
+
+        // Slash / Spell burst FX at impact
+        if (p > 0.36 && p < 0.78) {
+          const fp = (p - 0.36) / 0.42;
+          ctx.save();
+          ctx.strokeStyle = spell ? spell.col : (isSpecial ? "#fde047" : "#38bdf8");
+          ctx.lineWidth = isSpecial ? 8 : 5;
+          ctx.globalAlpha = 1 - fp;
+          ctx.beginPath();
+          ctx.arc(defX, baseY - 10, 20 + fp * (isSpecial ? 95 : 65), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(defX - 45, baseY - 55); ctx.lineTo(defX + 45, baseY + 35);
+          ctx.moveTo(defX + 45, baseY - 55); ctx.lineTo(defX - 45, baseY + 35);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Big Floating Damage Number
+        if (p > 0.44) {
+          ctx.save();
+          ctx.font = `900 ${isSpecial ? 42 : 34}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = isSpecial ? "#fde047" : "#ffffff";
+          ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 6;
+          const dy = baseY - 68 - (p - 0.44) * 32;
+          ctx.strokeText(`-${dmg}`, defX, dy);
+          ctx.fillText(`-${dmg}`, defX, dy);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        if (p < 1) requestAnimationFrame(frame);
+        else {
+          ov.classList.remove("open");
+          banner.classList.remove("show");
+          resolve();
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function drawBigActor(ctx, u, x, y, flash) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (flash) ctx.filter = "brightness(2.4)";
+    if (u.team === "cat") {
+      const img = CAT_IMGS[u.catId];
+      if (img && img.complete) ctx.drawImage(img, -46, -68, 92, 118);
+    } else {
+      ctx.font = u.boss ? "82px sans-serif" : "66px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(u.icon, 0, -10);
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================
+     9. SMART AI (BOTH ENEMY BB AI & AUTO-BATTLE CAT AI)
+     ========================================================= */
+  function runEnemyAI(u) {
+    const reach = computeMoveTiles(u);
+    // Shaman healer checks hurt allies first
+    if (u.healer) {
+      const hurt = units.find(o => o.team === "bb" && o.hp > 0 && o.hp < o.maxHp * 0.7 && manhattan(u.x, u.y, o.x, o.y) <= 3);
+      if (hurt) {
+        hurt.hp = Math.min(hurt.maxHp, hurt.hp + Math.round(hurt.maxHp * 0.30));
+        sfxHeal(); spawnFloat(hurt.x, hurt.y, "🧙回復!", "#c084fc");
+        setMsg(`🧙 ${u.name} 治療了 ${hurt.name}！`);
+        setTimeout(nextTurn, 520);
+        return;
+      }
+    }
+
+    const cats = units.filter(c => c.team === "cat" && c.hp > 0);
+    if (!cats.length) { nextTurn(); return; }
+
+    let bestMove = { x: u.x, y: u.y }, bestTarget = null, bestScore = -1e9;
+    for (const k of reach.keys()) {
+      const [mx, my] = k.split(",").map(Number);
+      for (const c of cats) {
+        const d = manhattan(mx, my, c.x, c.y);
+        if (d >= u.minR && d <= u.maxR) {
+          const score = 1000 - c.hp + (TERRAIN[stage.map[my][mx]].def * 2);
+          if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = c; }
+        } else {
+          const score = -d * 10 + (TERRAIN[stage.map[my][mx]].def);
+          if (!bestTarget && score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; }
+        }
+      }
+    }
+
+    u.x = bestMove.x; u.y = bestMove.y;
+    updateInspector(u);
+    if (bestTarget) {
+      setTimeout(() => executeAction(u, bestTarget.x, bestTarget.y, null), 260);
+    } else {
+      setTimeout(nextTurn, 340);
+    }
+  }
+
+  function runCatAI(u) {
+    const reach = computeMoveTiles(u);
+    const enemies = units.filter(e => e.team === "bb" && e.hp > 0);
+    if (!enemies.length) { nextTurn(); return; }
+
+    // White Cat heals low HP ally if possible
+    const healSp = u.spells.find(s => s.kind === "heal" && u.mp >= s.mp);
+    if (healSp) {
+      const hurtCat = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.65).sort((a, b) => a.hp - b.hp)[0];
+      if (hurtCat) {
+        for (const k of reach.keys()) {
+          const [mx, my] = k.split(",").map(Number);
+          if (manhattan(mx, my, hurtCat.x, hurtCat.y) <= healSp.maxR) {
+            u.x = mx; u.y = my;
+            setTimeout(() => executeAction(u, hurtCat.x, hurtCat.y, healSp), 240);
+            return;
+          }
+        }
+      }
+    }
+
+    const dmgSp = u.spells.find(s => s.kind === "dmg" && u.mp >= s.mp);
+    let bestMove = { x: u.x, y: u.y }, bestTarget = null, bestSpell = null, bestScore = -1e9;
+    for (const k of reach.keys()) {
+      const [mx, my] = k.split(",").map(Number);
+      for (const e of enemies) {
+        const d = manhattan(mx, my, e.x, e.y);
+        if (dmgSp && d >= dmgSp.minR && d <= dmgSp.maxR) {
+          const score = 1250 - e.hp + (e.boss ? 120 : 0);
+          if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = e; bestSpell = dmgSp; }
+        }
+        if (d >= u.minR && d <= u.maxR) {
+          const score = 1100 - e.hp + (e.boss ? 100 : 0) + TERRAIN[stage.map[my][mx]].def;
+          if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; bestTarget = e; bestSpell = null; }
+        } else if (!bestTarget) {
+          const score = -d * 10 + TERRAIN[stage.map[my][mx]].def * 0.4;
+          if (score > bestScore) { bestScore = score; bestMove = { x: mx, y: my }; }
+        }
+      }
+    }
+
+    u.x = bestMove.x; u.y = bestMove.y;
+    updateInspector(u);
+    if (bestTarget) {
+      setTimeout(() => executeAction(u, bestTarget.x, bestTarget.y, bestSpell), 260);
+    } else {
+      u.guarding = true;
+      setTimeout(nextTurn, 300);
+    }
+  }
+
+  /* =========================================================
+     10. 2.5D ISOMETRIC RENDERER + 90-DEGREE ROTATION + PICKING
+     ========================================================= */
+  const canvas = $("#isoCanvas"), ctx = canvas.getContext("2d");
+  let tileW = 64, tileH = 34, originX = 400, originY = 120;
+
+  function rotCoord(gx, gy) {
+    const W = stage.map[0].length - 1, H = stage.map.length - 1;
+    if (camRot === 0) return [gx, gy];
+    if (camRot === 1) return [H - gy, gx];
+    if (camRot === 2) return [W - gx, H - gy];
+    return [gy, W - gx];
+  }
+
+  function gridToIso(gx, gy, elev = 0) {
+    const [rx, ry] = rotCoord(gx, gy);
+    return {
+      x: originX + (rx - ry) * (tileW / 2),
+      y: originY + (rx + ry) * (tileH / 2) - elev
+    };
+  }
+
+  function screenToGrid(sx, sy) {
+    // Pick by testing visible tiles in reverse painter's order (handles 3D elevation accurately!)
+    const cols = stage.map[0].length, rows = stage.map.length;
+    const order = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const [rx, ry] = rotCoord(x, y);
+        order.push({ x, y, depth: rx + ry });
+      }
+    }
+    order.sort((a, b) => b.depth - a.depth);
+    for (const c of order) {
+      const terr = TERRAIN[stage.map[c.y][c.x]];
+      const p = gridToIso(c.x, c.y, terr.h);
+      const dx = Math.abs(sx - p.x) / (tileW / 2);
+      const dy = Math.abs(sy - p.y) / (tileH / 2);
+      if (dx + dy <= 1.05) return { x: c.x, y: c.y };
+    }
+    return null;
+  }
+
+  function spawnFloat(x, y, text, col = "#fde047") {
+    floats.push({ x, y, text, col, life: 1.15, maxLife: 1.15 });
+  }
+
+  function drawIsoTile(x, y, terr, overlay) {
+    const p = gridToIso(x, y, terr.h);
+    const hw = tileW / 2, hh = tileH / 2, h = terr.h;
+
+    // Left 3D extruded face
+    ctx.beginPath();
+    ctx.moveTo(p.x - hw, p.y);
+    ctx.lineTo(p.x, p.y + hh);
+    ctx.lineTo(p.x, p.y + hh + h);
+    ctx.lineTo(p.x - hw, p.y + h);
+    ctx.closePath();
+    ctx.fillStyle = terr.sideL; ctx.fill();
+
+    // Right 3D extruded face
+    ctx.beginPath();
+    ctx.moveTo(p.x + hw, p.y);
+    ctx.lineTo(p.x, p.y + hh);
+    ctx.lineTo(p.x, p.y + hh + h);
+    ctx.lineTo(p.x + hw, p.y + h);
+    ctx.closePath();
+    ctx.fillStyle = terr.sideR; ctx.fill();
+
+    // Top diamond face
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - hh);
+    ctx.lineTo(p.x + hw, p.y);
+    ctx.lineTo(p.x, p.y + hh);
+    ctx.lineTo(p.x - hw, p.y);
+    ctx.closePath();
+    ctx.fillStyle = terr.top; ctx.fill();
+    ctx.strokeStyle = "rgba(15,23,42,0.45)"; ctx.lineWidth = 1; ctx.stroke();
+
+    // Holy Shrine glowing rune
+    if (terr.id === 5) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(186,230,253,${0.45 + 0.35 * Math.sin(animTime * 4)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, hw * 0.45, hh * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Tactical highlight overlay (blue move / red attack / green heal / hover)
+    if (overlay) {
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - hh + 1);
+      ctx.lineTo(p.x + hw - 1, p.y);
+      ctx.lineTo(p.x, p.y + hh - 1);
+      ctx.lineTo(p.x - hw + 1, p.y);
+      ctx.closePath();
+      ctx.fillStyle = overlay.fill; ctx.fill();
+      ctx.strokeStyle = overlay.stroke; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+  }
+
+  function renderFrame(dt) {
+    animTime += dt;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = canvas.clientWidth || 800, H = canvas.clientHeight || 520;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // Responsive isometric board sizing
+    const cols = stage.map[0].length, rows = stage.map.length;
+    const span = cols + rows;
+    tileW = Math.max(36, Math.min(72, (W * 0.92) / (span * 0.52)));
+    tileH = tileW * 0.52;
+    const boardH = (span * tileH) / 2;
+    originX = W / 2;
+    originY = Math.max(66, (H - boardH) / 2 + 28);
+
+    // Smooth unit visual interpolation
+    units.forEach(u => {
+      u.rx += (u.x - u.rx) * Math.min(1, dt * 12);
+      u.ry += (u.y - u.ry) * Math.min(1, dt * 12);
+    });
+
+    // Painter's order sort for tiles + units
+    const drawList = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const [rx, ry] = rotCoord(x, y);
+        drawList.push({ x, y, depth: rx + ry });
+      }
+    }
+    drawList.sort((a, b) => a.depth - b.depth);
+
+    const pulse = 0.34 + 0.16 * Math.sin(animTime * 5);
+    const targetSet = new Set(targetTiles.map(t => tileKey(t.x, t.y)));
+
+    // 1. Draw 2.5D Isometric Tiles
+    for (const c of drawList) {
+      const terr = TERRAIN[stage.map[c.y][c.x]];
+      let ov = null;
+      const k = tileKey(c.x, c.y);
+      if (phase === "move" && moveTiles.has(k)) {
+        ov = { fill: `rgba(56,189,248,${pulse})`, stroke: "#7dd3fc" };
+      } else if (phase === "target" && targetSet.has(k)) {
+        const isHeal = selectedSpell && selectedSpell.kind === "heal";
+        ov = isHeal
+          ? { fill: `rgba(74,222,128,${pulse})`, stroke: "#86efac" }
+          : { fill: `rgba(239,68,68,${pulse})`, stroke: "#fca5a5" };
+      }
+      if (hoveredTile && hoveredTile.x === c.x && hoveredTile.y === c.y) {
+        ov = { fill: "rgba(254,240,138,0.34)", stroke: "#fde047" };
+      }
+      drawIsoTile(c.x, c.y, terr, ov);
+    }
+
+    // 2. Draw Golden Friendship Bond Lines between adjacent Cats!
+    const liveCats = units.filter(u => u.team === "cat" && u.hp > 0);
+    for (let i = 0; i < liveCats.length; i++) {
+      for (let j = i + 1; j < liveCats.length; j++) {
+        const a = liveCats[i], b = liveCats[j];
+        if (manhattan(a.x, a.y, b.x, b.y) === 1) {
+          const pa = gridToIso(a.rx, a.ry, TERRAIN[stage.map[a.y][a.x]].h);
+          const pb = gridToIso(b.rx, b.ry, TERRAIN[stage.map[b.y][b.x]].h);
+          ctx.save();
+          ctx.strokeStyle = `rgba(253,224,71,${0.55 + 0.3 * Math.sin(animTime * 6)})`;
+          ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(pa.x, pa.y - 6); ctx.lineTo(pb.x, pb.y - 6); ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // 3. Draw Units sorted by rotated depth
+    const liveUnits = units.filter(u => u.hp > 0).map(u => {
+      const [rx, ry] = rotCoord(u.rx, u.ry);
+      return { u, depth: rx + ry };
+    }).sort((a, b) => a.depth - b.depth);
+
+    for (const { u } of liveUnits) {
+      const terr = TERRAIN[stage.map[u.y][u.x]];
+      const p = gridToIso(u.rx, u.ry, terr.h);
+      const bob = Math.sin(animTime * 4.5 + u.uid) * 2.5;
+
+      // Active Unit Golden Ring
+      if (activeUnit && activeUnit.uid === u.uid) {
+        ctx.save();
+        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, tileW * 0.34, tileH * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Shadow
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, tileW * 0.25, tileH * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Sprite
+      const sz = tileW * 0.68;
+      if (u.team === "cat") {
+        const img = CAT_IMGS[u.catId];
+        if (img && img.complete) ctx.drawImage(img, p.x - sz * 0.5, p.y - sz * 1.08 + bob, sz, sz * 1.28);
+      } else {
+        ctx.font = `${Math.round(tileW * (u.boss ? 0.64 : 0.48))}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(u.icon, p.x, p.y - tileW * 0.34 + bob);
+      }
+
+      // Crisp HP bar above unit
+      const bw = Math.max(26, tileW * 0.54), bh = 5;
+      const bx = p.x - bw / 2, by = p.y - sz * 1.15;
+      ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = u.team === "cat" ? "#22c55e" : "#ef4444";
+      ctx.fillRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), bh);
+    }
+
+    // 4. Battlefield Spell Rings
+    for (let i = fxRings.length - 1; i >= 0; i--) {
+      const f = fxRings[i]; f.t += dt * 2.2;
+      if (f.t >= 1) { fxRings.splice(i, 1); continue; }
+      const p = gridToIso(f.x, f.y, 14);
+      ctx.save();
+      ctx.strokeStyle = f.col; ctx.lineWidth = 3.5; ctx.globalAlpha = 1 - f.t;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, tileW * (0.4 + f.t * 1.3), tileH * (0.4 + f.t * 1.3), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Floating Damage / Heal Texts
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i]; f.life -= dt;
+      if (f.life <= 0) { floats.splice(i, 1); continue; }
+      const p = gridToIso(f.x, f.y, 26);
+      const lift = (1 - f.life / f.maxLife) * 34;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, f.life * 2);
+      ctx.font = "900 14px sans-serif"; ctx.textAlign = "center";
+      ctx.strokeStyle = "#090d1f"; ctx.lineWidth = 4;
+      ctx.strokeText(f.text, p.x, p.y - 26 - lift);
+      ctx.fillStyle = f.col; ctx.fillText(f.text, p.x, p.y - 26 - lift);
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================
+     11. POINTER / TAP INTERACTION ON ISOMETRIC BOARD
+     ========================================================= */
+  function getCanvasPos(ev) {
+    const r = canvas.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+
+  canvas.addEventListener("pointermove", ev => {
+    const pt = getCanvasPos(ev);
+    const cell = screenToGrid(pt.x, pt.y);
+    hoveredTile = cell;
+    if (cell) {
+      updateTerrainBadge(cell.x, cell.y);
+      const occ = unitAt(cell.x, cell.y);
+      if (occ) updateInspector(occ);
+    }
+  });
+
+  canvas.addEventListener("pointerdown", ev => {
+    if (phase === "busy" || phase === "over") return;
+    const pt = getCanvasPos(ev);
+    const cell = screenToGrid(pt.x, pt.y);
+    if (!cell) return;
+
+    const occ = unitAt(cell.x, cell.y);
+    if (occ) updateInspector(occ);
+
+    if (phase === "move") {
+      if (moveTiles.has(tileKey(cell.x, cell.y))) {
+        sfxConfirm();
+        activeUnit.x = cell.x; activeUnit.y = cell.y;
+        updateInspector(activeUnit);
+        openWheel();
+      } else if (occ) {
+        sfxCursor();
+      }
+    } else if (phase === "target") {
+      const valid = targetTiles.some(t => t.x === cell.x && t.y === cell.y);
+      if (!valid) { openWheel(); return; }
+      const isHeal = selectedSpell && selectedSpell.kind === "heal";
+      if (isHeal) {
+        const hasAlly = units.some(u => u.team === "cat" && u.hp > 0 && manhattan(u.x, u.y, cell.x, cell.y) <= selectedSpell.aoe);
+        if (hasAlly) executeAction(activeUnit, cell.x, cell.y, selectedSpell);
+      } else {
+        const hasEnemy = units.some(u => u.team === "bb" && u.hp > 0 && manhattan(u.x, u.y, cell.x, cell.y) <= (selectedSpell ? selectedSpell.aoe : 0));
+        if (hasEnemy) executeAction(activeUnit, cell.x, cell.y, selectedSpell);
+      }
+    }
+  });
+
+  /* =========================================================
+     12. HQ CAMP (UPGRADE WEAPONS, BONDS, STAGE SELECT)
+     ========================================================= */
+  function openCamp(customTitle) {
+    $("#campTitle").textContent = customTitle || "🏰 光明六貓軍團營地（整備與鍛造）";
+    $("#campSummary").textContent = `💰 軍資：${SAVE.gold}G ｜ 🧪 藥草庫存：${SAVE.herbs} ｜ 並肩作戰自動累積 SF3 友情羈絆！`;
+    $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
+
+    const rosterEl = $("#campRoster");
+    rosterEl.innerHTML = "";
+    CAT_DEFS.forEach(def => {
+      const r = SAVE.roster[def.id];
+      const upCost = 55 + (r.weaponLv - 1) * 45;
+      // Find top friend
+      let bestFriend = null, bestPts = 0;
+      CAT_DEFS.forEach(o => {
+        if (o.id === def.id) return;
+        const pts = getBondPts(def.id, o.id);
+        if (pts > bestPts) { bestPts = pts; bestFriend = o.name; }
+      });
+      const card = document.createElement("div");
+      card.className = "cat-camp-card";
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="u-port" style="width:38px;height:38px;">${catFigSvg(def.id)}</div>
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:900;color:#fef08a;">${def.name} <span style="font-size:10px;color:#93c5fd;">LV.${r.lv} ${def.title}</span></div>
+            <div style="font-size:10px;color:#cbd5e1;">HP ${r.hp} · MP ${r.mp} · 攻 ${r.atk + (r.weaponLv - 1) * 4} · 防 ${r.def} · 敏 ${r.agi}</div>
+            <div style="font-size:10px;color:#fde68a;">⚔️ ${def.weaponName}+${r.weaponLv - 1} (熟練Lv.${r.masteryLv})</div>
+            <div style="font-size:10px;color:#86efac;">${bestFriend ? `💛 最佳羈絆：${bestFriend} (${bondLabel(getBondLevel(bestPts)) || bestPts + "pt"})` : "💛 尚未建立羈絆"}</div>
+          </div>
+        </div>
+        <button class="sf-btn gold" style="width:100%;justify-content:center;margin-top:7px;" ${SAVE.gold < upCost ? "disabled" : ""}>🔨 強化武器 +4攻 (${upCost}G)</button>
+      `;
+      card.querySelector("button").onclick = () => {
+        if (SAVE.gold < upCost) return;
+        SAVE.gold -= upCost; r.weaponLv++;
+        // Also apply live if in battle
+        const live = units.find(u => u.team === "cat" && u.catId === def.id);
+        if (live) { live.atk += 4; live.weaponName = `${def.weaponName}+${r.weaponLv - 1}`; }
+        sfxConfirm(); persist(); openCamp(customTitle);
+      };
+      rosterEl.appendChild(card);
+    });
+
+    const sg = $("#stageGrid");
+    sg.innerHTML = "";
+    STAGES.forEach(st => {
+      const locked = st.id > SAVE.unlockedStage;
+      const div = document.createElement("div");
+      div.className = "stage-card" + (locked ? " locked" : "");
+      div.innerHTML = `
+        <div style="font-size:12px;font-weight:900;color:#fef08a;">${locked ? "🔒 " : "⚔️ "}${st.name}</div>
+        <div style="font-size:10px;color:#cbd5e1;margin-top:3px;">${st.sub}</div>
+        <div style="font-size:10px;color:#86efac;margin-top:4px;font-weight:800;">獎勵：${st.rewardGold}G</div>
+      `;
+      if (!locked) div.onclick = () => { $("#campModal").classList.remove("open"); sfxConfirm(); startStage(st.id); };
+      sg.appendChild(div);
+    });
+    $("#campModal").classList.add("open");
+  }
+
+  /* =========================================================
+     13. TOP CONTROLS & MAIN LOOP
+     ========================================================= */
+  $("#btnRotL").onclick = () => { camRot = (camRot + 3) % 4; sfxCursor(); };
+  $("#btnRotR").onclick = () => { camRot = (camRot + 1) % 4; sfxCursor(); };
+  $("#btnAnim").onclick = () => {
+    fullAnim = !fullAnim;
+    $("#btnAnim").textContent = fullAnim ? "🎬 特寫:開" : "⚡ 特寫:關";
+    sfxCursor();
+  };
+  $("#btnAuto").onclick = () => {
+    autoBattle = !autoBattle;
+    $("#btnAuto").textContent = autoBattle ? "🤖 自動:開" : "🤖 自動:關";
+    $("#btnAuto").classList.toggle("active", autoBattle);
+    sfxCursor();
+    if (autoBattle && phase === "move" && activeUnit?.team === "cat") runCatAI(activeUnit);
+  };
+  $("#btnCamp").onclick = () => { sfxCursor(); openCamp(); };
+  $("#btnCloseCamp").onclick = () => { $("#campModal").classList.remove("open"); if (phase === "over") startStage(Math.min(STAGES.length, SAVE.unlockedStage)); };
+  $("#btnBuyHerb").onclick = () => {
+    if (SAVE.gold < 45) return;
+    SAVE.gold -= 45; SAVE.herbs += 3;
+    sfxConfirm(); persist(); openCamp();
+  };
+  $("#btnResetSave").onclick = () => {
+    if (!confirm("確定重置所有等級、武器與友情紀錄？")) return;
+    localStorage.removeItem(SAVE_KEY);
+    SAVE = defaultSave();
+    $("#campModal").classList.remove("open");
+    startStage(1);
+  };
+  $("#btnSfx").onclick = () => { sfxOn = !sfxOn; $("#btnSfx").textContent = sfxOn ? "🔊" : "🔇"; };
+
+  startStage(SAVE.currentStage || 1);
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    renderFrame(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
