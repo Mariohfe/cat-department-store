@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>光明六貓戰記 — Black Cat Shining Force III v1.3</title>
+<title>光明六貓戰記 — Black Cat Shining Force III v1.4</title>
 <style>
   :root {
     --sf-blue-top: #1d408c;
@@ -246,7 +246,7 @@
 <div id="app">
   <header class="top-hud">
     <div class="title-block">
-      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.3</span></div>
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.4</span></div>
       <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
       <span class="gold-pill" id="goldPill">💰 120G</span>
     </div>
@@ -348,8 +348,8 @@
 
 <script>
 (() => {
-  const SAVE_KEY = "black_cat_sf3_v1_3";
-  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
+  const SAVE_KEY = "black_cat_sf3_v1_4";
+  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_3", "black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
   const $ = s => document.querySelector(s);
 
   /* =========================================================
@@ -1002,41 +1002,32 @@
       SAVE.gold += stage.rewardGold;
       if (stage.id >= SAVE.unlockedStage) SAVE.unlockedStage = stage.id + 1;
       syncCatsToSave();
-      const up = autoBattle ? autoUpgradePartyWeapons() : { upgraded: 0, summary: "" };
+      // v1.4 無論手動或自動模式：過關一律跳過營地商店、自動盡量升武器並即刻進入下一關！
+      const up = autoUpgradePartyWeapons();
       persist();
       $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
       sfxLevelUp();
-      if (autoBattle) {
-        const upTxt = up.upgraded > 0 ? ` ｜ 🔨自動強化武器×${up.upgraded}(${up.summary})` : "";
-        setMsg(`🏆 ${stage.name} 過關 +${stage.rewardGold}G！${upTxt} ｜ ⏭️ 2秒後自動進攻第 ${stage.id + 1} 章！`);
-        clearTimeout(autoAdvanceTimer);
-        autoAdvanceTimer = setTimeout(() => {
-          if (phase === "over") startStage(stage.id + 1);
-        }, 1800);
-      } else {
-        setMsg(`🏆 戰役勝利！獲得軍資 +${stage.rewardGold}G！打開軍團營地強化武器或挑戰下一章！`);
-        setTimeout(() => openCamp(`🏆 ${stage.name} 勝利！（+${stage.rewardGold}G）`), 950);
-      }
+      const upTxt = up.upgraded > 0 ? ` ｜ 🔨自動升武器×${up.upgraded}(${up.summary})` : "";
+      setMsg(`🏆 ${stage.name} 過關 +${stage.rewardGold}G！${upTxt} ｜ ⏭️ 進入第 ${stage.id + 1} 章！`);
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = setTimeout(() => {
+        if (phase === "over") startStage(stage.id + 1);
+      }, 1200);
       return true;
     }
     if (!catsAlive) {
       phase = "over";
       syncCatsToSave();
-      const up = autoBattle ? autoUpgradePartyWeapons() : { upgraded: 0, summary: "" };
+      const up = autoUpgradePartyWeapons();
       persist();
       $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
-      if (autoBattle) {
-        const retryId = Math.max(1, stage.id);
-        const upTxt = up.upgraded > 0 ? `🔨已自動強化武器×${up.upgraded}！` : "";
-        setMsg(`💀 暫時戰敗！${upTxt}保留全部等級與經驗，2秒後自動重整再戰第 ${retryId} 章！`);
-        clearTimeout(autoAdvanceTimer);
-        autoAdvanceTimer = setTimeout(() => {
-          if (phase === "over") startStage(retryId);
-        }, 2000);
-      } else {
-        setMsg("💀 六貓軍團暫時撤退！於營地重整裝備後再次挑戰！");
-        setTimeout(() => openCamp("💀 戰敗撤退 — 整備再戰"), 950);
-      }
+      const retryId = Math.max(1, stage.id);
+      const upTxt = up.upgraded > 0 ? `🔨已自動升武器×${up.upgraded}！` : "";
+      setMsg(`💀 暫時戰敗！${upTxt}保留全部等級經驗，即將自動再戰第 ${retryId} 章！`);
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = setTimeout(() => {
+        if (phase === "over") startStage(retryId);
+      }, 1500);
       return true;
     }
     return false;
