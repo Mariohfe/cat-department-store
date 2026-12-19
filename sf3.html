@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>光明六貓戰記 — Black Cat Shining Force III v1.4</title>
+<title>光明六貓戰記 — Black Cat Shining Force III v1.5</title>
 <style>
   :root {
     --sf-blue-top: #1d408c;
@@ -18,6 +18,7 @@
     --sf-hp: #22c55e;
     --sf-mp: #38bdf8;
     --sf-exp: #facc15;
+    --sf-sp: #f97316;
     --sf-red: #ef4444;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -165,6 +166,14 @@
     background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fef08a; color: #1e1b4b;
   }
   .wheel-btn:disabled { opacity: 0.35; pointer-events: none; }
+  .wheel-btn.ult-ready {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #dc2626 0%, #f59e0b 55%, #facc15 100%);
+    border-color: #fef08a; color: #1e1b4b; font-size: 13px;
+    box-shadow: 0 0 16px rgba(245,158,11,0.85), inset 0 1px 0 rgba(255,255,255,0.65);
+    animation: ultPulse 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes ultPulse { from { transform: scale(1); } to { transform: scale(1.03); } }
   .spell-list { display: none; flex-direction: column; gap: 5px; width: 100%; margin-top: 2px; }
   .spell-list.open { display: flex; }
 
@@ -246,7 +255,7 @@
 <div id="app">
   <header class="top-hud">
     <div class="title-block">
-      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.4</span></div>
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.5</span></div>
       <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
       <span class="gold-pill" id="goldPill">💰 120G</span>
     </div>
@@ -279,6 +288,7 @@
       <div class="bar-row"><span>HP</span><div class="bar-track"><div class="bar-fill" id="uHpBar" style="width:100%;background:var(--sf-hp);"></div></div><span id="uHpTxt">34/34</span></div>
       <div class="bar-row"><span>MP</span><div class="bar-track"><div class="bar-fill" id="uMpBar" style="width:100%;background:var(--sf-mp);"></div></div><span id="uMpTxt">12/12</span></div>
       <div class="bar-row"><span>EX</span><div class="bar-track"><div class="bar-fill" id="uExpBar" style="width:0%;background:var(--sf-exp);"></div></div><span id="uExpTxt">0/100</span></div>
+      <div class="bar-row"><span>🔥</span><div class="bar-track"><div class="bar-fill" id="uSpBar" style="width:0%;background:linear-gradient(90deg,#ea580c,#facc15);"></div></div><span id="uSpTxt">0%</span></div>
       <div class="u-stats" id="uStats"></div>
       <div class="u-bond" id="uBond"></div>
     </div>
@@ -298,9 +308,10 @@
     <div class="sf-win sf-wheel" id="sfWheel">
       <div class="wheel-title" id="wheelTitle">⚔️ 行動指令輪盤</div>
       <div class="wheel-cross">
+        <button class="wheel-btn" id="cmdUlt" style="grid-column:1/-1;" disabled>🔥 必殺技 (0%)</button>
         <button class="wheel-btn" id="cmdAttack">⚔️ 攻擊</button>
         <button class="wheel-btn" id="cmdMagic">✨ 魔法</button>
-        <button class="wheel-btn" id="cmdItem">🧪 藥草</button>
+        <button class="wheel-btn" id="cmdItem">🧪 道具</button>
         <button class="wheel-btn" id="cmdWait">🛡️ 待機</button>
       </div>
       <div class="spell-list" id="spellList"></div>
@@ -348,8 +359,8 @@
 
 <script>
 (() => {
-  const SAVE_KEY = "black_cat_sf3_v1_4";
-  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_3", "black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
+  const SAVE_KEY = "black_cat_sf3_v1_5";
+  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_4", "black_cat_sf3_v1_3", "black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
   const $ = s => document.querySelector(s);
 
   /* =========================================================
@@ -437,57 +448,119 @@
     { id: 5, name: "✨ 聖泉祭壇", cost: 1, def: 15, rangedBonus: 0,    top: "#22a6b3", sideL: "#157a85", sideR: "#0e5961", h: 14, desc: "防禦 +15% · 回合回15%血+4MP" }
   ];
 
+  const PROMO_CAP = [100, 200, 999]; // 0轉上限100級 -> 轉職I回1級 -> 1轉上限200級 -> 轉職II回1級！
+  function promoBadge(p) { return p >= 2 ? "👑二轉" : p === 1 ? "⭐一轉" : ""; }
+
   const CAT_DEFS = [
     {
-      id: "black", name: "黑貓", title: "暗影大魔導", weaponName: "星輝魔杖", specialName: "暗影流星爆",
+      id: "black", name: "黑貓", title: "暗影大魔導", titles: ["暗影大魔導", "煉獄魔導王", "混沌星界法神"],
+      weaponName: "星輝魔杖", specialName: "暗影流星爆",
       minRange: 1, maxRange: 2, move: 5, baseHp: 32, baseMp: 34, baseAtk: 17, baseDef: 8, baseAgi: 16,
       growth: { hp: 4, mp: 6, atk: 3, def: 1, agi: 2 },
+      ultimate: { id: "ult_black", name: "🌌 滅世星隕火海", kind: "dmg", minR: 1, maxR: 4, aoe: 3, power: 2.65, elem: "fire", status: "burn", pierce: 0.80, col: "#ef4444" },
       spells: [
-        { id: "blaze1", name: "🔥 烈焰術 Lv.1 (單體·灼燒)",     mp: 4,  minR: 1, maxR: 3, aoe: 0, power: 1.50, kind: "dmg", elem: "fire", status: "burn", col: "#fb923c" },
-        { id: "blaze2", name: "🔥 烈焰爆裂 Lv.2 (十字5格·灼燒)",  mp: 7,  minR: 1, maxR: 3, aoe: 1, power: 1.40, kind: "dmg", elem: "fire", status: "burn", col: "#f97316" },
-        { id: "blaze3", name: "🌋 煉獄火海 Lv.3 (13格大火海)",    mp: 11, minR: 1, maxR: 3, aoe: 2, power: 1.55, kind: "dmg", elem: "fire", status: "burn", col: "#ef4444" }
+        { id: "blaze1", name: "🔥 烈焰術 Lv.1 (單體·灼燒)",      mp: 4,  minR: 1, maxR: 3, aoe: 0, power: 1.50, kind: "dmg", elem: "fire", status: "burn", col: "#fb923c", reqPromo: 0, reqLv: 1 },
+        { id: "blaze2", name: "🔥 烈焰爆裂 Lv.2 (5格火海)",       mp: 7,  minR: 1, maxR: 3, aoe: 1, power: 1.40, kind: "dmg", elem: "fire", status: "burn", col: "#f97316", reqPromo: 0, reqLv: 1 },
+        { id: "blaze3", name: "🌋 煉獄火海 Lv.3 (13格大火海)",    mp: 11, minR: 1, maxR: 3, aoe: 2, power: 1.60, kind: "dmg", elem: "fire", status: "burn", col: "#ef4444", reqPromo: 0, reqLv: 15 },
+        { id: "darkNova", name: "🌑 暗影新星 (5格·破魔防)",       mp: 14, minR: 1, maxR: 4, aoe: 1, power: 1.95, kind: "dmg", elem: "fire", status: "break", pierce: 0.75, col: "#a855f7", reqPromo: 0, reqLv: 45 },
+        { id: "blaze4", name: "☄️ 紅蓮焚世 Lv.4 (13格·極炎)",     mp: 16, minR: 1, maxR: 4, aoe: 2, power: 2.15, kind: "dmg", elem: "fire", status: "burn", pierce: 0.65, col: "#dc2626", reqPromo: 1, reqLv: 1, replaces: "blaze3" },
+        { id: "chaosStar", name: "🌌 混沌滅星陣 (25格神級)",      mp: 22, minR: 1, maxR: 4, aoe: 3, power: 2.45, kind: "dmg", elem: "fire", status: "burn", pierce: 0.85, col: "#c084fc", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "orange", name: "橙貓", title: "聖光大祭司", weaponName: "烈陽聖杖", specialName: "烈陽審判光",
+      id: "orange", name: "橙貓", title: "聖光大祭司", titles: ["聖光大祭司", "太陽大主教", "創世聖光女神"],
+      weaponName: "烈陽聖杖", specialName: "烈陽審判光",
       minRange: 1, maxRange: 2, move: 5, baseHp: 35, baseMp: 32, baseAtk: 13, baseDef: 9, baseAgi: 15,
       growth: { hp: 4, mp: 5, atk: 2, def: 2, agi: 2 },
+      ultimate: { id: "ult_orange", name: "☀️ 天使聖域降臨", kind: "heal", minR: 0, maxR: 4, aoe: 9, power: 95, elem: "holy", bless: true, mpRestore: 12, col: "#fef08a" },
       spells: [
-        { id: "heal1", name: "💚 治癒術 Lv.1 (單體淨化大補)",   mp: 4,  minR: 0, maxR: 3, aoe: 0, power: 30, kind: "heal", elem: "holy", bless: false, col: "#4ade80" },
-        { id: "aura1", name: "🌟 聖光靈氣 Lv.1 (5格群補+祝福)", mp: 8,  minR: 0, maxR: 3, aoe: 1, power: 24, kind: "heal", elem: "holy", bless: true,  col: "#fde047" },
-        { id: "aura2", name: "☀️ 聖域大靈氣 Lv.2 (13格群補+祝福)", mp: 12, minR: 0, maxR: 3, aoe: 2, power: 28, kind: "heal", elem: "holy", bless: true,  col: "#fef08a" }
+        { id: "heal1", name: "💚 治癒術 Lv.1 (單體淨化大補)",     mp: 4,  minR: 0, maxR: 3, aoe: 0, power: 32, kind: "heal", elem: "holy", bless: false, col: "#4ade80", reqPromo: 0, reqLv: 1 },
+        { id: "aura1", name: "🌟 聖光靈氣 Lv.1 (5格群補+祝福)",   mp: 8,  minR: 0, maxR: 3, aoe: 1, power: 25, kind: "heal", elem: "holy", bless: true,  col: "#fde047", reqPromo: 0, reqLv: 1 },
+        { id: "aura2", name: "☀️ 聖域大靈氣 Lv.2 (13格群補)",     mp: 12, minR: 0, maxR: 3, aoe: 2, power: 30, kind: "heal", elem: "holy", bless: true,  col: "#fef08a", reqPromo: 0, reqLv: 15 },
+        { id: "holyBeam", name: "✨ 聖光審判 (5格神聖傷害)",      mp: 10, minR: 1, maxR: 3, aoe: 1, power: 1.75, kind: "dmg", elem: "holy", status: "break", pierce: 0.7, col: "#fde047", reqPromo: 0, reqLv: 40 },
+        { id: "aura3", name: "👼 天界大靈氣 Lv.3 (全隊群補+回魔)", mp: 16, minR: 0, maxR: 4, aoe: 4, power: 45, kind: "heal", elem: "holy", bless: true, mpRestore: 6, col: "#fef08a", reqPromo: 1, reqLv: 1, replaces: "aura2" },
+        { id: "genesis", name: "🌈 創世奇蹟光 (全圖滿血+神佑)",   mp: 22, minR: 0, maxR: 5, aoe: 9, power: 80, kind: "heal", elem: "holy", bless: true, mpRestore: 10, col: "#ffffff", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "grey", name: "灰貓", title: "蒼穹神射手", weaponName: "蒼穹長弓", specialName: "星塵流星矢",
+      id: "grey", name: "灰貓", title: "蒼穹神射手", titles: ["蒼穹神射手", "獵風遊俠王", "貫星狙擊神"],
+      weaponName: "蒼穹長弓", specialName: "星塵流星矢",
       minRange: 2, maxRange: 3, move: 5, baseHp: 31, baseMp: 14, baseAtk: 17, baseDef: 8, baseAgi: 18,
       growth: { hp: 4, mp: 2, atk: 3, def: 1, agi: 3 },
-      spells: [{ id: "starRain", name: "🏹 星塵箭雨 (5格·破甲)", mp: 6, minR: 2, maxR: 3, aoe: 1, power: 1.25, kind: "dmg", elem: "wind", status: "break", col: "#38bdf8" }]
+      ultimate: { id: "ult_grey", name: "🌠 蒼穹流星雨", kind: "dmg", minR: 2, maxR: 5, aoe: 2, power: 2.55, elem: "wind", status: "break", pierce: 0.75, col: "#38bdf8" },
+      spells: [
+        { id: "starRain",  name: "🏹 星塵箭雨 Lv.1 (5格·破甲)",   mp: 6,  minR: 2, maxR: 3, aoe: 1, power: 1.25, kind: "dmg", elem: "wind", status: "break", col: "#38bdf8", reqPromo: 0, reqLv: 1 },
+        { id: "snipeShot", name: "🎯 貫日狙擊 (4格超遠·高破甲)",  mp: 8,  minR: 2, maxR: 4, aoe: 0, power: 1.95, kind: "dmg", elem: "wind", status: "break", pierce: 0.70, col: "#60a5fa", reqPromo: 0, reqLv: 20 },
+        { id: "starRain2", name: "🌠 星隕連矢 Lv.2 (13格破甲雨)", mp: 12, minR: 2, maxR: 4, aoe: 2, power: 1.70, kind: "dmg", elem: "wind", status: "break", pierce: 0.55, col: "#38bdf8", reqPromo: 1, reqLv: 1, replaces: "starRain" },
+        { id: "godArrow",  name: "⚡ 貫星神箭 (5格射程·極致)",    mp: 16, minR: 2, maxR: 5, aoe: 1, power: 2.40, kind: "dmg", elem: "wind", status: "break", pierce: 0.85, col: "#7dd3fc", reqPromo: 2, reqLv: 1 }
+      ]
     },
     {
-      id: "white", name: "白貓", title: "聖劍騎士", weaponName: "聖光長劍", specialName: "白銀聖光斬",
+      id: "white", name: "白貓", title: "聖劍騎士", titles: ["聖劍騎士", "聖殿大劍聖", "蒼穹光輝聖皇"],
+      weaponName: "聖光長劍", specialName: "白銀聖光斬",
       minRange: 1, maxRange: 1, move: 6, baseHp: 44, baseMp: 14, baseAtk: 18, baseDef: 12, baseAgi: 15,
       growth: { hp: 6, mp: 2, atk: 3, def: 2, agi: 2 },
+      ultimate: { id: "ult_white", name: "⚔️ 聖光十二連斬", kind: "dmg", minR: 1, maxR: 2, aoe: 1, power: 2.75, elem: "holy", status: "break", pierce: 0.75, col: "#93c5fd" },
       spells: [
-        { id: "holySlash", name: "⚔️ 聖劍連斬 (破甲)", mp: 5, minR: 1, maxR: 2, aoe: 0, power: 1.55, kind: "dmg", col: "#93c5fd" }
+        { id: "holySlash",  name: "⚔️ 聖劍連斬 Lv.1 (破甲)",      mp: 5,  minR: 1, maxR: 2, aoe: 0, power: 1.55, kind: "dmg", elem: "holy", status: "break", col: "#93c5fd", reqPromo: 0, reqLv: 1 },
+        { id: "crossBlade", name: "✝️ 十字聖劍波 (5格範圍斬)",    mp: 8,  minR: 1, maxR: 2, aoe: 1, power: 1.50, kind: "dmg", elem: "holy", status: "break", col: "#60a5fa", reqPromo: 0, reqLv: 20 },
+        { id: "holySlash2", name: "⚔️ 輝煌聖劍斬 Lv.2 (極高傷)",  mp: 11, minR: 1, maxR: 3, aoe: 1, power: 2.05, kind: "dmg", elem: "holy", status: "break", pierce: 0.65, col: "#bfdbfe", reqPromo: 1, reqLv: 1, replaces: "holySlash" },
+        { id: "excalibur",  name: "👑 王者聖劍降世 (13格光波)",   mp: 16, minR: 1, maxR: 3, aoe: 2, power: 2.35, kind: "dmg", elem: "holy", status: "break", pierce: 0.80, col: "#fde047", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "mech", name: "機械貓", title: "機甲雷射砲手", weaponName: "量子脈衝砲", specialName: "超載電漿爆",
+      id: "mech", name: "機械貓", title: "機甲雷射砲手", titles: ["機甲雷射砲手", "量子重砲指揮官", "殲星機甲戰神"],
+      weaponName: "量子脈衝砲", specialName: "超載電漿爆",
       minRange: 1, maxRange: 2, move: 5, baseHp: 34, baseMp: 20, baseAtk: 16, baseDef: 10, baseAgi: 14,
       growth: { hp: 4, mp: 3, atk: 3, def: 2, agi: 2 },
+      ultimate: { id: "ult_mech", name: "🛰️ 軌道殲星主砲", kind: "dmg", minR: 1, maxR: 4, aoe: 2, power: 2.65, elem: "bolt", status: "shock", pierce: 0.90, col: "#38bdf8" },
       spells: [
-        { id: "plasma",  name: "⚡ 電漿貫穿砲 (無視防·感電)", mp: 6, minR: 1, maxR: 3, aoe: 0, power: 1.75, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.75, col: "#38bdf8" },
-        { id: "railAoe", name: "💣 磁軌爆破 (5格·感電)",     mp: 8, minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.55, col: "#a855f7" }
+        { id: "plasma",   name: "⚡ 電漿貫穿砲 Lv.1 (無視防)",    mp: 6,  minR: 1, maxR: 3, aoe: 0, power: 1.75, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.75, col: "#38bdf8", reqPromo: 0, reqLv: 1 },
+        { id: "railAoe",  name: "💣 磁軌爆破 Lv.1 (5格·感電)",    mp: 8,  minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.55, col: "#a855f7", reqPromo: 0, reqLv: 1 },
+        { id: "ionStorm", name: "🌩️ 離子風暴 (13格感電轟炸)",     mp: 12, minR: 1, maxR: 3, aoe: 2, power: 1.55, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.65, col: "#38bdf8", reqPromo: 0, reqLv: 25 },
+        { id: "plasma2",  name: "⚡ 量子超導砲 Lv.2 (5格·極穿)",  mp: 14, minR: 1, maxR: 4, aoe: 1, power: 2.10, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.85, col: "#0ea5e9", reqPromo: 1, reqLv: 1, replaces: "plasma" },
+        { id: "novaBeam", name: "🚀 反物質殲滅砲 (13格真傷)",     mp: 18, minR: 1, maxR: 4, aoe: 2, power: 2.40, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.95, col: "#c084fc", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "iron", name: "IRON", title: "重裝鋼鐵將軍", weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
+      id: "iron", name: "IRON", title: "重裝鋼鐵將軍", titles: ["重裝鋼鐵將軍", "泰坦鋼鐵元帥", "不滅星鋼戰皇"],
+      weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
       minRange: 1, maxRange: 1, move: 4, baseHp: 54, baseMp: 12, baseAtk: 18, baseDef: 16, baseAgi: 10,
       growth: { hp: 7, mp: 1, atk: 3, def: 3, agi: 1 },
-      spells: [{ id: "quake", name: "🌋 鐵壁震地 (周圍5格·破甲)", mp: 5, minR: 0, maxR: 1, aoe: 1, power: 1.35, kind: "dmg", elem: "earth", status: "break", col: "#fb7185" }]
+      ultimate: { id: "ult_iron", name: "💥 泰坦崩天震", kind: "dmg", minR: 0, maxR: 1, aoe: 2, power: 2.60, elem: "earth", status: "break", pierce: 0.70, selfShield: true, col: "#fb7185" },
+      spells: [
+        { id: "quake",    name: "🌋 鐵壁震地 Lv.1 (5格·破甲)",    mp: 5,  minR: 0, maxR: 1, aoe: 1, power: 1.35, kind: "dmg", elem: "earth", status: "break", col: "#fb7185", reqPromo: 0, reqLv: 1 },
+        { id: "titanSlam",name: "🔨 泰坦粉碎擊 (高傷·破甲)",      mp: 7,  minR: 1, maxR: 1, aoe: 0, power: 1.90, kind: "dmg", elem: "earth", status: "break", pierce: 0.60, col: "#f43f5e", reqPromo: 0, reqLv: 20 },
+        { id: "quake2",   name: "🌋 崩山裂地 Lv.2 (13格大震)",    mp: 11, minR: 0, maxR: 1, aoe: 2, power: 1.85, kind: "dmg", elem: "earth", status: "break", pierce: 0.55, col: "#fb7185", reqPromo: 1, reqLv: 1, replaces: "quake" },
+        { id: "starGuard",name: "🛡️ 不滅星鋼審判 (13格+神佑)",    mp: 15, minR: 0, maxR: 2, aoe: 2, power: 2.30, kind: "dmg", elem: "earth", status: "break", pierce: 0.75, selfShield: true, col: "#facc15", reqPromo: 2, reqLv: 1 }
+      ]
     }
   ];
+
+  // v1.5 根據貓貓的「轉職階數 (promo) 與等級 (lv)」計算已學會＆進化後的技能清單！
+  function getUnlockedSpells(catId, promo, lv) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    if (!def) return [];
+    const unlocked = def.spells.filter(sp => (promo > sp.reqPromo) || (promo === sp.reqPromo && lv >= sp.reqLv));
+    const replacedIds = new Set(unlocked.map(s => s.replaces).filter(Boolean));
+    return unlocked.filter(s => !replacedIds.has(s.id));
+  }
+  function getCatTitle(catId, promo) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    if (!def) return "";
+    return (def.titles && def.titles[Math.min(2, promo || 0)]) || def.title;
+  }
+  function getCatUltimate(catId, promo) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    if (!def || !def.ultimate) return null;
+    const prefix = promo >= 2 ? "神·" : promo === 1 ? "真·" : "";
+    const mult = promo >= 2 ? 1.55 : promo === 1 ? 1.25 : 1.0;
+    return Object.assign({}, def.ultimate, {
+      name: def.ultimate.name.replace(" ", ` ${prefix}`),
+      power: +(def.ultimate.power * mult).toFixed(2),
+      isUltimate: true
+    });
+  }
 
   const BB_TYPES = {
     grunt  : { name: "BB 喪屍兵",   icon: "🧟", hp: 28, atk: 13, def: 6,  agi: 11, move: 4, minR: 1, maxR: 1, exp: 34, gold: 22 },
@@ -710,7 +783,7 @@
     const roster = {};
     CAT_DEFS.forEach(c => {
       roster[c.id] = {
-        lv: 1, exp: 0, weaponLv: 1, masteryXp: 0, masteryLv: 1,
+        lv: 1, exp: 0, promo: 0, weaponLv: 1, masteryXp: 0, masteryLv: 1,
         hp: c.baseHp, mp: c.baseMp, atk: c.baseAtk, def: c.baseDef, agi: c.baseAgi
       };
     });
@@ -742,7 +815,7 @@
               atk: c.baseAtk + lvUp * c.growth.atk, def: c.baseDef + lvUp * c.growth.def, agi: c.baseAgi + lvUp * c.growth.agi
             };
           } else {
-            base.roster[c.id] = Object.assign(base.roster[c.id], prev);
+            base.roster[c.id] = Object.assign(base.roster[c.id], prev); if (!Number.isFinite(base.roster[c.id].promo)) base.roster[c.id].promo = 0;
           }
         }
       });
@@ -810,16 +883,21 @@
 
     CAT_DEFS.forEach((def, idx) => {
       const r = SAVE.roster[def.id];
+      const pr = r.promo || 0;
       const sp = stage.spawns[idx] || [idx % 5, 8];
       const wBonus = (r.weaponLv - 1) * 4;
       units.push({
-        uid: uid++, team: "cat", catId: def.id, name: def.name, title: def.title,
+        uid: uid++, team: "cat", catId: def.id, name: def.name,
+        promo: pr, title: getCatTitle(def.id, pr),
         weaponName: def.weaponName + (r.weaponLv > 1 ? `+${r.weaponLv - 1}` : ""),
-        specialName: def.specialName, spells: def.spells,
-        lv: r.lv, exp: r.exp, masteryLv: r.masteryLv, masteryXp: r.masteryXp,
+        specialName: def.specialName,
+        spells: getUnlockedSpells(def.id, pr, r.lv),
+        ultimate: getCatUltimate(def.id, pr),
+        lv: r.lv, exp: r.exp, sp: 25,
+        masteryLv: r.masteryLv, masteryXp: r.masteryXp,
         maxHp: r.hp, hp: r.hp, maxMp: r.mp, mp: r.mp,
         atk: r.atk + wBonus, def: r.def, agi: r.agi,
-        move: def.move, minR: def.minRange, maxR: def.maxRange,
+        move: def.move + (pr >= 2 ? 1 : 0), minR: def.minRange, maxR: def.maxRange,
         x: sp[0], y: sp[1], rx: sp[0], ry: sp[1], guarding: false, burn: 0, shock: 0, brk: 0, bless: 0
       });
     });
@@ -867,8 +945,10 @@
     if (!u) return;
     $("#uPort").innerHTML = u.team === "cat" ? catFigSvg(u.catId) : `<span>${u.icon}</span>`;
     $("#uName").textContent = `${u.name} · ${u.title}`;
+    const pTag = u.team === "cat" && (u.promo || 0) > 0 ? `${promoBadge(u.promo)} ` : "";
+    const capLv = u.team === "cat" ? PROMO_CAP[Math.min(2, u.promo || 0)] : 99;
     $("#uSub").textContent = u.team === "cat"
-      ? `LV.${u.lv} ｜ ${u.weaponName} (熟練Lv.${u.masteryLv})`
+      ? `${pTag}LV.${u.lv}${capLv < 999 ? "/" + capLv : ""} ｜ ${u.weaponName} (熟練Lv.${u.masteryLv})`
       : `${u.boss ? "👹 王級" : "🧟 敵軍"} ｜ 射程 ${u.minR}~${u.maxR}`;
     $("#uHpBar").style.width = Math.max(0, Math.round(u.hp / u.maxHp * 100)) + "%";
     $("#uHpTxt").textContent = `${u.hp}/${u.maxHp}`;
@@ -876,6 +956,9 @@
     $("#uMpTxt").textContent = `${u.mp}/${u.maxMp}`;
     $("#uExpBar").style.width = u.team === "cat" ? `${u.exp}%` : "0%";
     $("#uExpTxt").textContent = u.team === "cat" ? `${u.exp}/100` : "--";
+    const spVal = u.team === "cat" ? Math.min(100, Math.round(u.sp || 0)) : 0;
+    $("#uSpBar").style.width = spVal + "%";
+    $("#uSpTxt").textContent = u.team === "cat" ? (spVal >= 100 ? "MAX!" : `${spVal}%`) : "--";
 
     const bond = getAdjacentBondBonus(u);
     const atkTxt = bond.atkPct > 0 ? `${u.atk}<span style="color:#fde047;">+${Math.round(u.atk*bond.atkPct)}</span>` : u.atk;
@@ -1037,7 +1120,7 @@
     units.filter(u => u.team === "cat").forEach(u => {
       const r = SAVE.roster[u.catId];
       if (!r) return;
-      r.lv = u.lv; r.exp = u.exp; r.masteryLv = u.masteryLv; r.masteryXp = u.masteryXp;
+      r.lv = u.lv; r.exp = u.exp; r.promo = u.promo || 0; r.masteryLv = u.masteryLv; r.masteryXp = u.masteryXp;
       r.hp = u.maxHp; r.mp = u.maxMp;
       const wBonus = (r.weaponLv - 1) * 4;
       r.atk = u.atk - wBonus; r.def = u.def; r.agi = u.agi;
@@ -1083,6 +1166,11 @@
     $("#wheelTitle").textContent = `⚔️ ${activeUnit.name} 的指令`;
     const targetsInAtk = computeRangeTiles(activeUnit.x, activeUnit.y, activeUnit.minR, activeUnit.maxR)
       .some(p => { const o = unitAt(p.x, p.y); return o && o.team === "bb"; });
+    const ultReady = (activeUnit.sp || 0) >= 100 && !!activeUnit.ultimate;
+    const ultBtn = $("#cmdUlt");
+    ultBtn.disabled = !ultReady;
+    ultBtn.classList.toggle("ult-ready", ultReady);
+    ultBtn.textContent = ultReady ? `🔥 必殺：${activeUnit.ultimate.name}` : `🔥 必殺技 (${Math.round(activeUnit.sp || 0)}%)`;
     $("#cmdAttack").disabled = !targetsInAtk;
     $("#cmdMagic").disabled = !activeUnit.spells.some(sp => activeUnit.mp >= sp.mp);
     const canHerb = SAVE.herbs > 0 && activeUnit.hp < activeUnit.maxHp;
@@ -1094,6 +1182,16 @@
     setMsg(`請選擇【${activeUnit.name}】的行動指令！`);
   }
   function hideWheel() { $("#sfWheel").classList.remove("open"); $("#spellList").classList.remove("open"); }
+
+  $("#cmdUlt").onclick = () => {
+    if ((activeUnit.sp || 0) < 100 || !activeUnit.ultimate) return;
+    sfxSpecial();
+    selectedSpell = activeUnit.ultimate;
+    targetTiles = computeRangeTiles(activeUnit.x, activeUnit.y, selectedSpell.minR, selectedSpell.maxR);
+    phase = "target";
+    hideWheel();
+    setMsg(`🔥 必殺技【${selectedSpell.name}】就緒！點擊範圍格立即釋放終極必殺！`);
+  };
 
   $("#cmdAttack").onclick = () => {
     sfxCursor();
@@ -1218,10 +1316,54 @@
     return { dmg: raw, isSpecial, isWeak };
   }
 
+  function promoteCatUnit(catId, liveUnit) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    const r = SAVE.roster[catId];
+    if (!def || !r) return false;
+    const pr = r.promo || 0;
+    const reqLv = pr === 0 ? 100 : pr === 1 ? 200 : 9999;
+    if (r.lv < reqLv || pr >= 2) return false;
+
+    const newPromo = pr + 1;
+    r.promo = newPromo;
+    r.lv = 1;
+    r.exp = 0;
+    const mult = newPromo === 2 ? 1.35 : 1.22;
+    r.hp = Math.round(r.hp * mult) + 45 * newPromo;
+    r.mp = Math.round(r.mp * mult) + 18 * newPromo;
+    r.atk = Math.round(r.atk * mult) + 18 * newPromo;
+    r.def = Math.round(r.def * mult) + 14 * newPromo;
+    r.agi = Math.round(r.agi * 1.15) + 6 * newPromo;
+
+    if (liveUnit) {
+      const wBonus = (r.weaponLv - 1) * 4;
+      liveUnit.promo = newPromo;
+      liveUnit.lv = 1; liveUnit.exp = 0;
+      liveUnit.title = getCatTitle(catId, newPromo);
+      liveUnit.maxHp = r.hp; liveUnit.hp = r.hp;
+      liveUnit.maxMp = r.mp; liveUnit.mp = r.mp;
+      liveUnit.atk = r.atk + wBonus; liveUnit.def = r.def; liveUnit.agi = r.agi;
+      liveUnit.move = def.move + (newPromo >= 2 ? 1 : 0);
+      liveUnit.spells = getUnlockedSpells(catId, newPromo, 1);
+      liveUnit.ultimate = getCatUltimate(catId, newPromo);
+      liveUnit.sp = 100;
+      spawnFloat(liveUnit.x, liveUnit.y, `👑 轉職${newPromo === 1 ? "I" : "II"}！${liveUnit.title}！`, "#fef08a");
+    }
+    sfxLevelUp();
+    persist();
+    return true;
+  }
+
+  function addCatSp(cat, amt) {
+    if (!cat || cat.team !== "cat") return;
+    cat.sp = Math.min(100, (cat.sp || 0) + amt);
+  }
+
   function grantExpAndMastery(cat, expGain, didWeaponAttack) {
     if (!cat || cat.team !== "cat") return { leveled: false, startExp: 0, endExp: 0 };
     const startExp = cat.exp;
-    cat.exp += expGain;
+    const stageExpBoost = Math.round(expGain * (1 + (stage.id - 1) * 0.45));
+    cat.exp += stageExpBoost;
     let leveled = false;
     if (didWeaponAttack) {
       cat.masteryXp += 18;
@@ -1230,18 +1372,40 @@
         spawnFloat(cat.x, cat.y, `⚔️熟練Lv.${cat.masteryLv}!`, "#fde047");
       }
     }
-    // Build Friendship with adjacent cats!
-    units.filter(o => o.team === "cat" && o.hp > 0 && o.uid !== cat.uid && manhattan(cat.x, cat.y, o.x, o.y) === 1)
-      .forEach(o => addBond(cat.catId, o.catId, 5));
+    const adjCats = units.filter(o => o.team === "cat" && o.hp > 0 && o.uid !== cat.uid && manhattan(cat.x, cat.y, o.x, o.y) === 1);
+    adjCats.forEach(o => addBond(cat.catId, o.catId, 5));
+    addCatSp(cat, 26 + adjCats.length * 6);
 
-    while (cat.exp >= 100) {
+    const def = CAT_DEFS.find(c => c.id === cat.catId);
+    const g = def.growth;
+    const growthMult = (cat.promo || 0) >= 2 ? 1.65 : (cat.promo || 0) === 1 ? 1.32 : 1.0;
+    const cap = PROMO_CAP[Math.min(2, cat.promo || 0)];
+
+    while (cat.exp >= 100 && cat.lv < cap) {
       cat.exp -= 100; cat.lv++; leveled = true;
-      const g = CAT_DEFS.find(c => c.id === cat.catId).growth;
-      cat.maxHp += g.hp; cat.hp = Math.min(cat.maxHp, cat.hp + g.hp);
-      cat.maxMp += g.mp; cat.mp = Math.min(cat.maxMp, cat.mp + g.mp);
-      cat.atk += g.atk; cat.def += g.def; cat.agi += g.agi;
+      cat.maxHp += Math.round(g.hp * growthMult); cat.hp = Math.min(cat.maxHp, cat.hp + Math.round(g.hp * growthMult));
+      cat.maxMp += Math.round(g.mp * growthMult); cat.mp = Math.min(cat.maxMp, cat.mp + Math.round(g.mp * growthMult));
+      cat.atk += Math.round(g.atk * growthMult); cat.def += Math.round(g.def * growthMult); cat.agi += Math.round(g.agi * growthMult);
+
+      const prevIds = new Set(cat.spells.map(s => s.id));
+      const newList = getUnlockedSpells(cat.catId, cat.promo || 0, cat.lv);
+      newList.forEach(sp => {
+        if (!prevIds.has(sp.id)) {
+          spawnFloat(cat.x, cat.y, `📖學會 ${sp.name.split(" ")[0]}${sp.name.split(" ")[1] || ""}!`, "#7dd3fc");
+          setMsg(`📖【${cat.name}】升至 Lv.${cat.lv}，學會新技能【${sp.name}】！`);
+        }
+      });
+      cat.spells = newList;
     }
+
     syncCatsToSave();
+    if ((cat.promo || 0) === 0 && cat.lv >= 100) {
+      promoteCatUnit(cat.catId, cat);
+      setMsg(`🌟【${cat.name}】達到 100 級！自動完成【轉職 I → ${cat.title}】回到 Lv.1，屬性全面覺醒並解鎖新技能！`);
+    } else if ((cat.promo || 0) === 1 && cat.lv >= 200) {
+      promoteCatUnit(cat.catId, cat);
+      setMsg(`👑【${cat.name}】達到 200 級！自動完成【轉職 II → ${cat.title}】回到 Lv.1，終極覺醒！`);
+    }
     persist();
     return { leveled, startExp, endExp: cat.exp };
   }
@@ -1252,7 +1416,8 @@
     targetTiles = [];
 
     if (spell && spell.kind === "heal") {
-      attacker.mp = Math.max(0, attacker.mp - spell.mp);
+      if (spell.isUltimate) { attacker.sp = 0; sfxSpecial(); }
+      else attacker.mp = Math.max(0, attacker.mp - spell.mp);
       const targets = units.filter(u => u.team === attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
       sfxHeal();
       fxRings.push({ x: tx, y: ty, col: spell.col, t: 0, scale: 1 + (spell.aoe || 0) * 0.65 });
@@ -1261,8 +1426,9 @@
         const healAmt = Math.round((spell.power + attacker.lv * 3.5) * (1 + bondH.atkPct * 1.2));
         t.hp = Math.min(t.maxHp, t.hp + healAmt);
         t.burn = 0; t.shock = 0; t.brk = 0; // 聖光淨化所有異常！
-        if (spell.bless) t.bless = 2;       // 聖光靈氣附加 2 回合防禦祝福！
-        spawnFloat(t.x, t.y, spell.bless ? `✨+${healAmt} 祝福` : `💚+${healAmt}`, "#4ade80");
+        if (spell.bless) t.bless = spell.isUltimate ? 3 : 2;
+        if (spell.mpRestore) t.mp = Math.min(t.maxMp, t.mp + spell.mpRestore);
+        spawnFloat(t.x, t.y, spell.mpRestore ? `☀️+${healAmt} 💧+${spell.mpRestore}` : (spell.bless ? `✨+${healAmt} 祝福` : `💚+${healAmt}`), "#4ade80");
         if (attacker.team === "cat" && t.uid !== attacker.uid) addBond(attacker.catId, t.catId, 6);
       });
       if (attacker.team === "cat") {
@@ -1277,7 +1443,9 @@
     // Offensive Attack or Spell
     let victims = [];
     if (spell) {
-      attacker.mp = Math.max(0, attacker.mp - spell.mp);
+      if (spell.isUltimate) { attacker.sp = 0; }
+      else attacker.mp = Math.max(0, attacker.mp - spell.mp);
+      if (spell.selfShield) { attacker.bless = 3; attacker.guarding = true; spawnFloat(attacker.x, attacker.y, "🛡️ 鐵壁神佑!", "#facc15"); }
       victims = units.filter(u => u.team !== attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
       fxRings.push({ x: tx, y: ty, col: spell.col, t: 0, scale: 1 + (spell.aoe || 0) * 0.65 });
     } else {
@@ -1299,7 +1467,7 @@
     victims.forEach((v, idx) => {
       const resV = idx === 0 ? { dmg, isWeak } : calcDamage(attacker, v, (spell ? spell.power : 1.0) * 0.85, spell);
       const d = resV.dmg;
-      v.hp = Math.max(0, v.hp - d);
+      v.hp = Math.max(0, v.hp - d); if (v.team === "cat" && v.hp > 0) addCatSp(v, 22);
       let tag = "";
       if (spell && spell.status && v.hp > 0) {
         if (spell.status === "burn") { v.burn = 2; tag = "🔥"; }
@@ -1363,6 +1531,10 @@
         banner.textContent = `⚡ 武器必殺：${att.specialName}！`;
         banner.classList.add("show");
         sfxSpecial();
+      } else if (spell && spell.isUltimate) {
+        banner.textContent = `🔥 終極必殺：${spell.name}！`;
+        banner.classList.add("show");
+        sfxSpecial();
       } else if (spell) {
         banner.textContent = `✨ ${spell.name}！`;
         banner.classList.add("show");
@@ -1385,7 +1557,7 @@
       }
 
       const start = performance.now();
-      const dur = isSpecial ? 1280 : 960;
+      const dur = (isSpecial || spell?.isUltimate) ? 1320 : 960;
       const attIsCat = att.team === "cat";
 
       function frame(now) {
@@ -1395,12 +1567,12 @@
 
         // Saturn-style dramatic sunset/night sky + perspective checkered battle floor
         const sky = ctx.createLinearGradient(0, 0, 0, H * 0.62);
-        sky.addColorStop(0, isSpecial ? "#3b0764" : "#0b1942");
-        sky.addColorStop(1, isSpecial ? "#7c2d12" : "#1d4ed8");
+        const isEpic = isSpecial || !!spell?.isUltimate; sky.addColorStop(0, isEpic ? "#3b0764" : "#0b1942");
+        sky.addColorStop(1, isEpic ? "#991b1b" : "#1d4ed8");
         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.62);
 
-        // Speed lines during Weapon Special!
-        if (isSpecial) {
+        // Speed lines during Weapon Special / Ultimate!
+        if (isEpic) {
           ctx.strokeStyle = "rgba(254,240,138,0.28)"; ctx.lineWidth = 2;
           for (let i = 0; i < 18; i++) {
             const y = ((i * 23 + now * 0.4) % (H * 0.62));
@@ -1551,6 +1723,35 @@
     const reach = computeMoveTiles(u);
     const enemies = units.filter(e => e.team === "bb" && e.hp > 0);
     if (!enemies.length) { nextTurn(); return; }
+
+    // v1.5 必殺技氣槽 100% 時優先釋放終極必殺技！
+    if ((u.sp || 0) >= 100 && u.ultimate) {
+      const ult = u.ultimate;
+      if (ult.kind === "heal") {
+        const injured = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.72);
+        if (injured.length >= 2 || injured.some(c => c.hp < c.maxHp * 0.45)) {
+          setTimeout(() => executeAction(u, u.x, u.y, ult), 240);
+          return;
+        }
+      } else {
+        let bestU = null, bestUScore = 0;
+        for (const k of reach.keys()) {
+          const [mx, my] = k.split(",").map(Number);
+          const cands = computeRangeTiles(mx, my, ult.minR, ult.maxR);
+          for (const ct of cands) {
+            const hits = enemies.filter(o => manhattan(o.x, o.y, ct.x, ct.y) <= ult.aoe);
+            if (!hits.length) continue;
+            const sc = hits.reduce((acc, o) => acc + 300 + (o.boss ? 280 : 0), 0);
+            if (sc > bestUScore) { bestUScore = sc; bestU = { mx, my, tx: ct.x, ty: ct.y }; }
+          }
+        }
+        if (bestU) {
+          u.x = bestU.mx; u.y = bestU.my;
+          setTimeout(() => executeAction(u, bestU.tx, bestU.ty, ult), 240);
+          return;
+        }
+      }
+    }
 
     // v1.2 橙貓（補師）智能網格搜尋：連空地中心點都識搵，優先用 Area Heal 救最多傷兵！
     const hurtCats = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.78).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
@@ -1966,9 +2167,10 @@
         <div style="display:flex;align-items:center;gap:8px;">
           <div class="u-port" style="width:38px;height:38px;">${catFigSvg(def.id)}</div>
           <div style="flex:1;">
-            <div style="font-size:13px;font-weight:900;color:#fef08a;">${def.name} <span style="font-size:10px;color:#93c5fd;">LV.${r.lv} ${def.title}</span></div>
+            <div style="font-size:13px;font-weight:900;color:#fef08a;">${def.name} <span style="font-size:10px;color:#93c5fd;">${promoBadge(r.promo || 0)} LV.${r.lv} ${getCatTitle(def.id, r.promo || 0)}</span></div>
             <div style="font-size:10px;color:#cbd5e1;">HP ${r.hp} · MP ${r.mp} · 攻 ${r.atk + (r.weaponLv - 1) * 4} · 防 ${r.def} · 敏 ${r.agi}</div>
-            <div style="font-size:10px;color:#fde68a;">⚔️ ${def.weaponName}+${r.weaponLv - 1} (熟練Lv.${r.masteryLv})</div>
+            <div style="font-size:10px;color:#fde68a;">⚔️ ${def.weaponName}+${r.weaponLv - 1} ｜ 🔥 ${getCatUltimate(def.id, r.promo || 0).name}</div>
+            <div style="font-size:10px;color:#7dd3fc;">📖 技能(${getUnlockedSpells(def.id, r.promo || 0, r.lv).length})：${getUnlockedSpells(def.id, r.promo || 0, r.lv).map(s => s.name.split(" ")[1] || s.name).slice(-3).join("·")}</div>
             <div style="font-size:10px;color:#86efac;">${bestFriend ? `💛 最佳羈絆：${bestFriend} (${bondLabel(getBondLevel(bestPts)) || bestPts + "pt"})` : "💛 尚未建立羈絆"}</div>
           </div>
         </div>
