@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>光明六貓戰記 — Black Cat Shining Force III v1.2</title>
+<title>光明六貓戰記 — Black Cat Shining Force III v1.7</title>
 <style>
   :root {
     --sf-blue-top: #1d408c;
@@ -18,6 +18,7 @@
     --sf-hp: #22c55e;
     --sf-mp: #38bdf8;
     --sf-exp: #facc15;
+    --sf-sp: #f97316;
     --sf-red: #ef4444;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -76,6 +77,7 @@
     font-size: 14px; font-weight: 900; letter-spacing: 0.5px;
     color: var(--sf-gold-soft); text-shadow: 0 2px 6px rgba(0,0,0,0.8);
   }
+  .stage-pill.tower { background: rgba(168,85,247,0.28); border-color: #d8b4fe; color: #f3e8ff; }
   .stage-pill {
     font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
     background: rgba(245,197,66,0.16); border: 1px solid rgba(245,197,66,0.65); color: #fef08a;
@@ -165,6 +167,14 @@
     background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fef08a; color: #1e1b4b;
   }
   .wheel-btn:disabled { opacity: 0.35; pointer-events: none; }
+  .wheel-btn.ult-ready {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #dc2626 0%, #f59e0b 55%, #facc15 100%);
+    border-color: #fef08a; color: #1e1b4b; font-size: 13px;
+    box-shadow: 0 0 16px rgba(245,158,11,0.85), inset 0 1px 0 rgba(255,255,255,0.65);
+    animation: ultPulse 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes ultPulse { from { transform: scale(1); } to { transform: scale(1.03); } }
   .spell-list { display: none; flex-direction: column; gap: 5px; width: 100%; margin-top: 2px; }
   .spell-list.open { display: flex; }
 
@@ -246,7 +256,7 @@
 <div id="app">
   <header class="top-hud">
     <div class="title-block">
-      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.2</span></div>
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.7</span></div>
       <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
       <span class="gold-pill" id="goldPill">💰 120G</span>
     </div>
@@ -255,6 +265,7 @@
       <button class="sf-btn" id="btnRotR" title="順時針旋轉 90°">↻ 旋轉</button>
       <button class="sf-btn" id="btnAnim" title="切換完整特寫 / 快速戰場演出">🎬 特寫:開</button>
       <button class="sf-btn" id="btnAuto" title="AI 自動指揮六貓作戰">🤖 自動:關</button>
+      <button class="sf-btn" id="btnTower" style="border-color:#c084fc;background:linear-gradient(180deg,#6d28d9,#4c1d95);">🗼 爬塔試驗</button>
       <button class="sf-btn gold" id="btnCamp">🏰 軍團營地</button>
       <button class="sf-btn" id="btnSfx">🔊</button>
     </div>
@@ -279,6 +290,7 @@
       <div class="bar-row"><span>HP</span><div class="bar-track"><div class="bar-fill" id="uHpBar" style="width:100%;background:var(--sf-hp);"></div></div><span id="uHpTxt">34/34</span></div>
       <div class="bar-row"><span>MP</span><div class="bar-track"><div class="bar-fill" id="uMpBar" style="width:100%;background:var(--sf-mp);"></div></div><span id="uMpTxt">12/12</span></div>
       <div class="bar-row"><span>EX</span><div class="bar-track"><div class="bar-fill" id="uExpBar" style="width:0%;background:var(--sf-exp);"></div></div><span id="uExpTxt">0/100</span></div>
+      <div class="bar-row"><span>🔥</span><div class="bar-track"><div class="bar-fill" id="uSpBar" style="width:0%;background:linear-gradient(90deg,#ea580c,#facc15);"></div></div><span id="uSpTxt">0%</span></div>
       <div class="u-stats" id="uStats"></div>
       <div class="u-bond" id="uBond"></div>
     </div>
@@ -298,9 +310,10 @@
     <div class="sf-win sf-wheel" id="sfWheel">
       <div class="wheel-title" id="wheelTitle">⚔️ 行動指令輪盤</div>
       <div class="wheel-cross">
+        <button class="wheel-btn" id="cmdUlt" style="grid-column:1/-1;" disabled>🔥 必殺技 (0%)</button>
         <button class="wheel-btn" id="cmdAttack">⚔️ 攻擊</button>
         <button class="wheel-btn" id="cmdMagic">✨ 魔法</button>
-        <button class="wheel-btn" id="cmdItem">🧪 藥草</button>
+        <button class="wheel-btn" id="cmdItem">🧪 道具</button>
         <button class="wheel-btn" id="cmdWait">🛡️ 待機</button>
       </div>
       <div class="spell-list" id="spellList"></div>
@@ -341,15 +354,15 @@
       </div>
     </div>
     <div class="camp-grid" id="campRoster"></div>
-    <div style="margin-top:14px;font-size:13px;font-weight:900;color:#fde68a;">🗺️ 選擇戰役關卡（共 5 章）</div>
+    <div style="margin-top:14px;font-size:13px;font-weight:900;color:#fde68a;">🗺️ 選擇戰役關卡（20 大章節 ＋ 無盡遠征）</div>
     <div class="stage-grid" id="stageGrid"></div>
   </div>
 </div>
 
 <script>
 (() => {
-  const SAVE_KEY = "black_cat_sf3_v1_2";
-  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
+  const SAVE_KEY = "black_cat_sf3_v1_7";
+  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_6", "black_cat_sf3_v1_5", "black_cat_sf3_v1_4", "black_cat_sf3_v1_3", "black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
   const $ = s => document.querySelector(s);
 
   /* =========================================================
@@ -437,57 +450,119 @@
     { id: 5, name: "✨ 聖泉祭壇", cost: 1, def: 15, rangedBonus: 0,    top: "#22a6b3", sideL: "#157a85", sideR: "#0e5961", h: 14, desc: "防禦 +15% · 回合回15%血+4MP" }
   ];
 
+  const PROMO_CAP = [100, 200, 999]; // 0轉上限100級 -> 轉職I回1級 -> 1轉上限200級 -> 轉職II回1級！
+  function promoBadge(p) { return p >= 2 ? "👑二轉" : p === 1 ? "⭐一轉" : ""; }
+
   const CAT_DEFS = [
     {
-      id: "black", name: "黑貓", title: "暗影大魔導", weaponName: "星輝魔杖", specialName: "暗影流星爆",
+      id: "black", name: "黑貓", title: "暗影大魔導", titles: ["暗影大魔導", "煉獄魔導王", "混沌星界法神"],
+      weaponName: "星輝魔杖", armorName: "星辰魔導袍", specialName: "暗影流星爆",
       minRange: 1, maxRange: 2, move: 5, baseHp: 32, baseMp: 34, baseAtk: 17, baseDef: 8, baseAgi: 16,
       growth: { hp: 4, mp: 6, atk: 3, def: 1, agi: 2 },
+      ultimate: { id: "ult_black", name: "🌌 滅世星隕火海", kind: "dmg", minR: 1, maxR: 4, aoe: 3, power: 2.65, elem: "fire", status: "burn", pierce: 0.80, col: "#ef4444" },
       spells: [
-        { id: "blaze1", name: "🔥 烈焰術 Lv.1 (單體·灼燒)",     mp: 4,  minR: 1, maxR: 3, aoe: 0, power: 1.50, kind: "dmg", elem: "fire", status: "burn", col: "#fb923c" },
-        { id: "blaze2", name: "🔥 烈焰爆裂 Lv.2 (十字5格·灼燒)",  mp: 7,  minR: 1, maxR: 3, aoe: 1, power: 1.40, kind: "dmg", elem: "fire", status: "burn", col: "#f97316" },
-        { id: "blaze3", name: "🌋 煉獄火海 Lv.3 (13格大火海)",    mp: 11, minR: 1, maxR: 3, aoe: 2, power: 1.55, kind: "dmg", elem: "fire", status: "burn", col: "#ef4444" }
+        { id: "blaze1", name: "🔥 烈焰術 Lv.1 (單體·灼燒)",      mp: 4,  minR: 1, maxR: 3, aoe: 0, power: 1.50, kind: "dmg", elem: "fire", status: "burn", col: "#fb923c", reqPromo: 0, reqLv: 1 },
+        { id: "blaze2", name: "🔥 烈焰爆裂 Lv.2 (5格火海)",       mp: 7,  minR: 1, maxR: 3, aoe: 1, power: 1.40, kind: "dmg", elem: "fire", status: "burn", col: "#f97316", reqPromo: 0, reqLv: 1 },
+        { id: "blaze3", name: "🌋 煉獄火海 Lv.3 (13格大火海)",    mp: 11, minR: 1, maxR: 3, aoe: 2, power: 1.60, kind: "dmg", elem: "fire", status: "burn", col: "#ef4444", reqPromo: 0, reqLv: 15 },
+        { id: "darkNova", name: "🌑 暗影新星 (5格·破魔防)",       mp: 14, minR: 1, maxR: 4, aoe: 1, power: 1.95, kind: "dmg", elem: "fire", status: "break", pierce: 0.75, col: "#a855f7", reqPromo: 0, reqLv: 45 },
+        { id: "blaze4", name: "☄️ 紅蓮焚世 Lv.4 (13格·極炎)",     mp: 16, minR: 1, maxR: 4, aoe: 2, power: 2.15, kind: "dmg", elem: "fire", status: "burn", pierce: 0.65, col: "#dc2626", reqPromo: 1, reqLv: 1, replaces: "blaze3" },
+        { id: "chaosStar", name: "🌌 混沌滅星陣 (25格神級)",      mp: 22, minR: 1, maxR: 4, aoe: 3, power: 2.45, kind: "dmg", elem: "fire", status: "burn", pierce: 0.85, col: "#c084fc", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "orange", name: "橙貓", title: "聖光大祭司", weaponName: "烈陽聖杖", specialName: "烈陽審判光",
+      id: "orange", name: "橙貓", title: "聖光大祭司", titles: ["聖光大祭司", "太陽大主教", "創世聖光女神"],
+      weaponName: "烈陽聖杖", armorName: "烈陽聖光法衣", specialName: "烈陽審判光",
       minRange: 1, maxRange: 2, move: 5, baseHp: 35, baseMp: 32, baseAtk: 13, baseDef: 9, baseAgi: 15,
       growth: { hp: 4, mp: 5, atk: 2, def: 2, agi: 2 },
+      ultimate: { id: "ult_orange", name: "☀️ 天使聖域降臨", kind: "heal", minR: 0, maxR: 4, aoe: 9, power: 95, elem: "holy", bless: true, mpRestore: 12, col: "#fef08a" },
       spells: [
-        { id: "heal1", name: "💚 治癒術 Lv.1 (單體淨化大補)",   mp: 4,  minR: 0, maxR: 3, aoe: 0, power: 30, kind: "heal", elem: "holy", bless: false, col: "#4ade80" },
-        { id: "aura1", name: "🌟 聖光靈氣 Lv.1 (5格群補+祝福)", mp: 8,  minR: 0, maxR: 3, aoe: 1, power: 24, kind: "heal", elem: "holy", bless: true,  col: "#fde047" },
-        { id: "aura2", name: "☀️ 聖域大靈氣 Lv.2 (13格群補+祝福)", mp: 12, minR: 0, maxR: 3, aoe: 2, power: 28, kind: "heal", elem: "holy", bless: true,  col: "#fef08a" }
+        { id: "heal1", name: "💚 治癒術 Lv.1 (單體淨化大補)",     mp: 4,  minR: 0, maxR: 3, aoe: 0, power: 32, kind: "heal", elem: "holy", bless: false, col: "#4ade80", reqPromo: 0, reqLv: 1 },
+        { id: "aura1", name: "🌟 聖光靈氣 Lv.1 (5格群補+祝福)",   mp: 8,  minR: 0, maxR: 3, aoe: 1, power: 25, kind: "heal", elem: "holy", bless: true,  col: "#fde047", reqPromo: 0, reqLv: 1 },
+        { id: "aura2", name: "☀️ 聖域大靈氣 Lv.2 (13格群補)",     mp: 12, minR: 0, maxR: 3, aoe: 2, power: 30, kind: "heal", elem: "holy", bless: true,  col: "#fef08a", reqPromo: 0, reqLv: 15 },
+        { id: "holyBeam", name: "✨ 聖光審判 (5格神聖傷害)",      mp: 10, minR: 1, maxR: 3, aoe: 1, power: 1.75, kind: "dmg", elem: "holy", status: "break", pierce: 0.7, col: "#fde047", reqPromo: 0, reqLv: 40 },
+        { id: "aura3", name: "👼 天界大靈氣 Lv.3 (全隊群補+回魔)", mp: 16, minR: 0, maxR: 4, aoe: 4, power: 45, kind: "heal", elem: "holy", bless: true, mpRestore: 6, col: "#fef08a", reqPromo: 1, reqLv: 1, replaces: "aura2" },
+        { id: "genesis", name: "🌈 創世奇蹟光 (全圖滿血+神佑)",   mp: 22, minR: 0, maxR: 5, aoe: 9, power: 80, kind: "heal", elem: "holy", bless: true, mpRestore: 10, col: "#ffffff", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "grey", name: "灰貓", title: "蒼穹神射手", weaponName: "蒼穹長弓", specialName: "星塵流星矢",
+      id: "grey", name: "灰貓", title: "蒼穹神射手", titles: ["蒼穹神射手", "獵風遊俠王", "貫星狙擊神"],
+      weaponName: "蒼穹長弓", armorName: "蒼穹疾風皮甲", specialName: "星塵流星矢",
       minRange: 2, maxRange: 3, move: 5, baseHp: 31, baseMp: 14, baseAtk: 17, baseDef: 8, baseAgi: 18,
       growth: { hp: 4, mp: 2, atk: 3, def: 1, agi: 3 },
-      spells: [{ id: "starRain", name: "🏹 星塵箭雨 (5格·破甲)", mp: 6, minR: 2, maxR: 3, aoe: 1, power: 1.25, kind: "dmg", elem: "wind", status: "break", col: "#38bdf8" }]
+      ultimate: { id: "ult_grey", name: "🌠 蒼穹流星雨", kind: "dmg", minR: 2, maxR: 5, aoe: 2, power: 2.55, elem: "wind", status: "break", pierce: 0.75, col: "#38bdf8" },
+      spells: [
+        { id: "starRain",  name: "🏹 星塵箭雨 Lv.1 (5格·破甲)",   mp: 6,  minR: 2, maxR: 3, aoe: 1, power: 1.25, kind: "dmg", elem: "wind", status: "break", col: "#38bdf8", reqPromo: 0, reqLv: 1 },
+        { id: "snipeShot", name: "🎯 貫日狙擊 (4格超遠·高破甲)",  mp: 8,  minR: 2, maxR: 4, aoe: 0, power: 1.95, kind: "dmg", elem: "wind", status: "break", pierce: 0.70, col: "#60a5fa", reqPromo: 0, reqLv: 20 },
+        { id: "starRain2", name: "🌠 星隕連矢 Lv.2 (13格破甲雨)", mp: 12, minR: 2, maxR: 4, aoe: 2, power: 1.70, kind: "dmg", elem: "wind", status: "break", pierce: 0.55, col: "#38bdf8", reqPromo: 1, reqLv: 1, replaces: "starRain" },
+        { id: "godArrow",  name: "⚡ 貫星神箭 (5格射程·極致)",    mp: 16, minR: 2, maxR: 5, aoe: 1, power: 2.40, kind: "dmg", elem: "wind", status: "break", pierce: 0.85, col: "#7dd3fc", reqPromo: 2, reqLv: 1 }
+      ]
     },
     {
-      id: "white", name: "白貓", title: "聖劍騎士", weaponName: "聖光長劍", specialName: "白銀聖光斬",
+      id: "white", name: "白貓", title: "聖劍騎士", titles: ["聖劍騎士", "聖殿大劍聖", "蒼穹光輝聖皇"],
+      weaponName: "聖光長劍", armorName: "白銀聖殿胸甲", specialName: "白銀聖光斬",
       minRange: 1, maxRange: 1, move: 6, baseHp: 44, baseMp: 14, baseAtk: 18, baseDef: 12, baseAgi: 15,
       growth: { hp: 6, mp: 2, atk: 3, def: 2, agi: 2 },
+      ultimate: { id: "ult_white", name: "⚔️ 聖光十二連斬", kind: "dmg", minR: 1, maxR: 2, aoe: 1, power: 2.75, elem: "holy", status: "break", pierce: 0.75, col: "#93c5fd" },
       spells: [
-        { id: "holySlash", name: "⚔️ 聖劍連斬 (破甲)", mp: 5, minR: 1, maxR: 2, aoe: 0, power: 1.55, kind: "dmg", col: "#93c5fd" }
+        { id: "holySlash",  name: "⚔️ 聖劍連斬 Lv.1 (破甲)",      mp: 5,  minR: 1, maxR: 2, aoe: 0, power: 1.55, kind: "dmg", elem: "holy", status: "break", col: "#93c5fd", reqPromo: 0, reqLv: 1 },
+        { id: "crossBlade", name: "✝️ 十字聖劍波 (5格範圍斬)",    mp: 8,  minR: 1, maxR: 2, aoe: 1, power: 1.50, kind: "dmg", elem: "holy", status: "break", col: "#60a5fa", reqPromo: 0, reqLv: 20 },
+        { id: "holySlash2", name: "⚔️ 輝煌聖劍斬 Lv.2 (極高傷)",  mp: 11, minR: 1, maxR: 3, aoe: 1, power: 2.05, kind: "dmg", elem: "holy", status: "break", pierce: 0.65, col: "#bfdbfe", reqPromo: 1, reqLv: 1, replaces: "holySlash" },
+        { id: "excalibur",  name: "👑 王者聖劍降世 (13格光波)",   mp: 16, minR: 1, maxR: 3, aoe: 2, power: 2.35, kind: "dmg", elem: "holy", status: "break", pierce: 0.80, col: "#fde047", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "mech", name: "機械貓", title: "機甲雷射砲手", weaponName: "量子脈衝砲", specialName: "超載電漿爆",
+      id: "mech", name: "機械貓", title: "機甲雷射砲手", titles: ["機甲雷射砲手", "量子重砲指揮官", "殲星機甲戰神"],
+      weaponName: "量子脈衝砲", armorName: "量子合金裝甲", specialName: "超載電漿爆",
       minRange: 1, maxRange: 2, move: 5, baseHp: 34, baseMp: 20, baseAtk: 16, baseDef: 10, baseAgi: 14,
       growth: { hp: 4, mp: 3, atk: 3, def: 2, agi: 2 },
+      ultimate: { id: "ult_mech", name: "🛰️ 軌道殲星主砲", kind: "dmg", minR: 1, maxR: 4, aoe: 2, power: 2.65, elem: "bolt", status: "shock", pierce: 0.90, col: "#38bdf8" },
       spells: [
-        { id: "plasma",  name: "⚡ 電漿貫穿砲 (無視防·感電)", mp: 6, minR: 1, maxR: 3, aoe: 0, power: 1.75, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.75, col: "#38bdf8" },
-        { id: "railAoe", name: "💣 磁軌爆破 (5格·感電)",     mp: 8, minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.55, col: "#a855f7" }
+        { id: "plasma",   name: "⚡ 電漿貫穿砲 Lv.1 (無視防)",    mp: 6,  minR: 1, maxR: 3, aoe: 0, power: 1.75, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.75, col: "#38bdf8", reqPromo: 0, reqLv: 1 },
+        { id: "railAoe",  name: "💣 磁軌爆破 Lv.1 (5格·感電)",    mp: 8,  minR: 1, maxR: 3, aoe: 1, power: 1.35, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.55, col: "#a855f7", reqPromo: 0, reqLv: 1 },
+        { id: "ionStorm", name: "🌩️ 離子風暴 (13格感電轟炸)",     mp: 12, minR: 1, maxR: 3, aoe: 2, power: 1.55, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.65, col: "#38bdf8", reqPromo: 0, reqLv: 25 },
+        { id: "plasma2",  name: "⚡ 量子超導砲 Lv.2 (5格·極穿)",  mp: 14, minR: 1, maxR: 4, aoe: 1, power: 2.10, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.85, col: "#0ea5e9", reqPromo: 1, reqLv: 1, replaces: "plasma" },
+        { id: "novaBeam", name: "🚀 反物質殲滅砲 (13格真傷)",     mp: 18, minR: 1, maxR: 4, aoe: 2, power: 2.40, kind: "dmg", elem: "bolt", status: "shock", pierce: 0.95, col: "#c084fc", reqPromo: 2, reqLv: 1 }
       ]
     },
     {
-      id: "iron", name: "IRON", title: "重裝鋼鐵將軍", weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
+      id: "iron", name: "IRON", title: "重裝鋼鐵將軍", titles: ["重裝鋼鐵將軍", "泰坦鋼鐵元帥", "不滅星鋼戰皇"],
+      weaponName: "鋼鐵重錘", armorName: "泰坦不滅重鎧", specialName: "鐵壁裂地擊",
       minRange: 1, maxRange: 1, move: 4, baseHp: 54, baseMp: 12, baseAtk: 18, baseDef: 16, baseAgi: 10,
       growth: { hp: 7, mp: 1, atk: 3, def: 3, agi: 1 },
-      spells: [{ id: "quake", name: "🌋 鐵壁震地 (周圍5格·破甲)", mp: 5, minR: 0, maxR: 1, aoe: 1, power: 1.35, kind: "dmg", elem: "earth", status: "break", col: "#fb7185" }]
+      ultimate: { id: "ult_iron", name: "💥 泰坦崩天震", kind: "dmg", minR: 0, maxR: 1, aoe: 2, power: 2.60, elem: "earth", status: "break", pierce: 0.70, selfShield: true, col: "#fb7185" },
+      spells: [
+        { id: "quake",    name: "🌋 鐵壁震地 Lv.1 (5格·破甲)",    mp: 5,  minR: 0, maxR: 1, aoe: 1, power: 1.35, kind: "dmg", elem: "earth", status: "break", col: "#fb7185", reqPromo: 0, reqLv: 1 },
+        { id: "titanSlam",name: "🔨 泰坦粉碎擊 (高傷·破甲)",      mp: 7,  minR: 1, maxR: 1, aoe: 0, power: 1.90, kind: "dmg", elem: "earth", status: "break", pierce: 0.60, col: "#f43f5e", reqPromo: 0, reqLv: 20 },
+        { id: "quake2",   name: "🌋 崩山裂地 Lv.2 (13格大震)",    mp: 11, minR: 0, maxR: 1, aoe: 2, power: 1.85, kind: "dmg", elem: "earth", status: "break", pierce: 0.55, col: "#fb7185", reqPromo: 1, reqLv: 1, replaces: "quake" },
+        { id: "starGuard",name: "🛡️ 不滅星鋼審判 (13格+神佑)",    mp: 15, minR: 0, maxR: 2, aoe: 2, power: 2.30, kind: "dmg", elem: "earth", status: "break", pierce: 0.75, selfShield: true, col: "#facc15", reqPromo: 2, reqLv: 1 }
+      ]
     }
   ];
+
+  // v1.5 根據貓貓的「轉職階數 (promo) 與等級 (lv)」計算已學會＆進化後的技能清單！
+  function getUnlockedSpells(catId, promo, lv) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    if (!def) return [];
+    const unlocked = def.spells.filter(sp => (promo > sp.reqPromo) || (promo === sp.reqPromo && lv >= sp.reqLv));
+    const replacedIds = new Set(unlocked.map(s => s.replaces).filter(Boolean));
+    return unlocked.filter(s => !replacedIds.has(s.id));
+  }
+  function getCatTitle(catId, promo) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    if (!def) return "";
+    return (def.titles && def.titles[Math.min(2, promo || 0)]) || def.title;
+  }
+  function getCatUltimate(catId, promo) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    if (!def || !def.ultimate) return null;
+    const prefix = promo >= 2 ? "神·" : promo === 1 ? "真·" : "";
+    const mult = promo >= 2 ? 1.55 : promo === 1 ? 1.25 : 1.0;
+    return Object.assign({}, def.ultimate, {
+      name: def.ultimate.name.replace(" ", ` ${prefix}`),
+      power: +(def.ultimate.power * mult).toFixed(2),
+      isUltimate: true
+    });
+  }
 
   const BB_TYPES = {
     grunt  : { name: "BB 喪屍兵",   icon: "🧟", hp: 28, atk: 13, def: 6,  agi: 11, move: 4, minR: 1, maxR: 1, exp: 34, gold: 22 },
@@ -497,6 +572,7 @@
     shaman : { name: "屍王薩滿",    icon: "🧙", hp: 32, atk: 14, def: 7,  agi: 12, move: 4, minR: 1, maxR: 2, exp: 50, gold: 38, healer: true },
     cleave : { name: "裂地巨屍",    icon: "🌋", hp: 44, atk: 18, def: 9,  agi: 9,  move: 4, minR: 1, maxR: 1, exp: 56, gold: 44, cleave: true },
     pusher : { name: "蠻牛衝鋒 BB", icon: "🦏", hp: 42, atk: 17, def: 10, agi: 12, move: 5, minR: 1, maxR: 1, exp: 54, gold: 42, pusher: true },
+    metal  : { name: "黃金金屬 BB", icon: "✨", hp: 22,  atk: 8,  def: 10, agi: 20, move: 5, minR: 1, maxR: 1, exp: 420, gold: 220, metal: true },
     boss   : { name: "BB 魔皇領主", icon: "👹", hp: 115, atk: 24, def: 14, agi: 14, move: 4, minR: 1, maxR: 2, exp: 100, gold: 160, boss: true, cleave: true }
   };
 
@@ -613,6 +689,96 @@
     }
   ];
 
+  // v1.3 擴充至 20 大戰役章節 ＋ 第 21 章起無盡遠征！
+  const EXTRA_CHAPTER_THEMES = [
+    [6,  "第6章 · 迷霧毒沼林",   "穿過劇毒沼澤，提防遠程噴射與薩滿回復",     "bog"],
+    [7,  "第7章 · 斷崖雙橋陣",   "兩座石橋夾擊，搶佔高地以弓箭與火法壓制",   "twinbridge"],
+    [8,  "第8章 · 古代圓形競技場","四面受敵的石磚競技場，中央聖泉必爭",       "arena"],
+    [9,  "第9章 · 鐵壁關隘強攻", "突破裝甲重衛與蠻牛推前組成的鋼鐵防線",     "fortress"],
+    [10, "第10章 · 暗影大將軍殿","【中盤 Boss】討伐暗影魔皇領主與禁衛軍",     "throne"],
+    [11, "第11章 · 血月墓園夜襲","疾跑與裂地巨屍從兩翼包抄",                 "graveyard"],
+    [12, "第12章 · 聖域神殿迴廊","善用雙聖泉祭壇回魔，黑貓火海清場",         "shrine"],
+    [13, "第13章 · 火山熔岩峽谷","狹窄高地與毒沼交錯，步步為營",             "canyon"],
+    [14, "第14章 · 死亡騎士前哨","高防重裝與薩滿聯手，用電漿與破甲擊潰",     "fortress"],
+    [15, "第15章 · 煉獄魔皇要塞","【高難 Boss】雙裂地巨屍護衛魔皇領主！",     "throne"],
+    [16, "第16章 · 崩壞天空石橋","狹路相逢！白貓與 IRON 頂住蠻牛衝鋒",       "twinbridge"],
+    [17, "第17章 · 劇毒深淵祭壇","沼澤與聖泉並存，橙貓聖光靈氣淨化全軍",     "bog"],
+    [18, "第18章 · 皇家禁衛演武場","精銳 BB 全體出動的大混戰",                  "arena"],
+    [19, "第19章 · 黑曜石最終城門","最後一道防線！擊潰魔皇親衛隊",             "fortress"],
+    [20, "第20章 · 星界魔皇神座","【最終章 Boss】雙魔皇領主降臨！終極決戰！", "throne"]
+  ];
+
+  function buildThemedMap(style, seed) {
+    const baseIdx = style === "bog" ? 1 : style === "twinbridge" ? 1 : style === "arena" ? 0 : style === "fortress" ? 3 : style === "throne" ? 4 : style === "shrine" ? 2 : (seed % 5);
+    const m = STAGES[baseIdx].map.map(row => row.slice());
+    // Customize terrain accents per theme
+    if (style === "bog") {
+      [[2,3],[3,3],[8,3],[9,3],[2,5],[9,5]].forEach(([x,y]) => { if (m[y]?.[x] === 0) m[y][x] = 4; });
+      m[6][5] = 5; m[6][6] = 5;
+    } else if (style === "arena") {
+      m[4][5] = 5; m[4][6] = 5; m[2][2] = 2; m[2][9] = 2; m[7][2] = 2; m[7][9] = 2;
+    } else if (style === "canyon") {
+      [[1,2],[10,2],[1,5],[10,5]].forEach(([x,y]) => { m[y][x] = 2; });
+      [[4,4],[7,4]].forEach(([x,y]) => { m[y][x] = 4; });
+    } else if (style === "graveyard") {
+      [[3,2],[8,2],[3,6],[8,6]].forEach(([x,y]) => { m[y][x] = 3; });
+      m[5][5] = 5;
+    } else if (style === "shrine") {
+      m[3][5] = 5; m[3][6] = 5; m[6][5] = 5; m[6][6] = 5;
+    }
+    return m;
+  }
+
+  function buildStageEnemies(stageNum, isBossStage) {
+    const count = Math.min(11, 6 + Math.floor(stageNum / 3));
+    const pool = ["armor", "runner", "spitter", "shaman", "cleave", "pusher", "grunt"];
+    const spots = [[5,1],[6,1],[3,2],[8,2],[2,1],[9,1],[4,3],[7,3],[1,2],[10,2],[5,3],[6,3]];
+    const list = [];
+    let sIdx = 0;
+    if (isBossStage) {
+      list.push({ type: "boss", x: spots[sIdx][0], y: spots[sIdx][1] }); sIdx++;
+      if (stageNum >= 20) {
+        list.push({ type: "boss", x: spots[sIdx][0], y: spots[sIdx][1] }); sIdx++;
+      }
+    }
+    while (list.length < count && sIdx < spots.length) {
+      const t = pool[(stageNum * 3 + sIdx * 5) % pool.length];
+      list.push({ type: t, x: spots[sIdx][0], y: spots[sIdx][1] });
+      sIdx++;
+    }
+    return list;
+  }
+
+  EXTRA_CHAPTER_THEMES.forEach(([id, name, sub, style]) => {
+    const isBoss = (id % 5 === 0);
+    STAGES.push({
+      id, name, sub,
+      scale: +(1.0 + (id - 1) * 0.28).toFixed(2),
+      rewardGold: Math.round(80 + id * 55 + (isBoss ? 180 : 0)),
+      map: buildThemedMap(style, id),
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies: buildStageEnemies(id, isBoss)
+    });
+  });
+
+  function getStageDef(stageId) {
+    const found = STAGES.find(s => s.id === stageId);
+    if (found) return found;
+    // 第 21 章起：無盡遠征無限生成！
+    const isBoss = (stageId % 5 === 0);
+    const styles = ["arena", "fortress", "bog", "canyon", "throne"];
+    return {
+      id: stageId,
+      name: `第${stageId}章 · 無盡遠征${isBoss ? "【領主】" : ""}`,
+      sub: `無盡挑戰第 ${stageId - 20} 層，敵軍全面強化並掉落高額軍資！`,
+      scale: +(1.0 + (stageId - 1) * 0.30).toFixed(2),
+      rewardGold: Math.round(120 + stageId * 65 + (isBoss ? 250 : 0)),
+      map: buildThemedMap(styles[stageId % styles.length], stageId),
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies: buildStageEnemies(stageId, isBoss)
+    };
+  }
+
   /* =========================================================
      4. PERSISTENT CAMPAIGN STATE (AUTO-SAVE)
      ========================================================= */
@@ -620,11 +786,11 @@
     const roster = {};
     CAT_DEFS.forEach(c => {
       roster[c.id] = {
-        lv: 1, exp: 0, weaponLv: 1, masteryXp: 0, masteryLv: 1,
+        lv: 1, exp: 0, promo: 0, weaponLv: 1, armorLv: 1, masteryXp: 0, masteryLv: 1,
         hp: c.baseHp, mp: c.baseMp, atk: c.baseAtk, def: c.baseDef, agi: c.baseAgi
       };
     });
-    return { gold: 120, herbs: 6, ethers: 4, unlockedStage: 1, currentStage: 1, roster, bonds: {} };
+    return { gold: 120, herbs: 6, ethers: 4, unlockedStage: 1, currentStage: 1, autoBattle: false, fullAnim: true, towerMedals: 0, maxTowerFloor: 0, clearedGates: [], roster, bonds: {} };
   }
   function loadSave() {
     try {
@@ -647,16 +813,16 @@
             const lvUp = Math.max(0, (prev.lv || 1) - 1);
             base.roster[c.id] = {
               lv: prev.lv || 1, exp: prev.exp || 0,
-              weaponLv: prev.weaponLv || 1, masteryXp: prev.masteryXp || 0, masteryLv: prev.masteryLv || 1,
+              weaponLv: prev.weaponLv || 1, armorLv: prev.armorLv || 1, masteryXp: prev.masteryXp || 0, masteryLv: prev.masteryLv || 1,
               hp: c.baseHp + lvUp * c.growth.hp, mp: c.baseMp + lvUp * c.growth.mp,
               atk: c.baseAtk + lvUp * c.growth.atk, def: c.baseDef + lvUp * c.growth.def, agi: c.baseAgi + lvUp * c.growth.agi
             };
           } else {
-            base.roster[c.id] = Object.assign(base.roster[c.id], prev);
+            base.roster[c.id] = Object.assign(base.roster[c.id], prev); if (!Number.isFinite(base.roster[c.id].promo)) base.roster[c.id].promo = 0; if (!Number.isFinite(base.roster[c.id].armorLv)) base.roster[c.id].armorLv = 1;
           }
         }
       });
-      base.bonds = d.bonds || {}; if (!Number.isFinite(base.ethers)) base.ethers = 4;
+      base.bonds = d.bonds || {}; if (!Number.isFinite(base.ethers)) base.ethers = 4; if (!Number.isFinite(base.towerMedals)) base.towerMedals = 0; if (!Number.isFinite(base.maxTowerFloor)) base.maxTowerFloor = 0; if (!Array.isArray(base.clearedGates)) base.clearedGates = [];
       return base;
     } catch { return defaultSave(); }
   }
@@ -675,6 +841,105 @@
   /* =========================================================
      5. LIVE BATTLE ENGINE STATE
      ========================================================= */
+  // v1.7 每 250 章卡章機制 ＋ 爬塔試驗（收集經驗直灌最低等貓貓！）
+  const CHAPTER_GATE_STEP = 250;
+  let inTower = false;
+  let towerFloor = 1;
+  let towerGateChapter = 0; // 若為 250/500/750 代表因卡章觸發的解封試煉；0 代表自由練等爬塔
+  let towerBlessings = { expMult: 1.0, statMult: 1.0, mpHalf: false, startUlt: false };
+  let towerExpPool = 0;
+
+  // 綜合等級（方便跨 0轉/1轉/2轉 統一比較哪隻貓最低級！）
+  function getCatTotalLevel(r) {
+    if (!r) return 1;
+    const p = r.promo || 0;
+    return (p === 0 ? 0 : p === 1 ? 100 : 300) + (r.lv || 1);
+  }
+  function getGateRequiredTotalLv(gateChapter) {
+    // 250章解封要求全員達到 100級(轉職I)；500章要求全員達到 200綜合級(1轉100級)；750章要求全員達到 300綜合級(轉職II)...
+    return Math.round((gateChapter / CHAPTER_GATE_STEP) * 100);
+  }
+  function formatTotalLvLabel(totalLv) {
+    if (totalLv >= 300) return `👑二轉 Lv.${totalLv - 300}`;
+    if (totalLv >= 100) return `⭐一轉 Lv.${Math.max(1, totalLv - 100)}`;
+    return `Lv.${totalLv}`;
+  }
+  function getLowestCatRoster() {
+    let best = null;
+    CAT_DEFS.forEach(def => {
+      const r = SAVE.roster[def.id];
+      const tot = getCatTotalLevel(r);
+      if (!best || tot < best.tot || (tot === best.tot && (r.exp || 0) < (best.r.exp || 0))) {
+        best = { def, r, tot };
+      }
+    });
+    return best;
+  }
+  function isGateBlocked(targetChapter) {
+    // 要進入第 251、501、751... 章時，檢查對應 250/500/750 章是否已解封
+    const gate = Math.floor((targetChapter - 1) / CHAPTER_GATE_STEP) * CHAPTER_GATE_STEP;
+    if (gate < CHAPTER_GATE_STEP) return 0;
+    if (SAVE.clearedGates.includes(gate)) return 0;
+    const reqTot = getGateRequiredTotalLv(gate);
+    const low = getLowestCatRoster();
+    if (low && low.tot >= reqTot) {
+      SAVE.clearedGates.push(gate);
+      persist();
+      return 0;
+    }
+    return gate;
+  }
+
+  function buildTowerStageDef(fl, gateChapter) {
+    const refStage = gateChapter > 0 ? gateChapter : Math.max(10, SAVE.unlockedStage);
+    const isBossFloor = (fl % 5 === 0);
+    const styles = ["shrine", "arena", "throne", "fortress", "canyon"];
+    const enemies = buildStageEnemies(Math.max(4, Math.round(refStage * 0.65) + fl), isBossFloor);
+    // 每 2 層必出 1~2 隻「✨ 黃金金屬 BB」（爆 10 倍經驗直灌最低等貓！）
+    if (fl % 2 === 1 || isBossFloor) {
+      enemies.push({ type: "metal", x: 1, y: 2 });
+      if (fl >= 3) enemies.push({ type: "metal", x: 10, y: 2 });
+    }
+    return {
+      id: fl,
+      isTower: true,
+      name: gateChapter > 0 ? `🗼 第${gateChapter}章解封塔 ${fl}F` : `🗼 試煉練等塔 ${fl}F`,
+      sub: "經驗收集池啟動：全隊經驗直灌最低等級貓貓（陣亡照食！）",
+      scale: +(1.0 + (Math.max(1, refStage * 0.45) + fl * 1.4) * 0.24).toFixed(2),
+      rewardGold: Math.round(140 + fl * 75 + refStage * 20),
+      map: buildThemedMap(styles[fl % styles.length], fl + 77),
+      spawns: [[4,8],[5,8],[6,8],[7,8],[5,9],[6,9]],
+      enemies
+    };
+  }
+
+  function startTowerTrial(gateChapter = 0, floorNum = 1) {
+    clearTimeout(autoAdvanceTimer);
+    inTower = true;
+    towerGateChapter = gateChapter;
+    towerFloor = floorNum;
+    if (floorNum === 1) {
+      towerBlessings = { expMult: 1.0, statMult: 1.0, mpHalf: false, startUlt: false };
+      towerExpPool = 0;
+    }
+    if (fl_max_check(floorNum)) { SAVE.maxTowerFloor = Math.max(SAVE.maxTowerFloor || 0, floorNum); persist(); }
+    stage = buildTowerStageDef(floorNum, gateChapter);
+    initBattleEntities();
+    const low = getLowestCatRoster();
+    const reqTxt = gateChapter > 0
+      ? `目標全員達 ${formatTotalLvLabel(getGateRequiredTotalLv(gateChapter))} 解封第 ${gateChapter + 1} 章`
+      : "自由刷經練等模式";
+    setMsg(`🗼 進入【${stage.name}】！經驗池將直灌最低級【${low.def.name} ${formatTotalLvLabel(low.tot)}】（${reqTxt}）！`);
+  }
+  function fl_max_check(n) { return Number.isFinite(n) && n > 0; }
+
+  function exitTowerToMain(nextChapter) {
+    clearTimeout(autoAdvanceTimer);
+    inTower = false;
+    towerGateChapter = 0;
+    startStage(nextChapter || SAVE.currentStage || 1);
+  }
+
   let stage = STAGES[0];
   let units = [];
   let turnOrder = [];
@@ -711,45 +976,80 @@
   }
 
   function startStage(stageId) {
-    stage = STAGES.find(s => s.id === stageId) || STAGES[0];
+    // v1.7 檢查每 250 章卡章封印！未達標自動進入爬塔試驗幫低等貓升級！
+    const blockedGate = isGateBlocked(stageId);
+    if (blockedGate > 0) {
+      startTowerTrial(blockedGate, 1);
+      return;
+    }
+    inTower = false;
+    towerGateChapter = 0;
+    stage = getStageDef(stageId);
     SAVE.currentStage = stage.id;
     persist();
+    initBattleEntities();
+  }
+
+  function initBattleEntities() {
     units = [];
     floats = []; fxRings = [];
     let uid = 1;
+    const medalMult = 1 + (SAVE.towerMedals || 0) * 0.15;
+    const towerBuff = inTower ? (towerBlessings.statMult || 1.0) : 1.0;
+    const totalMult = medalMult * towerBuff;
+
+    // 找出塔內最低等級嘅 2 隻貓，給予試煉護盾減傷 50%！
+    const sortedByTot = CAT_DEFS.map(d => ({ id: d.id, tot: getCatTotalLevel(SAVE.roster[d.id]) })).sort((a, b) => a.tot - b.tot);
+    const protectedSet = new Set(inTower ? sortedByTot.slice(0, 2).map(x => x.id) : []);
 
     CAT_DEFS.forEach((def, idx) => {
       const r = SAVE.roster[def.id];
+      const pr = r.promo || 0;
       const sp = stage.spawns[idx] || [idx % 5, 8];
-      const wBonus = (r.weaponLv - 1) * 4;
+      const wBonus = ((r.weaponLv || 1) - 1) * 4;
+      const aLv = r.armorLv || 1;
+      const aDefBonus = (aLv - 1) * 3;
+      const aHpBonus = (aLv - 1) * 8;
+      const maxHp = Math.round((r.hp + aHpBonus) * totalMult);
+      const atk = Math.round((r.atk + wBonus) * totalMult);
+      const defVal = Math.round((r.def + aDefBonus) * totalMult);
       units.push({
-        uid: uid++, team: "cat", catId: def.id, name: def.name, title: def.title,
+        uid: uid++, team: "cat", catId: def.id, name: def.name,
+        promo: pr, title: getCatTitle(def.id, pr),
         weaponName: def.weaponName + (r.weaponLv > 1 ? `+${r.weaponLv - 1}` : ""),
-        specialName: def.specialName, spells: def.spells,
-        lv: r.lv, exp: r.exp, masteryLv: r.masteryLv, masteryXp: r.masteryXp,
-        maxHp: r.hp, hp: r.hp, maxMp: r.mp, mp: r.mp,
-        atk: r.atk + wBonus, def: r.def, agi: r.agi,
-        move: def.move, minR: def.minRange, maxR: def.maxRange,
+        armorName: def.armorName + (aLv > 1 ? `+${aLv - 1}` : ""),
+        specialName: def.specialName,
+        spells: getUnlockedSpells(def.id, pr, r.lv),
+        ultimate: getCatUltimate(def.id, pr),
+        lv: r.lv, exp: r.exp, sp: (inTower && towerBlessings.startUlt) ? 100 : 25,
+        trialShield: protectedSet.has(def.id),
+        masteryLv: r.masteryLv, masteryXp: r.masteryXp,
+        maxHp, hp: maxHp, maxMp: r.mp, mp: r.mp,
+        atk, def: defVal, agi: r.agi,
+        move: def.move + (pr >= 2 ? 1 : 0), minR: def.minRange, maxR: def.maxRange,
         x: sp[0], y: sp[1], rx: sp[0], ry: sp[1], guarding: false, burn: 0, shock: 0, brk: 0, bless: 0
       });
     });
 
     stage.enemies.forEach((e, idx) => {
       const t = BB_TYPES[e.type];
-      const sc = stage.scale;
+      const sc = t.metal ? 1.0 : stage.scale;
       const maxHp = Math.round(t.hp * sc);
       units.push({
-        uid: uid++, team: "bb", bbType: e.type, icon: t.icon, name: t.name, title: t.boss ? "最終領主" : "BB 軍團",
+        uid: uid++, team: "bb", bbType: e.type, icon: t.icon, name: t.name, title: t.metal ? "10倍經驗史萊姆" : t.boss ? "最終領主" : "BB 軍團",
         maxHp, hp: maxHp, maxMp: 20, mp: 20,
         atk: Math.round(t.atk * sc), def: Math.round(t.def * sc), agi: t.agi + (idx % 3),
         move: t.move, minR: t.minR, maxR: t.maxR,
-        expValue: t.exp, goldValue: Math.round(t.gold * sc),
-        healer: !!t.healer, cleave: !!t.cleave, pusher: !!t.pusher, boss: !!t.boss,
+        expValue: t.exp, goldValue: Math.round(t.gold * stage.scale),
+        healer: !!t.healer, cleave: !!t.cleave, pusher: !!t.pusher, boss: !!t.boss, metal: !!t.metal,
         x: e.x, y: e.y, rx: e.x, ry: e.y, guarding: false, burn: 0, shock: 0, brk: 0, bless: 0
       });
     });
 
-    $("#stagePill").textContent = stage.name;
+    const pill = $("#stagePill");
+    pill.textContent = stage.name + (inTower && towerGateChapter > 0 ? ` · 最低${formatTotalLvLabel(getLowestCatRoster().tot)}/${formatTotalLvLabel(getGateRequiredTotalLv(towerGateChapter))}` : "");
+    pill.classList.toggle("tower", inTower);
+    $("#btnTower").textContent = inTower ? "🗺️ 返回主線" : "🗼 爬塔試驗";
     $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
     buildTurnQueue();
     nextTurn();
@@ -777,8 +1077,10 @@
     if (!u) return;
     $("#uPort").innerHTML = u.team === "cat" ? catFigSvg(u.catId) : `<span>${u.icon}</span>`;
     $("#uName").textContent = `${u.name} · ${u.title}`;
+    const pTag = u.team === "cat" && (u.promo || 0) > 0 ? `${promoBadge(u.promo)} ` : "";
+    const capLv = u.team === "cat" ? PROMO_CAP[Math.min(2, u.promo || 0)] : 99;
     $("#uSub").textContent = u.team === "cat"
-      ? `LV.${u.lv} ｜ ${u.weaponName} (熟練Lv.${u.masteryLv})`
+      ? `${pTag}LV.${u.lv}${capLv < 999 ? "/" + capLv : ""} ｜ ${u.weaponName} (熟練Lv.${u.masteryLv})`
       : `${u.boss ? "👹 王級" : "🧟 敵軍"} ｜ 射程 ${u.minR}~${u.maxR}`;
     $("#uHpBar").style.width = Math.max(0, Math.round(u.hp / u.maxHp * 100)) + "%";
     $("#uHpTxt").textContent = `${u.hp}/${u.maxHp}`;
@@ -786,6 +1088,9 @@
     $("#uMpTxt").textContent = `${u.mp}/${u.maxMp}`;
     $("#uExpBar").style.width = u.team === "cat" ? `${u.exp}%` : "0%";
     $("#uExpTxt").textContent = u.team === "cat" ? `${u.exp}/100` : "--";
+    const spVal = u.team === "cat" ? Math.min(100, Math.round(u.sp || 0)) : 0;
+    $("#uSpBar").style.width = spVal + "%";
+    $("#uSpTxt").textContent = u.team === "cat" ? (spVal >= 100 ? "MAX!" : `${spVal}%`) : "--";
 
     const bond = getAdjacentBondBonus(u);
     const atkTxt = bond.atkPct > 0 ? `${u.atk}<span style="color:#fde047;">+${Math.round(u.atk*bond.atkPct)}</span>` : u.atk;
@@ -878,26 +1183,131 @@
     }
   }
 
+  // v1.3 過關時自動用軍資盡量強化武器（優先升最低階武器，全隊平均變強！）＋ 補給藥草／魔力水
+  function autoUpgradePartyWeapons() {
+    let upgraded = 0;
+    const names = [];
+    // Buy emergency herbs/ethers if very low
+    if (SAVE.herbs < 3 && SAVE.gold >= 45) { SAVE.gold -= 45; SAVE.herbs += 3; }
+    if (SAVE.ethers < 2 && SAVE.gold >= 55) { SAVE.gold -= 55; SAVE.ethers += 3; }
+
+    let guard = 0;
+    while (guard++ < 50) {
+      // v1.6 武器與防具輪流自動強化（優先升最低階裝備，攻防平衡變強！）
+      const cands = [];
+      CAT_DEFS.forEach(d => {
+        const r = SAVE.roster[d.id];
+        const wLv = r.weaponLv || 1, aLv = r.armorLv || 1;
+        const wCost = 55 + (wLv - 1) * 45;
+        const aCost = 50 + (aLv - 1) * 40;
+        if (SAVE.gold >= wCost) cands.push({ kind: "w", def: d, r, lv: wLv, cost: wCost });
+        if (SAVE.gold >= aCost) cands.push({ kind: "a", def: d, r, lv: aLv, cost: aCost });
+      });
+      cands.sort((a, b) => a.lv - b.lv || a.cost - b.cost);
+      if (!cands.length) break;
+      const pick = cands[0];
+      SAVE.gold -= pick.cost;
+      if (pick.kind === "w") {
+        pick.r.weaponLv++;
+        names.push(`${pick.def.name}武+${pick.r.weaponLv - 1}`);
+      } else {
+        pick.r.armorLv = (pick.r.armorLv || 1) + 1;
+        names.push(`${pick.def.name}防+${pick.r.armorLv - 1}`);
+      }
+      upgraded++;
+    }
+    return { upgraded, summary: names.slice(-4).join("、") };
+  }
+
+  function grantTowerBlessing() {
+    const roll = Math.floor(Math.random() * 4);
+    if (roll === 0) { towerBlessings.expMult = +(towerBlessings.expMult + 0.6).toFixed(1); return "🔮 祝福：試煉經驗 +60%"; }
+    if (roll === 1) { towerBlessings.statMult = +(towerBlessings.statMult + 0.25).toFixed(2); return "⚔️ 祝福：塔內攻防血 +25%"; }
+    if (roll === 2) { towerBlessings.mpHalf = true; return "💧 祝福：魔法消耗減半"; }
+    towerBlessings.startUlt = true; return "🔥 祝福：開局必殺氣槽 100%";
+  }
+
+  let autoAdvanceTimer = null;
   function checkBattleEnd() {
     const catsAlive = units.some(u => u.team === "cat" && u.hp > 0);
     const bbsAlive = units.some(u => u.team === "bb" && u.hp > 0);
     if (!bbsAlive) {
       phase = "over";
       SAVE.gold += stage.rewardGold;
-      if (stage.id >= SAVE.unlockedStage && stage.id < STAGES.length) SAVE.unlockedStage = stage.id + 1;
       syncCatsToSave();
+      const up = autoUpgradePartyWeapons();
+
+      // v1.7 爬塔試驗結算：額外通關大經驗池直灌最低等貓！若全員達標即刻解封進入第 251/501... 章！
+      if (inTower) {
+        const floorBonusExp = Math.round((240 + towerFloor * 140) * (towerBlessings.expMult || 1.0));
+        funnelExpToLowestCats(floorBonusExp);
+        const blessTxt = grantTowerBlessing();
+        const low = getLowestCatRoster();
+        persist();
+        $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
+        sfxLevelUp();
+
+        if (towerGateChapter > 0 && low.tot >= getGateRequiredTotalLv(towerGateChapter)) {
+          if (!SAVE.clearedGates.includes(towerGateChapter)) {
+            SAVE.clearedGates.push(towerGateChapter);
+            SAVE.towerMedals = (SAVE.towerMedals || 0) + 1;
+          }
+          const nextMain = towerGateChapter + 1;
+          if (nextMain > SAVE.unlockedStage) SAVE.unlockedStage = nextMain;
+          persist();
+          setMsg(`🎉 全員達標！解除第 ${towerGateChapter} 章封印＋獲得🏅試煉勳章(全隊永久+15%全能力)！⏭️ 直衝第 ${nextMain} 章！`);
+          clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = setTimeout(() => { if (phase === "over") exitTowerToMain(nextMain); }, 1800);
+        } else {
+          const progTxt = towerGateChapter > 0
+            ? `最低【${low.def.name} ${formatTotalLvLabel(low.tot)}/${formatTotalLvLabel(getGateRequiredTotalLv(towerGateChapter))}】`
+            : `最低【${low.def.name} ${formatTotalLvLabel(low.tot)}】`;
+          setMsg(`🗼 通過 ${towerFloor}F！收集池直灌 +${floorBonusExp}EXP → ${progTxt} ｜ ${blessTxt} ｜ ⏭️ 進攻 ${towerFloor + 1}F！`);
+          clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = setTimeout(() => { if (phase === "over") startTowerTrial(towerGateChapter, towerFloor + 1); }, 1400);
+        }
+        return true;
+      }
+
+      // 主線章節勝利
+      if (stage.id >= SAVE.unlockedStage) SAVE.unlockedStage = stage.id + 1;
       persist();
+      $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
       sfxLevelUp();
-      setMsg(`🏆 戰役勝利！獲得軍資 +${stage.rewardGold}G！打開軍團營地強化武器或挑戰下一章！`);
-      setTimeout(() => openCamp(`🏆 ${stage.name} 勝利！（+${stage.rewardGold}G）`), 950);
+      const nextId = stage.id + 1;
+      const gateNext = isGateBlocked(nextId);
+      const upTxt = up.upgraded > 0 ? ` ｜ 🔨自動升武防×${up.upgraded}(${up.summary})` : "";
+      if (gateNext > 0) {
+        const low = getLowestCatRoster();
+        setMsg(`🚧 觸發第 ${gateNext} 章卡章封印！最低【${low.def.name} ${formatTotalLvLabel(low.tot)}】需達 ${formatTotalLvLabel(getGateRequiredTotalLv(gateNext))}，即將自動進入🗼爬塔試驗收集經驗！`);
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(() => { if (phase === "over") startTowerTrial(gateNext, 1); }, 1800);
+      } else {
+        setMsg(`🏆 ${stage.name} 過關 +${stage.rewardGold}G！${upTxt} ｜ ⏭️ 進入第 ${nextId} 章！`);
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(() => { if (phase === "over") startStage(nextId); }, 1200);
+      }
       return true;
     }
+
     if (!catsAlive) {
       phase = "over";
       syncCatsToSave();
+      const up = autoUpgradePartyWeapons();
       persist();
-      setMsg("💀 六貓軍團暫時撤退！於營地重整裝備後再次挑戰！");
-      setTimeout(() => openCamp("💀 戰敗撤退 — 整備再戰"), 950);
+      $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
+      const upTxt = up.upgraded > 0 ? `🔨已自動升武防×${up.upgraded}！` : "";
+      if (inTower) {
+        const retryFl = Math.max(1, towerFloor - 1);
+        setMsg(`💀 試煉塔 ${towerFloor}F 暫退！${upTxt}保留已直灌的全部等級，自動退至 ${retryFl}F 繼續刷經！`);
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(() => { if (phase === "over") startTowerTrial(towerGateChapter, retryFl); }, 1500);
+      } else {
+        const retryId = Math.max(1, stage.id);
+        setMsg(`💀 暫時戰敗！${upTxt}保留全部等級經驗，即將自動再戰第 ${retryId} 章！`);
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(() => { if (phase === "over") startStage(retryId); }, 1500);
+      }
       return true;
     }
     return false;
@@ -907,10 +1317,7 @@
     units.filter(u => u.team === "cat").forEach(u => {
       const r = SAVE.roster[u.catId];
       if (!r) return;
-      r.lv = u.lv; r.exp = u.exp; r.masteryLv = u.masteryLv; r.masteryXp = u.masteryXp;
-      r.hp = u.maxHp; r.mp = u.maxMp;
-      const wBonus = (r.weaponLv - 1) * 4;
-      r.atk = u.atk - wBonus; r.def = u.def; r.agi = u.agi;
+      r.lv = u.lv; r.exp = u.exp; r.promo = u.promo || 0; r.masteryLv = u.masteryLv; r.masteryXp = u.masteryXp;
     });
   }
 
@@ -953,6 +1360,11 @@
     $("#wheelTitle").textContent = `⚔️ ${activeUnit.name} 的指令`;
     const targetsInAtk = computeRangeTiles(activeUnit.x, activeUnit.y, activeUnit.minR, activeUnit.maxR)
       .some(p => { const o = unitAt(p.x, p.y); return o && o.team === "bb"; });
+    const ultReady = (activeUnit.sp || 0) >= 100 && !!activeUnit.ultimate;
+    const ultBtn = $("#cmdUlt");
+    ultBtn.disabled = !ultReady;
+    ultBtn.classList.toggle("ult-ready", ultReady);
+    ultBtn.textContent = ultReady ? `🔥 必殺：${activeUnit.ultimate.name}` : `🔥 必殺技 (${Math.round(activeUnit.sp || 0)}%)`;
     $("#cmdAttack").disabled = !targetsInAtk;
     $("#cmdMagic").disabled = !activeUnit.spells.some(sp => activeUnit.mp >= sp.mp);
     const canHerb = SAVE.herbs > 0 && activeUnit.hp < activeUnit.maxHp;
@@ -964,6 +1376,16 @@
     setMsg(`請選擇【${activeUnit.name}】的行動指令！`);
   }
   function hideWheel() { $("#sfWheel").classList.remove("open"); $("#spellList").classList.remove("open"); }
+
+  $("#cmdUlt").onclick = () => {
+    if ((activeUnit.sp || 0) < 100 || !activeUnit.ultimate) return;
+    sfxSpecial();
+    selectedSpell = activeUnit.ultimate;
+    targetTiles = computeRangeTiles(activeUnit.x, activeUnit.y, selectedSpell.minR, selectedSpell.maxR);
+    phase = "target";
+    hideWheel();
+    setMsg(`🔥 必殺技【${selectedSpell.name}】就緒！點擊範圍格立即釋放終極必殺！`);
+  };
 
   $("#cmdAttack").onclick = () => {
     sfxCursor();
@@ -1084,15 +1506,142 @@
         def *= 0.55;
       }
     }
-    const raw = Math.max(4, Math.round((atk - def * 0.60) * (0.94 + Math.random() * 0.12)));
+    let raw = Math.max(4, Math.round((atk - def * 0.60) * (0.94 + Math.random() * 0.12))); if (defender.trialShield) raw = Math.max(2, Math.round(raw * 0.50));
     return { dmg: raw, isSpecial, isWeak };
+  }
+
+  function promoteCatUnit(catId, liveUnit) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    const r = SAVE.roster[catId];
+    if (!def || !r) return false;
+    const pr = r.promo || 0;
+    const reqLv = pr === 0 ? 100 : pr === 1 ? 200 : 9999;
+    if (r.lv < reqLv || pr >= 2) return false;
+
+    const newPromo = pr + 1;
+    r.promo = newPromo;
+    r.lv = 1;
+    r.exp = 0;
+    const mult = newPromo === 2 ? 1.35 : 1.22;
+    r.hp = Math.round(r.hp * mult) + 45 * newPromo;
+    r.mp = Math.round(r.mp * mult) + 18 * newPromo;
+    r.atk = Math.round(r.atk * mult) + 18 * newPromo;
+    r.def = Math.round(r.def * mult) + 14 * newPromo;
+    r.agi = Math.round(r.agi * 1.15) + 6 * newPromo;
+
+    if (liveUnit) {
+      const wBonus = ((r.weaponLv || 1) - 1) * 4;
+      const aLv = r.armorLv || 1;
+      const aDefBonus = (aLv - 1) * 3;
+      const aHpBonus = (aLv - 1) * 8;
+      liveUnit.promo = newPromo;
+      liveUnit.lv = 1; liveUnit.exp = 0;
+      liveUnit.title = getCatTitle(catId, newPromo);
+      liveUnit.maxHp = r.hp + aHpBonus; liveUnit.hp = r.hp + aHpBonus;
+      liveUnit.maxMp = r.mp; liveUnit.mp = r.mp;
+      liveUnit.atk = r.atk + wBonus; liveUnit.def = r.def + aDefBonus; liveUnit.agi = r.agi;
+      liveUnit.move = def.move + (newPromo >= 2 ? 1 : 0);
+      liveUnit.spells = getUnlockedSpells(catId, newPromo, 1);
+      liveUnit.ultimate = getCatUltimate(catId, newPromo);
+      liveUnit.sp = 100;
+      spawnFloat(liveUnit.x, liveUnit.y, `👑 轉職${newPromo === 1 ? "I" : "II"}！${liveUnit.title}！`, "#fef08a");
+    }
+    sfxLevelUp();
+    persist();
+    return true;
+  }
+
+  function addCatSp(cat, amt) {
+    if (!cat || cat.team !== "cat") return;
+    cat.sp = Math.min(100, (cat.sp || 0) + amt);
+  }
+
+  // v1.7 核心升級引擎：支援把 EXP 灌落任何貓貓（即使低等貓喺塔內陣亡都照食滿升級兼轉職！）
+  function applyExpToCatRoster(catId, expAmount) {
+    const def = CAT_DEFS.find(c => c.id === catId);
+    const r = SAVE.roster[catId];
+    if (!def || !r || expAmount <= 0) return { leveled: false, startExp: r?.exp || 0, endExp: r?.exp || 0 };
+    const live = units.find(u => u.team === "cat" && u.catId === catId);
+    const startExp = r.exp || 0;
+    r.exp = startExp + expAmount;
+    if (live) live.exp = r.exp;
+    let leveled = false;
+
+    const g = def.growth;
+    let guard = 0;
+    while (r.exp >= 100 && guard++ < 250) {
+      const pr = r.promo || 0;
+      const cap = PROMO_CAP[Math.min(2, pr)];
+      if (r.lv >= cap) {
+        if (pr < 2) {
+          promoteCatUnit(catId, live);
+          leveled = true;
+          continue;
+        }
+        r.exp = 99;
+        break;
+      }
+      r.exp -= 100; r.lv++; leveled = true;
+      const growthMult = pr >= 2 ? 1.65 : pr === 1 ? 1.32 : 1.0;
+      const dHp = Math.round(g.hp * growthMult), dMp = Math.round(g.mp * growthMult);
+      const dAtk = Math.round(g.atk * growthMult), dDef = Math.round(g.def * growthMult), dAgi = Math.round(g.agi * growthMult);
+      r.hp += dHp; r.mp += dMp; r.atk += dAtk; r.def += dDef; r.agi += dAgi;
+      if (live) {
+        live.lv = r.lv; live.exp = r.exp;
+        live.maxHp += dHp; if (live.hp > 0) live.hp = Math.min(live.maxHp, live.hp + dHp);
+        live.maxMp += dMp; live.mp = Math.min(live.maxMp, live.mp + dMp);
+        live.atk += dAtk; live.def += dDef; live.agi += dAgi;
+        const prevIds = new Set(live.spells.map(s => s.id));
+        const newList = getUnlockedSpells(catId, pr, r.lv);
+        newList.forEach(sp => {
+          if (!prevIds.has(sp.id)) {
+            spawnFloat(live.x, live.y, `📖學會新技!`, "#7dd3fc");
+            setMsg(`📖【${def.name}】升至 Lv.${r.lv}，學會新技能【${sp.name}】！`);
+          }
+        });
+        live.spells = newList;
+      }
+      if ((r.promo || 0) === 0 && r.lv >= 100) {
+        promoteCatUnit(catId, live);
+        setMsg(`🌟【${def.name}】達到 100 級！自動完成【轉職 I → ${getCatTitle(catId, 1)}】回到 Lv.1！`);
+      } else if ((r.promo || 0) === 1 && r.lv >= 200) {
+        promoteCatUnit(catId, live);
+        setMsg(`👑【${def.name}】達到 200 級！自動完成【轉職 II → ${getCatTitle(catId, 2)}】回到 Lv.1！`);
+      }
+    }
+    if (live) { live.lv = r.lv; live.exp = r.exp; }
+    return { leveled, startExp, endExp: r.exp };
+  }
+
+  // v1.7 爬塔「經驗收集池」：把經驗收集並 100% 直灌去當前最低等級的貓貓（一升超就自動灌去下一隻最低級貓！）
+  function funnelExpToLowestCats(totalExp) {
+    let rem = Math.round(totalExp);
+    towerExpPool += rem;
+    let lastRecipient = null, anyLeveled = false;
+    let guard = 0;
+    while (rem > 0 && guard++ < 60) {
+      const low = getLowestCatRoster();
+      if (!low) break;
+      const chunk = Math.min(rem, 100 - (low.r.exp || 0));
+      const res = applyExpToCatRoster(low.def.id, chunk);
+      if (res.leveled) anyLeveled = true;
+      lastRecipient = low;
+      rem -= chunk;
+    }
+    if (lastRecipient) {
+      const liveLow = units.find(u => u.team === "cat" && u.catId === lastRecipient.def.id);
+      if (liveLow) spawnFloat(liveLow.x, liveLow.y, `🔮直灌+${Math.round(totalExp)}EXP`, "#c084fc");
+      const pill = $("#stagePill");
+      if (inTower && towerGateChapter > 0) {
+        const curLow = getLowestCatRoster();
+        pill.textContent = `${stage.name} · 最低${formatTotalLvLabel(curLow.tot)}/${formatTotalLvLabel(getGateRequiredTotalLv(towerGateChapter))}`;
+      }
+    }
+    return { leveled: anyLeveled, startExp: 0, endExp: lastRecipient ? lastRecipient.r.exp : 0 };
   }
 
   function grantExpAndMastery(cat, expGain, didWeaponAttack) {
     if (!cat || cat.team !== "cat") return { leveled: false, startExp: 0, endExp: 0 };
-    const startExp = cat.exp;
-    cat.exp += expGain;
-    let leveled = false;
     if (didWeaponAttack) {
       cat.masteryXp += 18;
       if (cat.masteryLv < 3 && cat.masteryXp >= cat.masteryLv * 50) {
@@ -1100,20 +1649,24 @@
         spawnFloat(cat.x, cat.y, `⚔️熟練Lv.${cat.masteryLv}!`, "#fde047");
       }
     }
-    // Build Friendship with adjacent cats!
-    units.filter(o => o.team === "cat" && o.hp > 0 && o.uid !== cat.uid && manhattan(cat.x, cat.y, o.x, o.y) === 1)
-      .forEach(o => addBond(cat.catId, o.catId, 5));
+    const adjCats = units.filter(o => o.team === "cat" && o.hp > 0 && o.uid !== cat.uid && manhattan(cat.x, cat.y, o.x, o.y) === 1);
+    adjCats.forEach(o => addBond(cat.catId, o.catId, 5));
+    addCatSp(cat, 26 + adjCats.length * 6);
 
-    while (cat.exp >= 100) {
-      cat.exp -= 100; cat.lv++; leveled = true;
-      const g = CAT_DEFS.find(c => c.id === cat.catId).growth;
-      cat.maxHp += g.hp; cat.hp = Math.min(cat.maxHp, cat.hp + g.hp);
-      cat.maxMp += g.mp; cat.mp = Math.min(cat.maxMp, cat.mp + g.mp);
-      cat.atk += g.atk; cat.def += g.def; cat.agi += g.agi;
+    let res;
+    if (inTower) {
+      // 爬塔模式：所有擊殺與行動獲得的經驗值（含塔層＋祝福倍率）直接收集並灌給最低等級貓貓！
+      const refStage = towerGateChapter > 0 ? towerGateChapter : Math.max(10, SAVE.unlockedStage);
+      const towerMult = (2.4 + towerFloor * 0.35) * (towerBlessings.expMult || 1.0) * (1 + refStage * 0.04);
+      const pooledExp = Math.round(expGain * towerMult);
+      res = funnelExpToLowestCats(pooledExp);
+    } else {
+      const stageExpBoost = Math.round(expGain * (1 + (stage.id - 1) * 0.45));
+      res = applyExpToCatRoster(cat.catId, stageExpBoost);
     }
     syncCatsToSave();
     persist();
-    return { leveled, startExp, endExp: cat.exp };
+    return res;
   }
 
   async function executeAction(attacker, tx, ty, spell) {
@@ -1122,7 +1675,8 @@
     targetTiles = [];
 
     if (spell && spell.kind === "heal") {
-      attacker.mp = Math.max(0, attacker.mp - spell.mp);
+      if (spell.isUltimate) { attacker.sp = 0; sfxSpecial(); }
+      else attacker.mp = Math.max(0, attacker.mp - (inTower && towerBlessings.mpHalf ? Math.max(1, Math.floor(spell.mp * 0.5)) : spell.mp));
       const targets = units.filter(u => u.team === attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
       sfxHeal();
       fxRings.push({ x: tx, y: ty, col: spell.col, t: 0, scale: 1 + (spell.aoe || 0) * 0.65 });
@@ -1131,8 +1685,9 @@
         const healAmt = Math.round((spell.power + attacker.lv * 3.5) * (1 + bondH.atkPct * 1.2));
         t.hp = Math.min(t.maxHp, t.hp + healAmt);
         t.burn = 0; t.shock = 0; t.brk = 0; // 聖光淨化所有異常！
-        if (spell.bless) t.bless = 2;       // 聖光靈氣附加 2 回合防禦祝福！
-        spawnFloat(t.x, t.y, spell.bless ? `✨+${healAmt} 祝福` : `💚+${healAmt}`, "#4ade80");
+        if (spell.bless) t.bless = spell.isUltimate ? 3 : 2;
+        if (spell.mpRestore) t.mp = Math.min(t.maxMp, t.mp + spell.mpRestore);
+        spawnFloat(t.x, t.y, spell.mpRestore ? `☀️+${healAmt} 💧+${spell.mpRestore}` : (spell.bless ? `✨+${healAmt} 祝福` : `💚+${healAmt}`), "#4ade80");
         if (attacker.team === "cat" && t.uid !== attacker.uid) addBond(attacker.catId, t.catId, 6);
       });
       if (attacker.team === "cat") {
@@ -1147,7 +1702,9 @@
     // Offensive Attack or Spell
     let victims = [];
     if (spell) {
-      attacker.mp = Math.max(0, attacker.mp - spell.mp);
+      if (spell.isUltimate) { attacker.sp = 0; }
+      else attacker.mp = Math.max(0, attacker.mp - (inTower && towerBlessings.mpHalf ? Math.max(1, Math.floor(spell.mp * 0.5)) : spell.mp));
+      if (spell.selfShield) { attacker.bless = 3; attacker.guarding = true; spawnFloat(attacker.x, attacker.y, "🛡️ 鐵壁神佑!", "#facc15"); }
       victims = units.filter(u => u.team !== attacker.team && u.hp > 0 && manhattan(u.x, u.y, tx, ty) <= spell.aoe);
       fxRings.push({ x: tx, y: ty, col: spell.col, t: 0, scale: 1 + (spell.aoe || 0) * 0.65 });
     } else {
@@ -1169,7 +1726,7 @@
     victims.forEach((v, idx) => {
       const resV = idx === 0 ? { dmg, isWeak } : calcDamage(attacker, v, (spell ? spell.power : 1.0) * 0.85, spell);
       const d = resV.dmg;
-      v.hp = Math.max(0, v.hp - d);
+      v.hp = Math.max(0, v.hp - d); if (v.team === "cat" && v.hp > 0) addCatSp(v, 22);
       let tag = "";
       if (spell && spell.status && v.hp > 0) {
         if (spell.status === "burn") { v.burn = 2; tag = "🔥"; }
@@ -1233,6 +1790,10 @@
         banner.textContent = `⚡ 武器必殺：${att.specialName}！`;
         banner.classList.add("show");
         sfxSpecial();
+      } else if (spell && spell.isUltimate) {
+        banner.textContent = `🔥 終極必殺：${spell.name}！`;
+        banner.classList.add("show");
+        sfxSpecial();
       } else if (spell) {
         banner.textContent = `✨ ${spell.name}！`;
         banner.classList.add("show");
@@ -1255,7 +1816,7 @@
       }
 
       const start = performance.now();
-      const dur = isSpecial ? 1280 : 960;
+      const dur = (isSpecial || spell?.isUltimate) ? 1320 : 960;
       const attIsCat = att.team === "cat";
 
       function frame(now) {
@@ -1265,12 +1826,12 @@
 
         // Saturn-style dramatic sunset/night sky + perspective checkered battle floor
         const sky = ctx.createLinearGradient(0, 0, 0, H * 0.62);
-        sky.addColorStop(0, isSpecial ? "#3b0764" : "#0b1942");
-        sky.addColorStop(1, isSpecial ? "#7c2d12" : "#1d4ed8");
+        const isEpic = isSpecial || !!spell?.isUltimate; sky.addColorStop(0, isEpic ? "#3b0764" : "#0b1942");
+        sky.addColorStop(1, isEpic ? "#991b1b" : "#1d4ed8");
         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.62);
 
-        // Speed lines during Weapon Special!
-        if (isSpecial) {
+        // Speed lines during Weapon Special / Ultimate!
+        if (isEpic) {
           ctx.strokeStyle = "rgba(254,240,138,0.28)"; ctx.lineWidth = 2;
           for (let i = 0; i < 18; i++) {
             const y = ((i * 23 + now * 0.4) % (H * 0.62));
@@ -1422,6 +1983,35 @@
     const enemies = units.filter(e => e.team === "bb" && e.hp > 0);
     if (!enemies.length) { nextTurn(); return; }
 
+    // v1.5 必殺技氣槽 100% 時優先釋放終極必殺技！
+    if ((u.sp || 0) >= 100 && u.ultimate) {
+      const ult = u.ultimate;
+      if (ult.kind === "heal") {
+        const injured = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.72);
+        if (injured.length >= 2 || injured.some(c => c.hp < c.maxHp * 0.45)) {
+          setTimeout(() => executeAction(u, u.x, u.y, ult), 240);
+          return;
+        }
+      } else {
+        let bestU = null, bestUScore = 0;
+        for (const k of reach.keys()) {
+          const [mx, my] = k.split(",").map(Number);
+          const cands = computeRangeTiles(mx, my, ult.minR, ult.maxR);
+          for (const ct of cands) {
+            const hits = enemies.filter(o => manhattan(o.x, o.y, ct.x, ct.y) <= ult.aoe);
+            if (!hits.length) continue;
+            const sc = hits.reduce((acc, o) => acc + 300 + (o.boss ? 280 : 0), 0);
+            if (sc > bestUScore) { bestUScore = sc; bestU = { mx, my, tx: ct.x, ty: ct.y }; }
+          }
+        }
+        if (bestU) {
+          u.x = bestU.mx; u.y = bestU.my;
+          setTimeout(() => executeAction(u, bestU.tx, bestU.ty, ult), 240);
+          return;
+        }
+      }
+    }
+
     // v1.2 橙貓（補師）智能網格搜尋：連空地中心點都識搵，優先用 Area Heal 救最多傷兵！
     const hurtCats = units.filter(c => c.team === "cat" && c.hp > 0 && c.hp < c.maxHp * 0.78).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
     const healSpells = u.spells.filter(s => s.kind === "heal" && u.mp >= s.mp);
@@ -1570,7 +2160,7 @@
     ctx.lineTo(p.x, p.y + hh);
     ctx.lineTo(p.x - hw, p.y);
     ctx.closePath();
-    ctx.fillStyle = terr.top; ctx.fill();
+    ctx.fillStyle = inTower ? (terr.id === 0 ? "#312e81" : terr.id === 1 ? "#4c1d95" : terr.id === 2 ? "#7e22ce" : terr.id === 5 ? "#06b6d4" : terr.top) : terr.top; ctx.fill();
     ctx.strokeStyle = "rgba(15,23,42,0.45)"; ctx.lineWidth = 1; ctx.stroke();
 
     // Holy Shrine glowing rune
@@ -1815,15 +2405,20 @@
      ========================================================= */
   function openCamp(customTitle) {
     $("#campTitle").textContent = customTitle || "🏰 光明六貓軍團營地（整備與鍛造）";
-    $("#campSummary").textContent = `💰 軍資：${SAVE.gold}G ｜ 🧪 藥草：${SAVE.herbs} ｜ 💧 魔力水：${SAVE.ethers} ｜ 並肩作戰自動累積友情羈絆！`;
+    const nextGate = (Math.floor(Math.max(0, (SAVE.unlockedStage || 1) - 1) / CHAPTER_GATE_STEP) + 1) * CHAPTER_GATE_STEP;
+    $("#campSummary").textContent = `💰 ${SAVE.gold}G ｜ 🧪 藥草:${SAVE.herbs} ｜ 💧 魔力水:${SAVE.ethers} ｜ 🏅 試煉勳章:${SAVE.towerMedals || 0}(全能力+${(SAVE.towerMedals || 0) * 15}%) ｜ 下次卡章:第${nextGate}章`;
     $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
 
     const rosterEl = $("#campRoster");
     rosterEl.innerHTML = "";
     CAT_DEFS.forEach(def => {
       const r = SAVE.roster[def.id];
-      const upCost = 55 + (r.weaponLv - 1) * 45;
-      // Find top friend
+      const wLv = r.weaponLv || 1, aLv = r.armorLv || 1;
+      const upCost = 55 + (wLv - 1) * 45;
+      const arCost = 50 + (aLv - 1) * 40;
+      const totHp = r.hp + (aLv - 1) * 8;
+      const totAtk = r.atk + (wLv - 1) * 4;
+      const totDef = r.def + (aLv - 1) * 3;
       let bestFriend = null, bestPts = 0;
       CAT_DEFS.forEach(o => {
         if (o.id === def.id) return;
@@ -1836,20 +2431,30 @@
         <div style="display:flex;align-items:center;gap:8px;">
           <div class="u-port" style="width:38px;height:38px;">${catFigSvg(def.id)}</div>
           <div style="flex:1;">
-            <div style="font-size:13px;font-weight:900;color:#fef08a;">${def.name} <span style="font-size:10px;color:#93c5fd;">LV.${r.lv} ${def.title}</span></div>
-            <div style="font-size:10px;color:#cbd5e1;">HP ${r.hp} · MP ${r.mp} · 攻 ${r.atk + (r.weaponLv - 1) * 4} · 防 ${r.def} · 敏 ${r.agi}</div>
-            <div style="font-size:10px;color:#fde68a;">⚔️ ${def.weaponName}+${r.weaponLv - 1} (熟練Lv.${r.masteryLv})</div>
+            <div style="font-size:13px;font-weight:900;color:#fef08a;">${def.name} <span style="font-size:10px;color:#93c5fd;">${promoBadge(r.promo || 0)} LV.${r.lv} ${getCatTitle(def.id, r.promo || 0)}</span></div>
+            <div style="font-size:10px;color:#cbd5e1;">HP ${totHp} · MP ${r.mp} · 攻 ${totAtk} · 防 ${totDef} · 敏 ${r.agi}</div>
+            <div style="font-size:10px;color:#fde68a;">⚔️ ${def.weaponName}+${wLv - 1} ｜ 🛡️ ${def.armorName}+${aLv - 1}</div>
+            <div style="font-size:10px;color:#7dd3fc;">🔥 ${getCatUltimate(def.id, r.promo || 0).name} ｜ 📖 技能(${getUnlockedSpells(def.id, r.promo || 0, r.lv).length})</div>
             <div style="font-size:10px;color:#86efac;">${bestFriend ? `💛 最佳羈絆：${bestFriend} (${bondLabel(getBondLevel(bestPts)) || bestPts + "pt"})` : "💛 尚未建立羈絆"}</div>
           </div>
         </div>
-        <button class="sf-btn gold" style="width:100%;justify-content:center;margin-top:7px;" ${SAVE.gold < upCost ? "disabled" : ""}>🔨 強化武器 +4攻 (${upCost}G)</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px;">
+          <button class="sf-btn gold" data-up="w" style="justify-content:center;font-size:11px;padding:6px 5px;" ${SAVE.gold < upCost ? "disabled" : ""}>⚔️ 升武+4攻 (${upCost}G)</button>
+          <button class="sf-btn" data-up="a" style="justify-content:center;font-size:11px;padding:6px 5px;border-color:#7dd3fc;" ${SAVE.gold < arCost ? "disabled" : ""}>🛡️ 升防+3/+8血 (${arCost}G)</button>
+        </div>
       `;
-      card.querySelector("button").onclick = () => {
+      card.querySelector('[data-up="w"]').onclick = () => {
         if (SAVE.gold < upCost) return;
-        SAVE.gold -= upCost; r.weaponLv++;
-        // Also apply live if in battle
+        SAVE.gold -= upCost; r.weaponLv = wLv + 1;
         const live = units.find(u => u.team === "cat" && u.catId === def.id);
         if (live) { live.atk += 4; live.weaponName = `${def.weaponName}+${r.weaponLv - 1}`; }
+        sfxConfirm(); persist(); openCamp(customTitle);
+      };
+      card.querySelector('[data-up="a"]').onclick = () => {
+        if (SAVE.gold < arCost) return;
+        SAVE.gold -= arCost; r.armorLv = aLv + 1;
+        const live = units.find(u => u.team === "cat" && u.catId === def.id);
+        if (live) { live.def += 3; live.maxHp += 8; live.hp += 8; live.armorName = `${def.armorName}+${r.armorLv - 1}`; }
         sfxConfirm(); persist(); openCamp(customTitle);
       };
       rosterEl.appendChild(card);
@@ -1857,7 +2462,9 @@
 
     const sg = $("#stageGrid");
     sg.innerHTML = "";
-    STAGES.forEach(st => {
+    const maxShow = Math.max(STAGES.length, SAVE.unlockedStage);
+    for (let sid = 1; sid <= maxShow; sid++) {
+      const st = getStageDef(sid);
       const locked = st.id > SAVE.unlockedStage;
       const div = document.createElement("div");
       div.className = "stage-card" + (locked ? " locked" : "");
@@ -1866,9 +2473,9 @@
         <div style="font-size:10px;color:#cbd5e1;margin-top:3px;">${st.sub}</div>
         <div style="font-size:10px;color:#86efac;margin-top:4px;font-weight:800;">獎勵：${st.rewardGold}G</div>
       `;
-      if (!locked) div.onclick = () => { $("#campModal").classList.remove("open"); sfxConfirm(); startStage(st.id); };
+      if (!locked) div.onclick = () => { clearTimeout(autoAdvanceTimer); $("#campModal").classList.remove("open"); sfxConfirm(); startStage(st.id); };
       sg.appendChild(div);
-    });
+    }
     $("#campModal").classList.add("open");
   }
 
@@ -1877,20 +2484,29 @@
      ========================================================= */
   $("#btnRotL").onclick = () => { camRot = (camRot + 3) % 4; sfxCursor(); };
   $("#btnRotR").onclick = () => { camRot = (camRot + 1) % 4; sfxCursor(); };
+  fullAnim = SAVE.fullAnim !== false;
+  autoBattle = !!SAVE.autoBattle;
+  $("#btnAnim").textContent = fullAnim ? "🎬 特寫:開" : "⚡ 特寫:關";
+  $("#btnAuto").textContent = autoBattle ? "🤖 自動:開" : "🤖 自動:關";
+  $("#btnAuto").classList.toggle("active", autoBattle);
+
   $("#btnAnim").onclick = () => {
     fullAnim = !fullAnim;
+    SAVE.fullAnim = fullAnim; persist();
     $("#btnAnim").textContent = fullAnim ? "🎬 特寫:開" : "⚡ 特寫:關";
     sfxCursor();
   };
   $("#btnAuto").onclick = () => {
     autoBattle = !autoBattle;
+    SAVE.autoBattle = autoBattle; persist();
     $("#btnAuto").textContent = autoBattle ? "🤖 自動:開" : "🤖 自動:關";
     $("#btnAuto").classList.toggle("active", autoBattle);
     sfxCursor();
     if (autoBattle && phase === "move" && activeUnit?.team === "cat") runCatAI(activeUnit);
   };
-  $("#btnCamp").onclick = () => { sfxCursor(); openCamp(); };
-  $("#btnCloseCamp").onclick = () => { $("#campModal").classList.remove("open"); if (phase === "over") startStage(Math.min(STAGES.length, SAVE.unlockedStage)); };
+  $("#btnTower").onclick = () => { sfxConfirm(); if (inTower) exitTowerToMain(SAVE.currentStage || 1); else startTowerTrial(0, 1); };
+  $("#btnCamp").onclick = () => { clearTimeout(autoAdvanceTimer); sfxCursor(); openCamp(); };
+  $("#btnCloseCamp").onclick = () => { $("#campModal").classList.remove("open"); if (phase === "over") startStage(SAVE.unlockedStage); };
   $("#btnBuyHerb").onclick = () => {
     if (SAVE.gold < 45) return;
     SAVE.gold -= 45; SAVE.herbs += 3;
