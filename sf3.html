@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>光明六貓戰記 — Black Cat Shining Force III v1.5</title>
+<title>光明六貓戰記 — Black Cat Shining Force III v1.6</title>
 <style>
   :root {
     --sf-blue-top: #1d408c;
@@ -255,7 +255,7 @@
 <div id="app">
   <header class="top-hud">
     <div class="title-block">
-      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.5</span></div>
+      <div class="title-badge">⚔️ 光明六貓戰記 <span style="font-size:11px;color:#93c5fd;">SF3 v1.6</span></div>
       <span class="stage-pill" id="stagePill">第1章 · 城門外草原</span>
       <span class="gold-pill" id="goldPill">💰 120G</span>
     </div>
@@ -359,8 +359,8 @@
 
 <script>
 (() => {
-  const SAVE_KEY = "black_cat_sf3_v1_5";
-  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_4", "black_cat_sf3_v1_3", "black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
+  const SAVE_KEY = "black_cat_sf3_v1_6";
+  const OLD_SAVE_KEYS = ["black_cat_sf3_v1_5", "black_cat_sf3_v1_4", "black_cat_sf3_v1_3", "black_cat_sf3_v1_2", "black_cat_sf3_v1_1", "black_cat_sf3_v1_0"];
   const $ = s => document.querySelector(s);
 
   /* =========================================================
@@ -454,7 +454,7 @@
   const CAT_DEFS = [
     {
       id: "black", name: "黑貓", title: "暗影大魔導", titles: ["暗影大魔導", "煉獄魔導王", "混沌星界法神"],
-      weaponName: "星輝魔杖", specialName: "暗影流星爆",
+      weaponName: "星輝魔杖", armorName: "星辰魔導袍", specialName: "暗影流星爆",
       minRange: 1, maxRange: 2, move: 5, baseHp: 32, baseMp: 34, baseAtk: 17, baseDef: 8, baseAgi: 16,
       growth: { hp: 4, mp: 6, atk: 3, def: 1, agi: 2 },
       ultimate: { id: "ult_black", name: "🌌 滅世星隕火海", kind: "dmg", minR: 1, maxR: 4, aoe: 3, power: 2.65, elem: "fire", status: "burn", pierce: 0.80, col: "#ef4444" },
@@ -469,7 +469,7 @@
     },
     {
       id: "orange", name: "橙貓", title: "聖光大祭司", titles: ["聖光大祭司", "太陽大主教", "創世聖光女神"],
-      weaponName: "烈陽聖杖", specialName: "烈陽審判光",
+      weaponName: "烈陽聖杖", armorName: "烈陽聖光法衣", specialName: "烈陽審判光",
       minRange: 1, maxRange: 2, move: 5, baseHp: 35, baseMp: 32, baseAtk: 13, baseDef: 9, baseAgi: 15,
       growth: { hp: 4, mp: 5, atk: 2, def: 2, agi: 2 },
       ultimate: { id: "ult_orange", name: "☀️ 天使聖域降臨", kind: "heal", minR: 0, maxR: 4, aoe: 9, power: 95, elem: "holy", bless: true, mpRestore: 12, col: "#fef08a" },
@@ -484,7 +484,7 @@
     },
     {
       id: "grey", name: "灰貓", title: "蒼穹神射手", titles: ["蒼穹神射手", "獵風遊俠王", "貫星狙擊神"],
-      weaponName: "蒼穹長弓", specialName: "星塵流星矢",
+      weaponName: "蒼穹長弓", armorName: "蒼穹疾風皮甲", specialName: "星塵流星矢",
       minRange: 2, maxRange: 3, move: 5, baseHp: 31, baseMp: 14, baseAtk: 17, baseDef: 8, baseAgi: 18,
       growth: { hp: 4, mp: 2, atk: 3, def: 1, agi: 3 },
       ultimate: { id: "ult_grey", name: "🌠 蒼穹流星雨", kind: "dmg", minR: 2, maxR: 5, aoe: 2, power: 2.55, elem: "wind", status: "break", pierce: 0.75, col: "#38bdf8" },
@@ -497,7 +497,7 @@
     },
     {
       id: "white", name: "白貓", title: "聖劍騎士", titles: ["聖劍騎士", "聖殿大劍聖", "蒼穹光輝聖皇"],
-      weaponName: "聖光長劍", specialName: "白銀聖光斬",
+      weaponName: "聖光長劍", armorName: "白銀聖殿胸甲", specialName: "白銀聖光斬",
       minRange: 1, maxRange: 1, move: 6, baseHp: 44, baseMp: 14, baseAtk: 18, baseDef: 12, baseAgi: 15,
       growth: { hp: 6, mp: 2, atk: 3, def: 2, agi: 2 },
       ultimate: { id: "ult_white", name: "⚔️ 聖光十二連斬", kind: "dmg", minR: 1, maxR: 2, aoe: 1, power: 2.75, elem: "holy", status: "break", pierce: 0.75, col: "#93c5fd" },
@@ -510,7 +510,7 @@
     },
     {
       id: "mech", name: "機械貓", title: "機甲雷射砲手", titles: ["機甲雷射砲手", "量子重砲指揮官", "殲星機甲戰神"],
-      weaponName: "量子脈衝砲", specialName: "超載電漿爆",
+      weaponName: "量子脈衝砲", armorName: "量子合金裝甲", specialName: "超載電漿爆",
       minRange: 1, maxRange: 2, move: 5, baseHp: 34, baseMp: 20, baseAtk: 16, baseDef: 10, baseAgi: 14,
       growth: { hp: 4, mp: 3, atk: 3, def: 2, agi: 2 },
       ultimate: { id: "ult_mech", name: "🛰️ 軌道殲星主砲", kind: "dmg", minR: 1, maxR: 4, aoe: 2, power: 2.65, elem: "bolt", status: "shock", pierce: 0.90, col: "#38bdf8" },
@@ -524,7 +524,7 @@
     },
     {
       id: "iron", name: "IRON", title: "重裝鋼鐵將軍", titles: ["重裝鋼鐵將軍", "泰坦鋼鐵元帥", "不滅星鋼戰皇"],
-      weaponName: "鋼鐵重錘", specialName: "鐵壁裂地擊",
+      weaponName: "鋼鐵重錘", armorName: "泰坦不滅重鎧", specialName: "鐵壁裂地擊",
       minRange: 1, maxRange: 1, move: 4, baseHp: 54, baseMp: 12, baseAtk: 18, baseDef: 16, baseAgi: 10,
       growth: { hp: 7, mp: 1, atk: 3, def: 3, agi: 1 },
       ultimate: { id: "ult_iron", name: "💥 泰坦崩天震", kind: "dmg", minR: 0, maxR: 1, aoe: 2, power: 2.60, elem: "earth", status: "break", pierce: 0.70, selfShield: true, col: "#fb7185" },
@@ -783,7 +783,7 @@
     const roster = {};
     CAT_DEFS.forEach(c => {
       roster[c.id] = {
-        lv: 1, exp: 0, promo: 0, weaponLv: 1, masteryXp: 0, masteryLv: 1,
+        lv: 1, exp: 0, promo: 0, weaponLv: 1, armorLv: 1, masteryXp: 0, masteryLv: 1,
         hp: c.baseHp, mp: c.baseMp, atk: c.baseAtk, def: c.baseDef, agi: c.baseAgi
       };
     });
@@ -810,12 +810,12 @@
             const lvUp = Math.max(0, (prev.lv || 1) - 1);
             base.roster[c.id] = {
               lv: prev.lv || 1, exp: prev.exp || 0,
-              weaponLv: prev.weaponLv || 1, masteryXp: prev.masteryXp || 0, masteryLv: prev.masteryLv || 1,
+              weaponLv: prev.weaponLv || 1, armorLv: prev.armorLv || 1, masteryXp: prev.masteryXp || 0, masteryLv: prev.masteryLv || 1,
               hp: c.baseHp + lvUp * c.growth.hp, mp: c.baseMp + lvUp * c.growth.mp,
               atk: c.baseAtk + lvUp * c.growth.atk, def: c.baseDef + lvUp * c.growth.def, agi: c.baseAgi + lvUp * c.growth.agi
             };
           } else {
-            base.roster[c.id] = Object.assign(base.roster[c.id], prev); if (!Number.isFinite(base.roster[c.id].promo)) base.roster[c.id].promo = 0;
+            base.roster[c.id] = Object.assign(base.roster[c.id], prev); if (!Number.isFinite(base.roster[c.id].promo)) base.roster[c.id].promo = 0; if (!Number.isFinite(base.roster[c.id].armorLv)) base.roster[c.id].armorLv = 1;
           }
         }
       });
@@ -885,18 +885,22 @@
       const r = SAVE.roster[def.id];
       const pr = r.promo || 0;
       const sp = stage.spawns[idx] || [idx % 5, 8];
-      const wBonus = (r.weaponLv - 1) * 4;
+      const wBonus = ((r.weaponLv || 1) - 1) * 4;
+      const aLv = r.armorLv || 1;
+      const aDefBonus = (aLv - 1) * 3;
+      const aHpBonus = (aLv - 1) * 8;
       units.push({
         uid: uid++, team: "cat", catId: def.id, name: def.name,
         promo: pr, title: getCatTitle(def.id, pr),
         weaponName: def.weaponName + (r.weaponLv > 1 ? `+${r.weaponLv - 1}` : ""),
+        armorName: def.armorName + (aLv > 1 ? `+${aLv - 1}` : ""),
         specialName: def.specialName,
         spells: getUnlockedSpells(def.id, pr, r.lv),
         ultimate: getCatUltimate(def.id, pr),
         lv: r.lv, exp: r.exp, sp: 25,
         masteryLv: r.masteryLv, masteryXp: r.masteryXp,
-        maxHp: r.hp, hp: r.hp, maxMp: r.mp, mp: r.mp,
-        atk: r.atk + wBonus, def: r.def, agi: r.agi,
+        maxHp: r.hp + aHpBonus, hp: r.hp + aHpBonus, maxMp: r.mp, mp: r.mp,
+        atk: r.atk + wBonus, def: r.def + aDefBonus, agi: r.agi,
         move: def.move + (pr >= 2 ? 1 : 0), minR: def.minRange, maxR: def.maxRange,
         x: sp[0], y: sp[1], rx: sp[0], ry: sp[1], guarding: false, burn: 0, shock: 0, brk: 0, bless: 0
       });
@@ -1060,18 +1064,29 @@
     if (SAVE.ethers < 2 && SAVE.gold >= 55) { SAVE.gold -= 55; SAVE.ethers += 3; }
 
     let guard = 0;
-    while (guard++ < 40) {
-      // Pick the cat with lowest weaponLv that we can afford
-      const cands = CAT_DEFS
-        .map(d => ({ def: d, r: SAVE.roster[d.id], cost: 55 + ((SAVE.roster[d.id]?.weaponLv || 1) - 1) * 45 }))
-        .filter(x => SAVE.gold >= x.cost)
-        .sort((a, b) => a.r.weaponLv - b.r.weaponLv || a.cost - b.cost);
+    while (guard++ < 50) {
+      // v1.6 武器與防具輪流自動強化（優先升最低階裝備，攻防平衡變強！）
+      const cands = [];
+      CAT_DEFS.forEach(d => {
+        const r = SAVE.roster[d.id];
+        const wLv = r.weaponLv || 1, aLv = r.armorLv || 1;
+        const wCost = 55 + (wLv - 1) * 45;
+        const aCost = 50 + (aLv - 1) * 40;
+        if (SAVE.gold >= wCost) cands.push({ kind: "w", def: d, r, lv: wLv, cost: wCost });
+        if (SAVE.gold >= aCost) cands.push({ kind: "a", def: d, r, lv: aLv, cost: aCost });
+      });
+      cands.sort((a, b) => a.lv - b.lv || a.cost - b.cost);
       if (!cands.length) break;
       const pick = cands[0];
       SAVE.gold -= pick.cost;
-      pick.r.weaponLv++;
+      if (pick.kind === "w") {
+        pick.r.weaponLv++;
+        names.push(`${pick.def.name}武+${pick.r.weaponLv - 1}`);
+      } else {
+        pick.r.armorLv = (pick.r.armorLv || 1) + 1;
+        names.push(`${pick.def.name}防+${pick.r.armorLv - 1}`);
+      }
       upgraded++;
-      names.push(`${pick.def.name}+${pick.r.weaponLv - 1}`);
     }
     return { upgraded, summary: names.slice(-4).join("、") };
   }
@@ -1090,7 +1105,7 @@
       persist();
       $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
       sfxLevelUp();
-      const upTxt = up.upgraded > 0 ? ` ｜ 🔨自動升武器×${up.upgraded}(${up.summary})` : "";
+      const upTxt = up.upgraded > 0 ? ` ｜ 🔨自動升武防×${up.upgraded}(${up.summary})` : "";
       setMsg(`🏆 ${stage.name} 過關 +${stage.rewardGold}G！${upTxt} ｜ ⏭️ 進入第 ${stage.id + 1} 章！`);
       clearTimeout(autoAdvanceTimer);
       autoAdvanceTimer = setTimeout(() => {
@@ -1105,7 +1120,7 @@
       persist();
       $("#goldPill").textContent = `💰 ${SAVE.gold}G`;
       const retryId = Math.max(1, stage.id);
-      const upTxt = up.upgraded > 0 ? `🔨已自動升武器×${up.upgraded}！` : "";
+      const upTxt = up.upgraded > 0 ? `🔨已自動升武防×${up.upgraded}！` : "";
       setMsg(`💀 暫時戰敗！${upTxt}保留全部等級經驗，即將自動再戰第 ${retryId} 章！`);
       clearTimeout(autoAdvanceTimer);
       autoAdvanceTimer = setTimeout(() => {
@@ -1121,9 +1136,12 @@
       const r = SAVE.roster[u.catId];
       if (!r) return;
       r.lv = u.lv; r.exp = u.exp; r.promo = u.promo || 0; r.masteryLv = u.masteryLv; r.masteryXp = u.masteryXp;
-      r.hp = u.maxHp; r.mp = u.maxMp;
-      const wBonus = (r.weaponLv - 1) * 4;
-      r.atk = u.atk - wBonus; r.def = u.def; r.agi = u.agi;
+      const wBonus = ((r.weaponLv || 1) - 1) * 4;
+      const aLv = r.armorLv || 1;
+      const aDefBonus = (aLv - 1) * 3;
+      const aHpBonus = (aLv - 1) * 8;
+      r.hp = Math.max(10, u.maxHp - aHpBonus); r.mp = u.maxMp;
+      r.atk = Math.max(5, u.atk - wBonus); r.def = Math.max(2, u.def - aDefBonus); r.agi = u.agi;
     });
   }
 
@@ -1336,13 +1354,16 @@
     r.agi = Math.round(r.agi * 1.15) + 6 * newPromo;
 
     if (liveUnit) {
-      const wBonus = (r.weaponLv - 1) * 4;
+      const wBonus = ((r.weaponLv || 1) - 1) * 4;
+      const aLv = r.armorLv || 1;
+      const aDefBonus = (aLv - 1) * 3;
+      const aHpBonus = (aLv - 1) * 8;
       liveUnit.promo = newPromo;
       liveUnit.lv = 1; liveUnit.exp = 0;
       liveUnit.title = getCatTitle(catId, newPromo);
-      liveUnit.maxHp = r.hp; liveUnit.hp = r.hp;
+      liveUnit.maxHp = r.hp + aHpBonus; liveUnit.hp = r.hp + aHpBonus;
       liveUnit.maxMp = r.mp; liveUnit.mp = r.mp;
-      liveUnit.atk = r.atk + wBonus; liveUnit.def = r.def; liveUnit.agi = r.agi;
+      liveUnit.atk = r.atk + wBonus; liveUnit.def = r.def + aDefBonus; liveUnit.agi = r.agi;
       liveUnit.move = def.move + (newPromo >= 2 ? 1 : 0);
       liveUnit.spells = getUnlockedSpells(catId, newPromo, 1);
       liveUnit.ultimate = getCatUltimate(catId, newPromo);
@@ -2153,8 +2174,12 @@
     rosterEl.innerHTML = "";
     CAT_DEFS.forEach(def => {
       const r = SAVE.roster[def.id];
-      const upCost = 55 + (r.weaponLv - 1) * 45;
-      // Find top friend
+      const wLv = r.weaponLv || 1, aLv = r.armorLv || 1;
+      const upCost = 55 + (wLv - 1) * 45;
+      const arCost = 50 + (aLv - 1) * 40;
+      const totHp = r.hp + (aLv - 1) * 8;
+      const totAtk = r.atk + (wLv - 1) * 4;
+      const totDef = r.def + (aLv - 1) * 3;
       let bestFriend = null, bestPts = 0;
       CAT_DEFS.forEach(o => {
         if (o.id === def.id) return;
@@ -2168,20 +2193,29 @@
           <div class="u-port" style="width:38px;height:38px;">${catFigSvg(def.id)}</div>
           <div style="flex:1;">
             <div style="font-size:13px;font-weight:900;color:#fef08a;">${def.name} <span style="font-size:10px;color:#93c5fd;">${promoBadge(r.promo || 0)} LV.${r.lv} ${getCatTitle(def.id, r.promo || 0)}</span></div>
-            <div style="font-size:10px;color:#cbd5e1;">HP ${r.hp} · MP ${r.mp} · 攻 ${r.atk + (r.weaponLv - 1) * 4} · 防 ${r.def} · 敏 ${r.agi}</div>
-            <div style="font-size:10px;color:#fde68a;">⚔️ ${def.weaponName}+${r.weaponLv - 1} ｜ 🔥 ${getCatUltimate(def.id, r.promo || 0).name}</div>
-            <div style="font-size:10px;color:#7dd3fc;">📖 技能(${getUnlockedSpells(def.id, r.promo || 0, r.lv).length})：${getUnlockedSpells(def.id, r.promo || 0, r.lv).map(s => s.name.split(" ")[1] || s.name).slice(-3).join("·")}</div>
+            <div style="font-size:10px;color:#cbd5e1;">HP ${totHp} · MP ${r.mp} · 攻 ${totAtk} · 防 ${totDef} · 敏 ${r.agi}</div>
+            <div style="font-size:10px;color:#fde68a;">⚔️ ${def.weaponName}+${wLv - 1} ｜ 🛡️ ${def.armorName}+${aLv - 1}</div>
+            <div style="font-size:10px;color:#7dd3fc;">🔥 ${getCatUltimate(def.id, r.promo || 0).name} ｜ 📖 技能(${getUnlockedSpells(def.id, r.promo || 0, r.lv).length})</div>
             <div style="font-size:10px;color:#86efac;">${bestFriend ? `💛 最佳羈絆：${bestFriend} (${bondLabel(getBondLevel(bestPts)) || bestPts + "pt"})` : "💛 尚未建立羈絆"}</div>
           </div>
         </div>
-        <button class="sf-btn gold" style="width:100%;justify-content:center;margin-top:7px;" ${SAVE.gold < upCost ? "disabled" : ""}>🔨 強化武器 +4攻 (${upCost}G)</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px;">
+          <button class="sf-btn gold" data-up="w" style="justify-content:center;font-size:11px;padding:6px 5px;" ${SAVE.gold < upCost ? "disabled" : ""}>⚔️ 升武+4攻 (${upCost}G)</button>
+          <button class="sf-btn" data-up="a" style="justify-content:center;font-size:11px;padding:6px 5px;border-color:#7dd3fc;" ${SAVE.gold < arCost ? "disabled" : ""}>🛡️ 升防+3/+8血 (${arCost}G)</button>
+        </div>
       `;
-      card.querySelector("button").onclick = () => {
+      card.querySelector('[data-up="w"]').onclick = () => {
         if (SAVE.gold < upCost) return;
-        SAVE.gold -= upCost; r.weaponLv++;
-        // Also apply live if in battle
+        SAVE.gold -= upCost; r.weaponLv = wLv + 1;
         const live = units.find(u => u.team === "cat" && u.catId === def.id);
         if (live) { live.atk += 4; live.weaponName = `${def.weaponName}+${r.weaponLv - 1}`; }
+        sfxConfirm(); persist(); openCamp(customTitle);
+      };
+      card.querySelector('[data-up="a"]').onclick = () => {
+        if (SAVE.gold < arCost) return;
+        SAVE.gold -= arCost; r.armorLv = aLv + 1;
+        const live = units.find(u => u.team === "cat" && u.catId === def.id);
+        if (live) { live.def += 3; live.maxHp += 8; live.hp += 8; live.armorName = `${def.armorName}+${r.armorLv - 1}`; }
         sfxConfirm(); persist(); openCamp(customTitle);
       };
       rosterEl.appendChild(card);
